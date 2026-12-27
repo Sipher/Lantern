@@ -73,12 +73,9 @@ struct PictureSettings: View {
                 }
             }
             Section {
-                LabeledContent {
+                Row("Not sure?", "No limit, Retina off, automatic graphics.") {
                     Button("Use Recommended") { settings = Self.recommended(settings) }
                         .disabled(settings == Self.recommended(settings))
-                } label: {
-                    Text("Not sure?")
-                    Text("No limit, Retina off, automatic graphics.")
                 }
             }
         }
@@ -128,41 +125,26 @@ struct HelpSettings: View {
     var body: some View {
         Form {
             Section("Something stuck?") {
-                LabeledContent {
+                Row("Steam's window is frozen", "Closes Steam and opens it again. Quit your game first.") {
                     Button("Restart Steam…") { confirmingRestart = true }.disabled(!model.canRestartSteam)
-                } label: {
-                    Text("Steam's window is frozen")
-                    Text("Closes Steam and opens it again. Quit your game first.")
                 }
-                LabeledContent {
+                Row("A game won't close", "Closes Windows Steam and every game in it.") {
                     Button("Stop Everything…", role: .destructive) { confirmingStop = true }
-                } label: {
-                    Text("A game won't close")
-                    Text("Closes Windows Steam and every game in it.")
                 }
             }
             if !model.silenced.isEmpty {
                 Section {
-                    LabeledContent {
+                    Row("Hidden messages", "Brings back what you chose never to see again.") {
                         Button("Show Again") { model.showSilencedAgain() }
-                    } label: {
-                        Text("Hidden messages")
-                        Text("Brings back what you chose never to see again.")
                     }
                 }
             }
             Section("Files") {
-                LabeledContent {
+                Row("Logs", "What Lantern did, for finding out what went wrong.") {
                     Button("Open Folder") { model.openLogs() }.accessibilityLabel("Open logs folder")
-                } label: {
-                    Text("Logs")
-                    Text("What Lantern did, for finding out what went wrong.")
                 }
-                LabeledContent {
+                Row("Games and Windows files", "Don't move or delete anything here while Steam runs.") {
                     Button("Open Folder") { model.openData() }.accessibilityLabel("Open data folder")
-                } label: {
-                    Text("Games and Windows files")
-                    Text("Don't move or delete anything here while Steam runs.")
                 }
             }
         }
@@ -176,6 +158,24 @@ struct HelpSettings: View {
             Button("Stop Everything", role: .destructive) { model.stopEverything() }
         } message: {
             Text(StopCopy.message)
+        }
+    }
+}
+
+/// A title, a line about it, and its control on the right.
+private struct Row<Control: View>: View {
+    let title: String, note: String
+    @ViewBuilder let control: Control
+    init(_ title: String, _ note: String, @ViewBuilder control: () -> Control) {
+        self.title = title
+        self.note = note
+        self.control = control()
+    }
+
+    var body: some View {
+        LabeledContent { control } label: {
+            Text(title)
+            Text(note)
         }
     }
 }
@@ -211,11 +211,8 @@ struct CreditsView: View {
         Form {
             Section {
                 ForEach(credits) { credit in
-                    LabeledContent {
+                    Row(credit.name, credit.role) {
                         if let url = URL(string: credit.url) { Link("Website", destination: url).foregroundStyle(Theme.ember).accessibilityLabel("\(credit.name) website") }
-                    } label: {
-                        Text(credit.name)
-                        Text(credit.role)
                     }
                 }
             } header: {
