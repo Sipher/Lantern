@@ -21,7 +21,7 @@ parts, or if a recipe gains a winetricks step, because winetricks downloads file
 
 Files from upstream are unedited, with one exception: `Resources/steam.json` has a SHA-256 for Steam's installer
 where upstream has none. Files Lantern cannot use were deleted whole: 64 other engine manifests, 11 recipes that Play never
-applies, `cabextract` and `lipo`, which only winetricks needs, and 55 files of HighballKit.
+applies, `cabextract` and `lipo`, which only winetricks needs, and 56 files of HighballKit.
 
 ## The update rule
 

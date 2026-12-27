@@ -19,7 +19,6 @@ those Highball has made itself), delete the removed files again, then update the
 | `ProcessTable.swift` | A process without `WINEPREFIX` belongs to an environment only if its program is Wine's | Stop could end a Terminal or editor working in that folder |
 | `ProcessTable.swift` | A variable that reads as a program's last argument counts as a variable | Wine shortens its arguments, so the first variable was lost; when that was `WINEPREFIX`, Lantern saw neither Steam nor the game |
 | `Recipe.swift` | An installer without a SHA-256 is refused, and the code that downloaded such files is gone | Nothing may run that wasn't checked |
-| `GameSizes.swift` | `extension EpicStore` (download sizes from legendary) is gone | `EpicStore.swift` is removed |
 | `SteamLibrary.swift` | `GameDBEntry.nativeMac` is gone; the key in a row is ignored | `MacSteamBuild.swift` is removed |
 | `SteamLibrary.swift` | `GameDB.entry(for: LibraryItem)` is gone | `Library.swift` is removed |
 
@@ -76,9 +75,10 @@ Steam accounts, owned games, store pages and Mac builds (Lantern has its own `Ow
 - `SteamLaunchNotice.swift`
 - `SteamOwnedLibrary.swift`
 
-Save copies (Lantern has none):
+Save copies and sizes on disk (Lantern has none, and reads sizes from Steam's own records):
 
 - `EnvironmentSaves.swift`
+- `GameSizes.swift`
 - `KeptSaves.swift`
 - `SaveBackups.swift`
 
