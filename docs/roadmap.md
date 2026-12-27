@@ -14,6 +14,7 @@
 - 🚧 Play from a closed Steam: open it, unlock it, then the game
 - 🚧 Stop on a real game
 - 🚧 Opening a store page from search
+- 🚧 Clean-up of 2026-12-27: views call the model directly. Every button was checked by reading and all 46 pictures match; none was pressed in the real app
 - 🚧 0.5.1: a saved PIN stays after an update when Lantern is signed by an Apple team (`local/signing`)
 - 🚧 0.5.0: smaller kit, dependency lock, a PIN try without an answer pauses the PIN, refreshes in order, Stop asks a game that is still starting twice
 

@@ -14,6 +14,10 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `scripts/check.sh` | the gate before every commit: private details, dependency lock and its self-test, kit against upstream, tests, the app's headless checks |
 | `scripts/build-app.sh` | builds `.build-pack/app/Lantern.app`; the version is in `VERSION` |
 | `scripts/check-app.sh` | checks that bundle |
+| `scripts/sign.sh` | signs it; `build-app.sh` calls it. With `local/signing` by an Apple team, otherwise ad hoc (RULES.md 8) |
+| `scripts/check-pin-update.sh` | tells whether a saved PIN survives the next build, with a made-up PIN |
+| `scripts/check-kit.sh` | compares `Sources/HighballKit` with Highball and `docs/KIT_PATCHES.md`; part of `check.sh` |
+| `scripts/check-sources.py` | compares every third-party file with `dependencies.lock.json`; part of `check.sh`, `build-app.sh` and `check-app.sh` |
 | `scripts/install.sh` | copies it to /Applications; refuses while Lantern runs. Only when the owner asks |
 | `.build-core/debug/Lantern --render <folder>` | draws every screen to pictures, without a window |
 | `.build-core/debug/lantern-check` | the backend from a terminal; run it alone for its commands |
@@ -24,9 +28,9 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 
 | Path | What it is |
 |---|---|
-| `Sources/LanternApp` | the interface. `Model.swift` holds its state, `LibraryView.swift` the main screen, `PreviewBackend.swift` made-up data for pictures |
+| `Sources/LanternApp` | the interface. `Model.swift` holds its state and views call it directly, `LibraryView.swift` is the main screen, `PreviewBackend.swift` made-up data for pictures |
 | `Sources/LanternCore/Contract.swift` | everything the interface may ask of the backend. Start here |
-| `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, FamilyView, PIN, Stop, Catalog, Log |
+| `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
 | `Sources/LanternCore/FamilyView*.swift` | reading Steam's lock state, and the one try with the PIN |
 | `Sources/LanternCore/Frame*.swift` | measuring frames per second |
 | `Sources/LanternCore/{RunLog,Log*,KitLogs,Health}.swift` | logs |
@@ -38,9 +42,16 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 
 ## What happens on Play
 
-1. Steam not open: start it alone, silently. 2. Read whether Family View is locked. 3. Locked, with a saved PIN that isn't
-paused: one try; otherwise the player unlocks it. 4. Apply the game's recipe and file fixes. 5. Start the game through
-Steam, and watch it until it ends.
+`startGame` in `LiveBackendPlay.swift`, in this order:
+
+1. Refuse early: not set up, blocked game, nobody signed in, not installed, another game running.
+2. Repair the environment if it needs it, apply the game's recipe once, write the Retina switch.
+3. Make the launch plan. A Steam that runs in another mode is restarted, never beside a game. A Wine server with
+   another sync mode is replaced.
+4. Correct the known settings in the game's own files that crash it here.
+5. Family View, if this Steam uses it: Steam not open means start it alone, silently, and read whether it is locked.
+   Locked, with a saved PIN that isn't paused: one try. Otherwise the player unlocks it, and the game then starts by itself.
+6. Start the game through Steam and wait until it runs. The regular look notes when it ends.
 
 ## Documents
 
@@ -56,5 +67,4 @@ Steam, and watch it until it ends.
 ## Style
 
 Short sentences, plain words. Comments say why, not what. Decisions live in small types that are tested without Steam
-(`FamilyViewAttempt`, `GameRules`, `LaunchPlan`); the backend only carries them out. Files stay under 400 lines; the two
-larger ones, `Model.swift` and `LibraryView.swift`, only shrink. Commits written by Claude Code end with its `Co-Authored-By` line.
+(`FamilyViewAttempt`, `GameRules`, `LaunchPlan`); the backend only carries them out. Files stay under 400 lines. Commits written by Claude Code end with its `Co-Authored-By` line.

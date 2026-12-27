@@ -47,14 +47,17 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
 ## Events
 
 - **app**: `run.start`, `run.previous`, `run.previous_ended_early` (crash or kill), `run.previous_still_open`, `ui.*`, `settings.change`, `window.*`,
-  `app.ready`, `app.front`, `app.back`, `mac.sleep`, `mac.wake`, `ui.quit_asked`, `app.quit`, `engine`, `database.loaded`, `art.load`, `refresh.slow`, `log.lines_lost`, `log.close`,
-  `family_view.pin_saved`, `family_view.pin_removed` (never the PIN)
-- **setup**: `setup.*`, `step.check`, `step.state`, `step.failed`, `engine.*`, `download.*`, `unpack.*`, `windows.choice`, `windows.*`, `recipe`
-- **steam**: `open.start`, `open.found`, `open.choice` (with the reason), `open.mode` (game mode or not, and why), `open.wait`, `open.end`, `restart.*`, `stop.*`, `env.stop`, `env.stopped`, `env.found_running`,
-  `steam.state`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.*`, `first_start.hung`
-- **game**: `play.start`, `play.found`, `play.plan` (graphics and why), `steam.restart`, `steam.restarted`, `steam.reused`, `steam.none`, `steam.refused`,
+  `app.ready`, `app.front`, `app.back`, `mac.sleep`, `mac.wake`, `ui.quit_asked`, `app.quit_by_system`, `app.quit`, `engine`, `database.loaded`, `art.load`, `refresh.slow`, `log.lines_lost`, `log.close`,
+  `family_view.pin_saved`, `family_view.pin_removed`, `family_view.pin_shown` (never the PIN), `family_view.pause_failed`,
+  `settings.not_saved`, `problem.cleared`, `search.done`, `search.failed`, `folders.separated`, `folders.separate_failed`, `wine_logs.pruned`
+- **setup**: `setup.*`, `cancel.*`, `steps.checked` (what the first look found done), `step.check`, `step.state`, `step.failed`, `engine.*`, `download.*`, `unpack.*`, `windows.choice`, `windows.*`, `recipe`
+- **steam**: `open.start`, `open.found`, `open.choice` (with the reason), `open.mode` (game mode or not, and why), `open.wait`, `open.end`, `restart.*`, `stop.*`, `env.stop`, `env.stopped`,
+  `env.stop_skipped`, `env.stop_failed`, `env.found_running`, `steam.state`, `mac_steam.state`, `family_view.test.*` (Test PIN), `family_view.front`, `family_view.typed`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.*`, `first_start.hung`
+- **game**: `play.start`, `play.found`, `recipe`, `recipe.*` (`skipped` says why), `retina.write`, `play.plan` (graphics and why), `steam.restart`, `steam.restarted`, `steam.reused`, `steam.none`,
+  `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
+  `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Family View before the game starts),
   `family_view.wait`, `family_view.unlocked`, `family_view.wait_over` (with the reason), `family_view.not_started`,
-  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
+  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `family_view.pin_from_older_version`, `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
   `fps.record.*`, `fps.block`, `fps.source` (only in the `-check` run of `lantern-check fps record`),
   `server.replace`, `game_file.*`, `launch.start`, `launch.end`, `play.wait`, `play.end`, `game.state`, `game.ended`, `game.crash_line`, `download.*`
 - **health**: `sample`, `thermal.change`, `memory_pressure.change`, `disk.low`,

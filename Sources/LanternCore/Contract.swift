@@ -146,7 +146,7 @@ public protocol LanternBackend: Sendable {
     func hasFamilyViewPIN() async -> Bool
     /// The saved PIN, for the player to look at. macOS asks for Touch ID or the Mac's password first; nil when that is cancelled.
     func revealFamilyViewPIN() async throws -> String?
-    /// Locks Steam by restarting it, unless it is locked already, and unlocks it with the saved PIN. Never during a game.
+    /// Restarts Steam, which locks it, and unlocks it with the saved PIN. Never during a game.
     func testFamilyViewPIN() async -> PINTestResult
     /// Saves the PIN the player typed, or removes it with nil.
     func setFamilyViewPIN(_ pin: String?) async throws

@@ -20,8 +20,11 @@ Lantern reaches them. The check fails if Lantern's own code starts to use the ki
 parts, or if a recipe gains a winetricks step, because winetricks downloads files that we have not pinned.
 
 Files from upstream are unedited, with one exception: `Resources/steam.json` has a SHA-256 for Steam's installer
-where upstream has none. Files Lantern cannot use were deleted whole: 64 other engine manifests, 11 recipes that Play never
-applies, `cabextract` and `lipo`, which only winetricks needs, and 56 files of HighballKit.
+where upstream has none. Files Lantern cannot use were deleted whole: 64 other engine manifests, 11 recipes,
+`cabextract` and `lipo`, which only winetricks needs, and 56 files of HighballKit.
+Some kept recipes are never applied by Play either: those that need another engine or a long installer are read to rate
+the game as rough, and the two opt-in ones (`half-life-2`, `raceroom-racing-experience`) change nothing.
+They stay because the set of recipes is locked as a whole.
 
 ## The update rule
 
