@@ -20,6 +20,7 @@
 - 🚧 0.5.2: Test PIN and Play say so when another app stayed in front of Steam
 - 🚧 0.5.2: Steam is "Steam Lantern" in the Dock and each game has its own name. The Dock taking the names was seen on a copied engine on 2026-12-27.
   The switch, the files and Stop were tested with stand-in programs; no real game was started through Lantern this way
+- 🚧 0.5.2: a game's note opens by itself once, and from the info button beside Play. The rule is tested, the popover was not yet seen in a window
 - 🚧 0.5.1: a saved PIN stays after an update (encrypted file instead of the Keychain). Proven between two builds with a made-up PIN
 - 🚧 0.5.0: smaller kit, dependency lock, a PIN try without an answer pauses the PIN, refreshes in order, Stop asks a game that is still starting twice
 

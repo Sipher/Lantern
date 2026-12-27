@@ -29,6 +29,8 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 |---|---|
 | `Sources/LanternApp` | the interface. `Model.swift` holds its state and views call it directly, `LibraryView.swift` is the main screen, `PreviewBackend.swift` made-up data for pictures |
 | `Sources/LanternCore/Contract.swift` | everything the interface may ask of the backend. Start here |
+| `Sources/LanternApp/ModelMessages.swift` | the model's messages behind the bell, and game notes |
+| `Sources/LanternCore/GameNote.swift` | what a player should know about a game, and when it opens by itself |
 | `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, Names, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
 | `Sources/LanternCore/SteamWindow.swift` | how Steam is started for its window, and asked for it |
 | `Sources/LanternCore/DockNames.swift` | the names of Steam and games in the Dock, and the files in the engine behind them |
