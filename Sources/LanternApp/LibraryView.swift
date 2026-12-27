@@ -204,25 +204,15 @@ struct GameDetails: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if !game.advice.isEmpty || warnsAboutAntiCheat {
-                VStack(alignment: .leading, spacing: 12) {
-                    if !game.advice.isEmpty {
-                        Text(game.advice)
-                            .font(.system(size: 14))
-                            .foregroundStyle(Theme.text)
-                            .lineSpacing(4)
-                            .lineLimit(5)
-                            .textSelection(.enabled)
-                    }
-                    if warnsAboutAntiCheat {
-                        Text(antiCheatText)
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(Theme.secondary)
-                            .lineSpacing(3)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: 310, alignment: .leading)
+            if !game.advice.isEmpty {
+                Text(game.advice)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.text)
+                    .lineSpacing(4)
+                    .lineLimit(5)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 310, alignment: .leading)
             }
         }
         .padding(.horizontal, Theme.margin)
@@ -238,18 +228,6 @@ struct GameDetails: View {
         .foregroundStyle(Theme.text)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-    }
-
-    private var note: GameNote? { GameNote.about(appID: game.appID) }
-
-    /// A game that can't start here carries no risk to an account. A game with a note says it there, in more detail.
-    private var warnsAboutAntiCheat: Bool { !game.antiCheat.isEmpty && game.rating != .blocked && note == nil }
-
-    private var antiCheatText: String {
-        let names = game.antiCheat.formatted(.list(type: .and))
-        return game.antiCheat.contains("VAC")
-            ? "Uses \(names) anti-cheat. Valve doesn't officially support online play through Wine, so it carries some risk to your account."
-            : "Uses \(names) anti-cheat. Online play through Wine isn't officially supported and carries some risk to your account."
     }
 
     private var facts: some View {
@@ -285,7 +263,7 @@ struct GameDetails: View {
                     .buttonStyle(QuietButtonStyle())
                     .help("Stop Windows Steam and its games")
             }
-            if let note { GameNoteButton(note: note, gameTitle: game.title).id(game.appID) }
+            if let note = GameNote.about(game) { GameNoteButton(note: note, game: game, model: model).id(game.appID) }
         }
         .fixedSize()
     }

@@ -41,8 +41,9 @@ enum Headless {
                 [scene.snapshot.problem.map { Notice(kind: .problem, text: $0) }, scene == .macSteam ? Notice(kind: .macSteam, text: "Steam for Mac is open and can block sign-in here. Quit it before you open Steam in Lantern.") : nil].compactMap { $0 }
             }
             await write(NoticeList(notices: samples, dismiss: { _ in }, silence: { _ in }), size: CGSize(width: 340, height: 220), to: folder.appending(path: "messages.png"))
-            for (id, note) in GameNote.all.sorted(by: { $0.key < $1.key }) {
-                await write(GameNoteView(note: note), size: CGSize(width: 340, height: 280), to: folder.appending(path: "note-\(id).png"))
+            for (id, height) in [(730, 280.0), (1_422_450, 110)] {
+                guard let note = PreviewScene.library.snapshot.games.first(where: { $0.appID == id }).flatMap(GameNote.about) else { return false }
+                await write(GameNoteView(note: note), size: CGSize(width: 340, height: height), to: folder.appending(path: "note-\(id).png"))
             }
             for (name, isSaved, pin) in [("family-view", false, nil), ("family-view-saved", true, nil), ("family-view-shown", true, "4071")] as [(String, Bool, String?)] {
                 await write(FamilyViewSheet(isSaved: isSaved, reveal: { (nil, nil) }, save: { _ in nil }, startsWith: pin).background(Theme.raised).tint(Theme.ember), size: CGSize(width: 400, height: 310), to: folder.appending(path: "\(name).png"))
@@ -150,6 +151,16 @@ enum Headless {
             model.openSteam()
             expect(await wait { !model.isSteamNew }, "and not again afterwards")
 
+            model = await loaded(.library)
+            expect(!model.isNoteDue, "no game note opens by itself in a check")
+            for (what, open) in [("messages", { $0.showingNotices = true }), ("search", { $0.isSearching = true }), ("the PIN sheet", { $0.addingPIN = true }),
+                                 ("another game", { $0.select(1_422_450) }), ("Play", { $0.performPrimary() })] as [(String, (LanternModel) -> Void)] {
+                model = await loaded(.library)
+                model.openNote = 730; open(model)
+                expect(model.openNote == nil, "\(what) closes an open note")
+            }
+            await checkNoteIsRemembered(expect)
+
             expect(QuitQuestion(isSettingUp: false, activity: nil) == nil, "quitting with a game open asks nothing")
             expect(QuitQuestion(isSettingUp: true, activity: nil) != nil && QuitQuestion(isSettingUp: false, activity: .openingSteam) != nil, "quitting during Lantern's own work asks first")
             model = await loaded(.library)
@@ -172,9 +183,27 @@ enum Headless {
         }
     }
 
-    /// A model on scripted data that remembers nothing, once its first snapshot is in.
-    @MainActor private static func loaded(_ scene: PreviewScene) async -> LanternModel {
-        let model = LanternModel(backend: PreviewBackend(scene: scene), defaults: nil)
+    /// Two runs of the app with the same memory. It lives in this process only, never in the player's settings.
+    @MainActor private static func checkNoteIsRemembered(_ expect: @MainActor (Bool, String) -> Void) async {
+        guard let memory = MemoryDefaults(suiteName: "lantern-check") else { return expect(false, "no memory for the check") }
+        var model = await loaded(.library, defaults: memory)
+        model.isSearching = true
+        expect(!model.isNoteDue, "a note waits while the search is open")
+        model.isSearching = false
+        model.openNoteByItself()
+        expect(model.openNote == 730 && model.silenced.isEmpty, "then it opens, and counts as shown only once it is on screen")
+        model.noteAppeared(appID: 730); model.openNote = nil
+        expect(!model.isNoteDue && !model.hidesNotices, "it doesn't open again, and isn't a hidden message")
+        model.showSilencedAgain()
+        model = await loaded(.library, defaults: memory)
+        expect(!model.isNoteDue, "nor after a restart, even when hidden messages were brought back")
+        model.select(1_422_450)
+        expect(model.isNoteDue, "another game's note still has its turn")
+    }
+
+    /// A model on scripted data, once its first snapshot is in. Without `defaults` it remembers nothing.
+    @MainActor private static func loaded(_ scene: PreviewScene, defaults: UserDefaults? = nil) async -> LanternModel {
+        let model = LanternModel(backend: PreviewBackend(scene: scene), defaults: defaults)
         model.start()
         while !model.hasLoaded { try? await Task.sleep(for: .milliseconds(5)) }
         return model
@@ -274,6 +303,18 @@ enum Headless {
         host.cacheDisplay(in: host.bounds, to: bitmap)
         return bitmap
     }
+}
+
+/// Settings that are never written to disk.
+private final class MemoryDefaults: UserDefaults {
+    private var values: [String: Any] = [:]
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func stringArray(forKey key: String) -> [String]? { values[key] as? [String] }
+    override func bool(forKey key: String) -> Bool { values[key] as? Bool ?? false }
+    override func integer(forKey key: String) -> Int { values[key] as? Int ?? 0 }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func set(_ value: Int, forKey key: String) { values[key] = value }
+    override func set(_ value: Bool, forKey key: String) { values[key] = value }
 }
 
 /// Stands in for the real window buttons, so renders show what the art has to share space with.

@@ -1,17 +1,30 @@
 import Foundation
 
-/// Something a player should know about one game, behind a small button beside Play. It informs and never holds Play back.
+/// Something a player should know about a game, behind a small button beside Play. It informs and never holds Play back.
 /// Say only what is known: no promise that a game is safe to play here.
 public struct GameNote: Equatable, Sendable {
     public let title: String
     public let paragraphs: [String]
-    public let linkTitle: String
-    public let link: URL?
+    public var linkTitle = ""
+    public var link: URL?
 
-    public static func about(appID: Int) -> GameNote? { all[appID] }
+    /// The game's own note, else the general one about its anti-cheat. A blocked game can't start here, so it carries no risk.
+    public static func about(_ game: GameInfo) -> GameNote? {
+        guard game.rating != .blocked else { return nil }
+        return own[game.appID] ?? antiCheat(game.antiCheat)
+    }
+
+    private static func antiCheat(_ names: [String]) -> GameNote? {
+        guard !names.isEmpty else { return nil }
+        return GameNote(title: "Uses \(names.formatted(.list(type: .and))) anti-cheat", paragraphs: [
+            names.contains("VAC")
+                ? "Valve doesn't officially support online play through Wine, so it carries some risk to your account."
+                : "Online play through Wine isn't officially supported and carries some risk to your account.",
+        ])
+    }
 
     /// By Steam app id.
-    public static let all: [Int: GameNote] = [
+    private static let own: [Int: GameNote] = [
         730: GameNote(
             title: "Before you play competitive",
             paragraphs: [
@@ -22,4 +35,22 @@ public struct GameNote: Equatable, Sendable {
             linkTitle: "Read that player's report",
             link: URL(string: "https://github.com/Sikarugir-App/Sikarugir/issues/301")),
     ]
+}
+
+/// Decides when a note opens by itself: once per game, in a quiet moment, and one at most for each game the player selects.
+public struct GameNoteTurn: Sendable {
+    private var isUsed = false
+    public init() {}
+
+    /// How a shown note is remembered, among the messages the player never wants to see again.
+    public static func mark(appID: Int) -> String { "game-note \(appID)" }
+    public static func isMark(_ id: String) -> Bool { id.hasPrefix("game-note ") }
+
+    /// `isBusy`: Lantern works on something, or something else is open over the library.
+    public func isDue(_ game: GameInfo?, in snapshot: BackendSnapshot, isBusy: Bool, seen: Set<String>) -> Bool {
+        guard let game, GameNote.about(game) != nil, !seen.contains(Self.mark(appID: game.appID)) else { return false }
+        return !isUsed && !isBusy && snapshot.isReady && !snapshot.isGameRunning
+    }
+    public mutating func opened() { isUsed = true }
+    public mutating func playerSelectedAnotherGame() { isUsed = false }
 }
