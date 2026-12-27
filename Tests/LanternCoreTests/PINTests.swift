@@ -65,7 +65,10 @@ final class PINTests: XCTestCase {
         try store.remove()
         XCTAssertFalse(store.hasPIN()); XCTAssertFalse(next.hasOnlyOlderPIN())
         XCTAssertNoThrow(try store.remove(), "nothing to remove is fine")
-        XCTAssertGreaterThan(KeychainPINStore.build.count, 20)
+        XCTAssertGreaterThan(KeychainPINStore.owner.count, 10)
+        // One item for all versions of a team, one for each build without a team.
+        XCTAssertEqual(KeychainPINStore.owner(team: "ABCDE12345", build: Data([1])), KeychainPINStore.owner(team: "ABCDE12345", build: Data([2])))
+        XCTAssertNotEqual(KeychainPINStore.owner(team: nil, build: Data([1])), KeychainPINStore.owner(team: nil, build: Data([2])))
     }
 
     func testBackendSavesOnlyWhatItCanUse() async throws {

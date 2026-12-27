@@ -1,13 +1,15 @@
 #!/bin/zsh
-# Builds the release Lantern product and assembles an ad-hoc signed .build-pack/app/Lantern.app.
-# Usage: scripts/build-app.sh     (the only thing it ever deletes is that app, and never while it runs)
+# Builds the release Lantern product and assembles .build-pack/app/Lantern.app, signed by scripts/sign.sh.
+# Usage: scripts/build-app.sh [--for-friend]     (the only thing it ever deletes is the app it makes, and never while it runs)
+# --for-friend: always ad hoc, in .build-pack/friend, and zipped into local/for-friends.
 set -euo pipefail
 cd "${0:A:h}/.."
 
 VERSION=$(<VERSION)
 BUNDLE_ID=local.lantern.app
 SCRATCH=.build-pack
-APP=.build-pack/app/Lantern.app
+APP=.build-pack/app/Lantern.app AS=()
+[[ ${1:-} == --for-friend ]] && APP=.build-pack/friend/Lantern.app AS=(--ad-hoc)
 
 for f in Resources/AppIcon.icns Resources/engine-manifest.json Resources/tools/steam-pin.exe LICENSE THIRD_PARTY.md; do
   [[ -f $f ]] || { echo "error: missing $f" >&2; exit 1; }
@@ -60,14 +62,19 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 
-# Ad-hoc and without the hardened runtime, so no entitlements are needed
+# Without the hardened runtime, so no entitlements are needed
 # (the audio-input entitlement only matters under the hardened runtime). Highball's extra WineLoader
 # helper is for arm64 engines only and needs Apple's restricted entitlement with a provisioning
-# profile, which an ad-hoc build cannot have; Lantern uses the x86_64 engine under Rosetta.
+# profile, which this build does not have; Lantern uses the x86_64 engine under Rosetta.
 # Resources holds no Mac program (check-sources.py refuses one), so only the app itself is signed and
 # every third-party file in it keeps the bytes that dependencies.lock.json names.
-codesign --force --sign - "$APP"
+scripts/sign.sh $AS "$APP"
 
 codesign --verify --deep --strict --verbose=2 "$APP"
 plutil -lint "$APP/Contents/Info.plist"
 echo "built $APP ($VERSION, $(du -sh "$APP" | cut -f1 | tr -d ' '))"
+if [[ -n $AS ]]; then
+  [[ "$(codesign -dvv "$APP" 2>&1)" == *Signature=adhoc* ]] || { echo "error: a build for someone else must be ad hoc" >&2; exit 1; }
+  ZIP="local/for-friends/Lantern-$VERSION.zip"
+  mkdir -p "${ZIP:h}"; ditto -c -k --norsrc --keepParent "$APP" "$ZIP"; echo "zipped $ZIP"
+fi

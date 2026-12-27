@@ -11,6 +11,7 @@ check_private() {   # what git would commit: this Mac's folders, the committer's
   local own hits; own=$(git config --global user.email || true)
   hits=$(git grep -nIF --cached -e "$HOME/" ${own:+-e "$own"} || true)
   hits+=$(git grep -nIE --cached -e 'gh[pousr]_[A-Za-z0-9]{30}' -e 'github_pat_[A-Za-z0-9_]{30}' -e 'BEGIN [A-Z ]*PRIVATE KEY-' || true)
+  hits+=$(git ls-files local | sed 's/$/: the \/local folder is never committed/')
   [[ -z $hits ]] || { echo "$hits" | cut -c1-160; return 1; }
 }
 check_author() {

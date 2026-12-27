@@ -24,9 +24,9 @@ def compare(what, found, locked):
         elif found[key] != locked[key]: bad.append(f"differs from the lock: {what} {key} is {found[key]}, locked as {locked[key]}")
 
 def tree():
-    """Every file of the source tree, without git's own folder and build output."""
+    """Every file of the source tree, without git's own folder, build output and the ignored /local folder."""
     for folder, folders, files in os.walk(ROOT):
-        folders[:] = [d for d in folders if d != ".git" and not d.startswith(".build")]
+        folders[:] = [d for d in folders if d != ".git" and not d.startswith(".build") and pathlib.Path(folder, d) != ROOT / "local"]
         for name in files: yield pathlib.Path(folder) / name
 
 # 1. Everything that can be downloaded: any object with a "url" in a recipe or engine manifest.
@@ -103,6 +103,7 @@ for path in tree():
         bad.append(f"packages from outside: {name}")
     if path.name == "Package.swift" and re.search(r"\.package\s*\(|\.binaryTarget|\.plugin\s*\(|\.systemLibrary|\.macro\s*\(|Package\.Dependency", path.read_text()):
         bad.append(f"external package in {name}")
+    if path.name == "Package.swift" and re.search(r"""["'/]local(/|["'])""", path.read_text()): bad.append(f"{name} builds from /local, which nobody checks")
     if path.name == "go.mod" and re.search(r"^\s*(require|replace|toolchain|tool)\b", path.read_text(), re.M): bad.append(f"external module in {name}")
 
 # The Go compiler puts its version, and any module it used, into the program.

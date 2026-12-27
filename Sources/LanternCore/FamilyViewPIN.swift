@@ -45,22 +45,26 @@ protocol FamilyViewPINStore: Sendable {
 
 /// The login Keychain, on this Mac only.
 ///
-/// macOS ties an item to the signature of the program that saved it. Lantern is signed ad hoc, so every
-/// update is a stranger to the PIN saved before: reading it would bring up macOS's request for the login
-/// password, and even deleting it is refused. So each build keeps its own item, named after its signature,
-/// and the PIN is typed once more after an update. No call here ever brings up a window.
+/// macOS ties an item to the signature of the program that saved it. Signed by an Apple team, every version is the
+/// same program and shares one item. Signed ad hoc, an update is a stranger to the PIN saved before: reading it would
+/// bring up macOS's request for the login password, and even deleting it is refused. So each ad-hoc build keeps its own
+/// item, named after its signature, and the PIN is typed once more after an update. No call here ever brings up a window.
 struct KeychainPINStore: FamilyViewPINStore {
     static let familyViewService = "local.lantern.app.family-view"
     var service = Self.familyViewService
-    var account = Self.build
+    var account = Self.owner
 
-    /// The hash that identifies this very build.
-    static let build: String = {
+    /// Whose item it is: the team that signed Lantern, or this very build.
+    static func owner(team: String?, build: Data?) -> String {
+        if let team, !team.isEmpty { return "team \(team)" }
+        return build.map { $0.map { String(format: "%02x", $0) }.joined() } ?? "unsigned"
+    }
+    static let owner: String = {
         var code: SecCode?, fixed: SecStaticCode?, info: CFDictionary?
         guard SecCodeCopySelf([], &code) == errSecSuccess, let code, SecCodeCopyStaticCode(code, [], &fixed) == errSecSuccess, let fixed,
-              SecCodeCopySigningInformation(fixed, [], &info) == errSecSuccess,
-              let hash = (info as? [String: Any])?[kSecCodeInfoUnique as String] as? Data else { return "unsigned" }
-        return hash.map { String(format: "%02x", $0) }.joined()
+              SecCodeCopySigningInformation(fixed, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let info = info as? [String: Any] else { return "unsigned" }
+        return owner(team: info[kSecCodeInfoTeamIdentifier as String] as? String, build: info[kSecCodeInfoUnique as String] as? Data)
     }()
 
     private static let lock = NSLock()

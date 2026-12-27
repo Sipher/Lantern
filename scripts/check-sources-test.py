@@ -46,6 +46,8 @@ CASES = [
     ("docs/files.zip", b"PK\x03\x040000", "program or archive docs/files.zip"),
     ("Package.swift", replace("targets: [", 'dependencies: [.package(url: "https://github.com/a/b", from: "1.0.0")],\n    targets: ['), "external package in Package.swift"),
     ("Package.swift", replace("targets: [", 'targets: [\n        .binaryTarget(name: "x", path: "x.xcframework"),'), "external package in Package.swift"),
+    ("Sources/local/files.zip", b"PK\x03\x040000", "program or archive Sources/local/files.zip"),
+    ("Package.swift", replace("targets: [", 'targets: [\n        .target(name: "x", path: "local/x"),'), "builds from /local"),
     ("Package.resolved", b"{}", "packages from outside: Package.resolved"),
     ("helpers/steam-pin/go.mod", lambda text: text + "\nrequire golang.org/x/sys v0.1.0\n", "external module in helpers/steam-pin/go.mod"),
     ("helpers/steam-pin/go.sum", b"", "packages from outside: helpers/steam-pin/go.sum"),
@@ -61,7 +63,7 @@ def check(copy, resources):
 failed = 0
 with tempfile.TemporaryDirectory() as folder:
     copy, app = pathlib.Path(folder) / "tree", pathlib.Path(folder) / "app"
-    shutil.copytree(ROOT, copy, ignore=lambda _, names: [n for n in names if n == ".git" or n.startswith(".build")])
+    shutil.copytree(ROOT, copy, ignore=lambda _, names: [n for n in names if n in (".git", "local") or n.startswith(".build")])
     shutil.copytree(copy / "Resources", app)
     for name in ("LICENSE", "THIRD_PARTY.md"): shutil.copy(copy / name, app)
 

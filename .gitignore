@@ -2,3 +2,6 @@
 dist/
 .DS_Store
 .build-*/
+
+# Yours only: builds for friends, signing settings, notes. Never committed.
+/local/
