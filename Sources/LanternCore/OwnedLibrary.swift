@@ -28,12 +28,6 @@ enum OwnedLibrary {
         var apps: [Int: App] = [:]
     }
 
-    static func read(steamRoot: URL, installed: Set<Int> = []) -> Contents {
-        assemble(steamRoot: steamRoot, installed: installed, apps: SteamFiles.appFiles(steamRoot).reduce(into: [:]) { all, file in
-            all.merge(SteamFiles.contents(file).map(SteamFiles.apps) ?? [:]) { _, new in new }
-        })
-    }
-
     static func assemble(steamRoot: URL, installed: Set<Int>, apps: [Int: App]) -> Contents {
         let covers = steamRoot.appending(path: "appcache/librarycache", directoryHint: .isDirectory)
         let shown = Set(((try? FileManager.default.contentsOfDirectory(atPath: covers.path)) ?? []).compactMap { Int($0) })

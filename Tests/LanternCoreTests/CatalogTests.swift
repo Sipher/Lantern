@@ -90,7 +90,7 @@ final class CatalogTests: TempFolderTests {
         try write(packages([(0, [22], []), (5, [10, 12, 13, 14, 15, 20], []), (6, [11], [("starttime", .number(1)), ("expirytime", .number(2))]),
                             (7, [23], [("freeweekend", .number(1))])]), "appcache/packageinfo.vdf")
         try show(10, 11, 12, 13, 14, 15, 21, 22, 23)
-        let found = OwnedLibrary.read(steamRoot: root, installed: [24, 14, 999])
+        let found = OwnedLibraryCache().contents(steamRoot: root, installed: [24, 14, 999])
         XCTAssertEqual(found.games.map(\.title), ["apple Farm", "Just Installed", "Zebra Run"], "a giveaway that ended stays the player's")
         XCTAssertEqual(found.apps.count, 11)
     }
@@ -138,7 +138,7 @@ final class CatalogTests: TempFolderTests {
         XCTAssertEqual(SteamFiles.apps(shard([FakeApp(id: 1, name: "One")], magic: 0x0756_442B)), [:], "a newer format")
         let endless: [UInt8] = le(0x0656_5528) + le(1) + le(5) + [UInt8](repeating: 0, count: 200_032)
         XCTAssertEqual(SteamFiles.licensedApps(endless), [], "nested without end")
-        XCTAssertEqual(OwnedLibrary.read(steamRoot: root).games, [], "nothing there yet")
+        XCTAssertEqual(OwnedLibraryCache().contents(steamRoot: root, installed: []).games, [], "nothing there yet")
     }
 
     func testCovers() throws {
