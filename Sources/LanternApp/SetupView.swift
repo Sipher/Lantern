@@ -80,7 +80,7 @@ struct SetupView: View {
                     .padding(.top, 16)
             }
             if let problem = state.problem {
-                NoticeView(tone: .problem, message: problem, dismiss: actions.dismissProblem).padding(.top, 24)
+                ProblemView(message: problem, dismiss: actions.dismissProblem).padding(.top, 24)
             }
         }
     }

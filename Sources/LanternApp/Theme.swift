@@ -86,39 +86,35 @@ struct ProgressTrack: View {
     }
 }
 
-/// An inline message. Never a modal, never on its own timer.
-struct NoticeView: View {
-    enum Tone { case problem, info }
-    let tone: Tone
+/// A problem shown inline. Never a modal, never on its own timer.
+struct ProblemView: View {
     let message: String
-    var dismiss: (() -> Void)?
+    let dismiss: () -> Void
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 11) {
-            Image(systemName: tone == .problem ? "exclamationmark.triangle.fill" : "info.circle")
-                .foregroundStyle(tone == .problem ? Theme.warning : Theme.secondary)
-                .accessibilityLabel(tone == .problem ? "Problem" : "Note")
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Theme.warning)
+                .accessibilityLabel("Problem")
             Text(message)
                 .foregroundStyle(Theme.text)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
-            if let dismiss {
-                Button(action: dismiss) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Theme.secondary)
-                        .frame(width: 24, height: 24)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss")
-                .help("Dismiss")
+            Button(action: dismiss) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(width: 24, height: 24)
+                    .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss")
+            .help("Dismiss")
         }
         .font(.system(size: 13))
         .padding(.leading, 14)
-        .padding(.trailing, dismiss == nil ? 16 : 8)
+        .padding(.trailing, 8)
         .padding(.vertical, 10)
         .background(Theme.raised.opacity(0.96), in: .rect(cornerRadius: 9))
         .frame(maxWidth: 520, alignment: .leading)
