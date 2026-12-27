@@ -132,7 +132,7 @@ struct HelpSettings: View {
                     Button("Stop Everything…", role: .destructive) { confirmingStop = true }
                 }
             }
-            if !model.silenced.isEmpty {
+            if model.hidesNotices {
                 Section {
                     Row("Hidden messages", "Brings back what you chose never to see again.") {
                         Button("Show Again") { model.showSilencedAgain() }

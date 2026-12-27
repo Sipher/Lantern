@@ -12,16 +12,20 @@ final class LanternModel {
     private(set) var isSettingUp = false
     private(set) var isCancellingSetUp = false
     /// The one thing the backend is busy with. Its calls return when the work is over.
-    private(set) var activity: Activity?
+    private(set) var activity: Activity? { didSet { if activity != nil { openNote = nil } } }
     private var steamOpenedBefore: Bool
     @ObservationIgnored private var steamCallReturned = false
     var confirmingStop = false
     var confirmingSteamRestart = false
     var confirmingStopGame = false
-    var showingNotices = false { didSet { if showingNotices { read.formUnion(notices.map(\.id)) } } }
-    private var read: Set<String> = []
-    private(set) var silenced: Set<String>
-    var addingPIN = false
+    var showingNotices = false { didSet { if showingNotices { openNote = nil; read.formUnion(notices.map(\.id)) } } }
+    var read: Set<String> = []
+    /// Messages the player never wants to see again, and game notes that were shown.
+    var silenced: Set<String>
+    /// The game whose note is open.
+    var openNote: Int?
+    var noteTurn = GameNoteTurn()
+    var addingPIN = false { didSet { if addingPIN { openNote = nil } } }
     private(set) var hasPIN = false
     private(set) var offersPIN = false
     var isSearching = false { didSet { if isSearching != oldValue { searchToggled() } } }
@@ -40,7 +44,8 @@ final class LanternModel {
 
     @ObservationIgnored private let backend: any LanternBackend
     @ObservationIgnored let log: RunLog
-    @ObservationIgnored private let defaults: UserDefaults?
+    @ObservationIgnored let defaults: UserDefaults?
+    var remembers: Bool { defaults != nil }
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var ownLaunchListener: Task<Void, Never>?
     @ObservationIgnored private var lastSettingsWrite: Task<Void, Never>?
@@ -91,6 +96,7 @@ final class LanternModel {
             snapshot = next
             updateNotices()
             if gamesChanged { updateResults() }
+            if openNote != selectedGame?.appID { openNote = nil }
         }
         rememberSteamOpened()
         // The first snapshot can come before the backend knows anything: no games, nothing done.
@@ -140,6 +146,7 @@ final class LanternModel {
 
     func select(_ id: Int?) {
         if id != selectedID { log.debug(.app, "ui.select", ["app": id]) }
+        if id != selectedGame?.appID { openNote = nil; noteTurn.playerSelectedAnotherGame() }
         selectedID = id
     }
 
@@ -210,44 +217,6 @@ final class LanternModel {
         user("ui.stop_game", ["app": game.appID, "title": game.title]) { Task { await backend.stopGame(appID: game.appID) } }
     }
 
-    // MARK: Messages
-
-    var notices: [Notice] {
-        var all: [Notice] = []
-        if let problem = snapshot.problem { all.append(Notice(kind: .problem, text: problem)) }
-        if snapshot.isReady, isSteamNew {
-            all.append(Notice(kind: .steamNew, text: activity == nil && !snapshot.steamRunning
-                              ? "Next, open Steam and sign in. Its first start can look frozen for 15 to 25 minutes."
-                              : "Steam is starting for the first time. It can look frozen for 15 to 25 minutes, but it's still working, so leave it open."))
-        }
-        if snapshot.macSteamRunning {
-            all.append(Notice(kind: .macSteam, text: "Steam for Mac is open and can block sign-in here. Quit it before you open Steam in Lantern."))
-        }
-        return all.filter { !silenced.contains($0.id) }
-    }
-    var unread: Int { notices.count { !read.contains($0.id) } }
-
-    /// After every change: what is over counts as new when it comes back, and an urgent message opens the bell once.
-    private func updateNotices() {
-        guard snapshot.isReady else { return }
-        let now = notices
-        read.formIntersection(now.map(\.id))
-        if showingNotices { read.formUnion(now.map(\.id)); if now.isEmpty { showingNotices = false } }
-        else if now.contains(where: { $0.isUrgent && !read.contains($0.id) }) { showingNotices = true }
-    }
-
-    func dismiss(_ notice: Notice) { if notice.kind == .problem { dismissProblem() } }
-    func silence(_ notice: Notice) {
-        log.info(.app, "ui.silence_notice", ["notice": notice.kind.rawValue])
-        silenced.insert(notice.id)
-        saveSilenced()
-    }
-    func showSilencedAgain() { log.info(.app, "ui.unsilence_notices"); silenced = []; saveSilenced() }
-    private func saveSilenced() {
-        defaults?.set(silenced.sorted(), forKey: "silencedNotices")
-        updateNotices()
-    }
-
     // MARK: Search
 
     private func updateResults() {
@@ -259,6 +228,7 @@ final class LanternModel {
     private func searchToggled() {
         log.debug(.app, isSearching ? "ui.search_open" : "ui.search_close")
         guard isSearching else { searchWords = ""; return }
+        openNote = nil
         updateResults()
         Task {
             owned = await backend.ownedGames()
