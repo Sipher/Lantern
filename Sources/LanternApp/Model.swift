@@ -3,7 +3,7 @@ import LanternCore
 import Observation
 import SwiftUI
 
-/// The one source of truth for the interface. Views get values and closures from here.
+/// The one source of truth for the interface. Views read it and call it directly.
 @MainActor @Observable
 final class LanternModel {
     private(set) var snapshot = BackendSnapshot()
@@ -397,40 +397,6 @@ final class LanternModel {
         var folder = url
         while !FileManager.default.fileExists(atPath: folder.path), folder.path != "/" { folder.deleteLastPathComponent() }
         NSWorkspace.shared.open(folder)
-    }
-
-    var libraryActions: LibraryActions {
-        LibraryActions(
-            select: { [weak self] in self?.select($0) },
-            move: { [weak self] in self?.selectNeighbor($0) },
-            primary: { [weak self] in self?.performPrimary() },
-            openSteam: { [weak self] in self?.openSteam() },
-            stop: { [weak self] in self?.requestStop() },
-            stopGame: { [weak self] in self?.confirmingStopGame = true },
-            find: { [weak self] in self?.isSearching = true },
-            familyView: { [weak self] in self?.addingPIN = true }
-        )
-    }
-
-    var setupActions: SetupActions {
-        SetupActions(
-            start: { [weak self] in self?.setUp() },
-            cancel: { [weak self] in self?.cancelSetUp() },
-            dismissProblem: { [weak self] in self?.dismissProblem() }
-        )
-    }
-
-    var settingsActions: SettingsActions {
-        SettingsActions(
-            openLogs: { [weak self] in self?.openLogs() },
-            openData: { [weak self] in self?.openData() },
-            stopEverything: { [weak self] in self?.stopEverything() },
-            restartSteam: { [weak self] in self?.restartSteam() },
-            canRestartSteam: canRestartSteam,
-            restartSteamMessage: restartSteamMessage,
-            hasSilencedNotices: !silenced.isEmpty,
-            showSilencedNotices: { [weak self] in self?.showSilencedAgain() }
-        )
     }
 }
 

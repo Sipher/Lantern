@@ -41,11 +41,7 @@ struct LanternApp: App {
         .commands { LanternCommands(model: model) }
 
         Settings {
-            SettingsView(
-                settings: Binding(get: { model.snapshot.settings }, set: { model.update($0) }),
-                actions: model.settingsActions
-            )
-            .preferredColorScheme(.dark)
+            SettingsView(model: model).preferredColorScheme(.dark)
         }
     }
 }

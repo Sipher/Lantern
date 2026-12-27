@@ -1,29 +1,6 @@
 import LanternCore
 import SwiftUI
 
-struct LibraryActions {
-    var select: (Int) -> Void = { _ in }
-    var move: (Int) -> Void = { _ in }
-    var primary: () -> Void = {}
-    var openSteam: () -> Void = {}
-    var stop: () -> Void = {}
-    var stopGame: () -> Void = {}
-    var find: () -> Void = {}
-    var familyView: () -> Void = {}
-}
-
-struct LibraryState: Equatable {
-    /// The row at the bottom.
-    var games: [GameInfo]
-    var selected: GameInfo?
-    var offer: StoreOffer?
-    var hasPIN = false
-    var offersPIN = true
-    var activity: Activity?
-    var steamRunning = false
-    var problem: String?
-}
-
 struct RootView: View {
     let model: LanternModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,28 +10,15 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
-        let snapshot = model.snapshot
         ZStack {
             Theme.ground
             switch screen {
             case .loading:
                 Color.clear
             case .setup:
-                SetupView(state: SetupState(steps: snapshot.steps, isWorking: model.isSettingUp, isCancelling: model.isCancellingSetUp,
-                                            freeDiskBytes: snapshot.freeDiskBytes, problem: snapshot.problem),
-                          actions: model.setupActions)
-                    .transition(.opacity)
+                SetupView(model: model).transition(.opacity)
             case .library:
-                LibraryView(state: LibraryState(games: model.shelf, selected: model.selectedGame, offer: model.visitedOffer, hasPIN: model.hasPIN, offersPIN: model.offersPIN, activity: model.activity,
-                                                steamRunning: snapshot.steamRunning, problem: snapshot.problem),
-                            actions: model.libraryActions, isSearching: $model.isSearching, searchWords: $model.searchWords,
-                            submitSearch: { if let first = model.results.first { model.open(first) } }) {
-                    SearchView(words: model.searchWords.trimmingCharacters(in: .whitespaces), results: model.results, store: model.storeSearch,
-                               isLibraryLoaded: model.isLibraryLoaded, open: { model.open($0) })
-                } bell: {
-                    BellButton(notices: model.notices, unread: model.unread, isOpen: $model.showingNotices, dismiss: { model.dismiss($0) }, silence: { model.silence($0) })
-                }
-                .transition(.opacity)
+                LibraryView(model: model).transition(.opacity)
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: screen)
@@ -83,68 +47,68 @@ enum StopCopy {
     static let message = "This closes Windows Steam and any game started from Lantern. Unsaved progress is lost."
 }
 
-struct LibraryView<Search: View, Bell: View>: View {
-    let state: LibraryState
-    let actions: LibraryActions
-    @Binding var isSearching: Bool
-    @Binding var searchWords: String
-    let submitSearch: () -> Void
-    @ViewBuilder let search: () -> Search
-    @ViewBuilder let bell: () -> Bell
+/// The main screen. It and its parts read the model and call it; nothing is copied in between.
+struct LibraryView: View {
+    @Bindable var model: LanternModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let games = model.shelf, selected = model.selectedGame
         GeometryReader { proxy in
             let size = proxy.size
             ZStack(alignment: .top) {
-                HeroArt(game: state.selected, size: size)
-                    .id(state.selected?.appID ?? 0)
+                HeroArt(game: selected, size: size)
+                    .id(selected?.appID ?? 0)
                     .transition(.opacity)
 
-                if isSearching {
+                if model.isSearching {
                     Theme.ground.opacity(0.94)
-                    search().padding(.top, 88)
+                    SearchView(words: model.searchWords.trimmingCharacters(in: .whitespaces), results: model.results, store: model.storeSearch,
+                               isLibraryLoaded: model.isLibraryLoaded, open: { model.open($0) })
+                        .padding(.top, 88)
                 } else {
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer(minLength: 12)
-                    if let game = state.selected {
-                        GameDetails(game: game, offer: state.offer, activity: state.activity, steamRunning: state.steamRunning,
-                                    hasProblem: state.problem != nil, actions: actions)
+                    if let selected {
+                        GameDetails(game: selected, model: model)
                     } else {
-                        EmptyDetails(steamRunning: state.steamRunning, isOpeningSteam: state.activity != nil, openSteam: actions.openSteam, find: actions.find)
+                        EmptyDetails(model: model)
                     }
-                    if !state.games.isEmpty {
-                        Shelf(games: state.games, selectedID: state.selected?.appID, actions: actions)
+                    if !games.isEmpty {
+                        Shelf(games: games, selectedID: selected?.appID, model: model)
                             .padding(.top, 26)
                     }
                 }
                 .padding(.top, 88)
-                .padding(.bottom, state.games.isEmpty ? 56 : 0)
+                .padding(.bottom, games.isEmpty ? 56 : 0)
                 }
 
                 topBar
             }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: state.selected?.appID)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: selected?.appID)
         }
     }
 
     /// Everything that isn't about one game.
     private var topBar: some View {
-        HStack(spacing: 8) {
-            SearchField(text: $searchWords, isOpen: $isSearching, submit: submitSearch)
+        let isPlaying = model.snapshot.isGameRunning
+        return HStack(spacing: 8) {
+            SearchField(text: $model.searchWords, isOpen: $model.isSearching) {
+                if let first = model.results.first { model.open(first) }
+            }
             Spacer(minLength: 12)
-            Button(state.steamRunning ? "Show Steam" : "Open Steam", action: actions.openSteam)
+            Button(model.snapshot.steamRunning ? "Show Steam" : "Open Steam") { model.openSteam() }
                 .buttonStyle(BarButtonStyle())
-                .disabled(state.activity != nil || isPlaying)
+                .disabled(model.activity != nil || isPlaying)
                 .help(isPlaying ? "Steam's window can't open beside a running game" : "Open Steam's own window")
-            if state.offersPIN {
-                Button(action: actions.familyView) {
-                    Label(state.hasPIN ? "Family View" : "Add Family View PIN", systemImage: state.hasPIN ? "lock.open.fill" : "lock.fill")
+            if model.offersPIN {
+                Button { model.addingPIN = true } label: {
+                    Label(model.hasPIN ? "Family View" : "Add Family View PIN", systemImage: model.hasPIN ? "lock.open.fill" : "lock.fill")
                 }
                 .buttonStyle(BarButtonStyle())
-                .help(state.hasPIN ? "Change or remove the saved PIN" : "Save your PIN, so games start without asking")
+                .help(model.hasPIN ? "Change or remove the saved PIN" : "Save your PIN, so games start without asking")
             }
-            bell()
+            BellButton(notices: model.notices, unread: model.unread, isOpen: $model.showingNotices, dismiss: { model.dismiss($0) }, silence: { model.silence($0) })
             SettingsLink { Image(systemName: "gearshape").accessibilityLabel("Settings") }
                 .buttonStyle(BarButtonStyle(isSquare: true))
                 .help("Settings")
@@ -152,8 +116,6 @@ struct LibraryView<Search: View, Bell: View>: View {
         .padding(.top, 40)
         .padding(.horizontal, Theme.margin)
     }
-
-    private var isPlaying: Bool { state.games.contains { $0.status == .running } }
 }
 
 /// The selected game's art, and the light it throws on the rest of the window.
@@ -229,13 +191,9 @@ struct ArtLayer<Content: View>: View {
 
 struct GameDetails: View {
     let game: GameInfo
-    var offer: StoreOffer?
-    let activity: Activity?
-    let steamRunning: Bool
-    let hasProblem: Bool
-    let actions: LibraryActions
+    let model: LanternModel
 
-    private var action: PrimaryAction { PrimaryAction(game: game, activity: activity, offer: offer) }
+    private var action: PrimaryAction { PrimaryAction(game: game, activity: model.activity, offer: model.visitedOffer) }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 48) {
@@ -311,17 +269,17 @@ struct GameDetails: View {
     }
 
     /// Stop ends a start that hangs. A game that runs has its own button, which leaves Steam open.
-    private var showsStop: Bool { activity != nil || hasProblem && steamRunning }
+    private var showsStop: Bool { model.activity != nil || model.snapshot.problem != nil && model.snapshot.steamRunning }
 
     private var buttons: some View {
         HStack(spacing: 10) {
             primary
             if game.status == .running {
-                Button("Stop Game", action: actions.stopGame)
+                Button("Stop Game") { model.confirmingStopGame = true }
                     .buttonStyle(QuietButtonStyle())
                     .help("Close this game and leave Steam open")
             } else if showsStop {
-                Button("Stop", action: actions.stop)
+                Button("Stop") { model.requestStop() }
                     .buttonStyle(QuietButtonStyle())
                     .help("Stop Windows Steam and its games")
             }
@@ -332,9 +290,9 @@ struct GameDetails: View {
     @ViewBuilder private var primary: some View {
         if action.isEnabled {
             if game.rating == .blocked {
-                Button(action.label, action: actions.primary).buttonStyle(QuietButtonStyle())
+                Button(action.label) { model.performPrimary() }.buttonStyle(QuietButtonStyle())
             } else {
-                Button(action.label, action: actions.primary)
+                Button(action.label) { model.performPrimary() }
                     .buttonStyle(EmberButtonStyle())
                     .keyboardShortcut(.defaultAction)
             }
@@ -376,12 +334,10 @@ private struct BusyLabel: View {
 }
 
 private struct EmptyDetails: View {
-    let steamRunning: Bool
-    let isOpeningSteam: Bool
-    let openSteam: () -> Void
-    let find: () -> Void
+    let model: LanternModel
 
     var body: some View {
+        let isOpeningSteam = model.activity != nil
         VStack(alignment: .leading, spacing: 0) {
             Text("No games yet")
                 .font(Theme.display(44))
@@ -392,11 +348,11 @@ private struct EmptyDetails: View {
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 10)
             HStack(spacing: 10) {
-                Button(isOpeningSteam ? "Opening Steam" : steamRunning ? "Show Steam" : "Open Steam", action: openSteam)
+                Button(isOpeningSteam ? "Opening Steam" : model.snapshot.steamRunning ? "Show Steam" : "Open Steam") { model.openSteam() }
                     .buttonStyle(EmberButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(isOpeningSteam)
-                Button("Find a Game", action: find).buttonStyle(QuietButtonStyle())
+                Button("Find a Game") { model.isSearching = true }.buttonStyle(QuietButtonStyle())
             }
             .padding(.top, 24)
         }
@@ -409,7 +365,7 @@ private struct EmptyDetails: View {
 struct Shelf: View {
     let games: [GameInfo]
     let selectedID: Int?
-    let actions: LibraryActions
+    let model: LanternModel
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -418,10 +374,10 @@ struct Shelf: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(games) { game in
-                        ShelfItem(game: game, isSelected: game.appID == selectedID, showsFocus: isFocused) { actions.select(game.appID) }
+                        ShelfItem(game: game, isSelected: game.appID == selectedID, showsFocus: isFocused) { model.select(game.appID) }
                             .id(game.appID)
                     }
-                    Button(action: actions.find) {
+                    Button { model.isSearching = true } label: {
                         VStack(spacing: 8) {
                             Image(systemName: "plus").font(.system(size: 18, weight: .medium))
                             Text("Find\na game").font(.system(size: 12, weight: .medium)).multilineTextAlignment(.center)
@@ -444,8 +400,8 @@ struct Shelf: View {
             .focused($isFocused)
             .defaultFocus($isFocused, true)
             .onMoveCommand { direction in
-                if direction == .left { actions.move(-1) }
-                if direction == .right { actions.move(1) }
+                if direction == .left { model.selectNeighbor(-1) }
+                if direction == .right { model.selectNeighbor(1) }
             }
             .onChange(of: selectedID) { _, id in
                 guard let id else { return }

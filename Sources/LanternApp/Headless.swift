@@ -19,10 +19,8 @@ enum Headless {
                     if let url = game.heroURL { _ = await ArtStore.shared.load(url, maxPixel: 1920) }
                     if let url = game.capsuleURL { _ = await ArtStore.shared.load(url, maxPixel: 360) }
                 }
-                let model = LanternModel(backend: PreviewBackend(scene: scene), defaults: nil)
+                let model = await loaded(scene)
                 model.selectedID = scene.selectedID
-                model.start()
-                while !model.hasLoaded { try? await Task.sleep(for: .milliseconds(5)) }
                 if scene == .starting { model.performPrimary() }
                 if scene == .firstStart { model.openSteam() }
                 for size in sizes {
@@ -31,9 +29,7 @@ enum Headless {
                 }
             }
             for (name, words) in [("search", ""), ("search-store", "divine cyber")] {
-                let model = LanternModel(backend: PreviewBackend(scene: .library), defaults: nil)
-                model.start()
-                while !model.hasLoaded { try? await Task.sleep(for: .milliseconds(5)) }
+                let model = await loaded(.library)
                 model.isSearching = true; model.searchWords = words
                 while !model.isLibraryLoaded || model.storeSearch == .searching { try? await Task.sleep(for: .milliseconds(5)) }
                 for item in model.results.mine + model.results.store { if let url = item.game.capsuleURL { _ = await ArtStore.shared.load(url, maxPixel: 360) } }
@@ -50,7 +46,7 @@ enum Headless {
             }
             await write(PictureSettings(settings: .constant(.init())).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-picture.png"))
             await write(SpeedSettings(settings: .constant(.init())).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-speed.png"))
-            await write(HelpSettings(actions: .init(canRestartSteam: true)).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-help.png"))
+            await write(HelpSettings(model: await loaded(.installing)).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-help.png"))
             await write(CreditsView().tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "credits.png"))
             return true
         }
@@ -67,15 +63,9 @@ enum Headless {
                 for _ in 0..<800 { if condition() { return true }; try? await Task.sleep(for: .milliseconds(10)) }
                 return false
             }
-            @MainActor func make(_ scene: PreviewScene) async -> LanternModel {
-                let model = LanternModel(backend: PreviewBackend(scene: scene), defaults: nil)
-                model.start()
-                _ = await wait { model.hasLoaded }
-                return model
-            }
             @MainActor func status(_ model: LanternModel) -> GameInfo.Status? { model.selectedGame?.status }
 
-            var model = await make(.welcome)
+            var model = await loaded(.welcome)
             model.setUp()
             expect(model.isSettingUp, "setup shows as working at once")
             _ = await wait { model.snapshot.steps[.engine] != nil }
@@ -84,7 +74,7 @@ enum Headless {
             model.setUp()
             expect(await wait { model.snapshot.isReady && !model.isSettingUp }, "setup resumes and finishes")
 
-            model = await make(.library)
+            model = await loaded(.library)
             model.performPrimary()
             expect(model.activity == .starting(appID: 730, title: "Counter-Strike 2"), "play shows as starting at once")
             expect(await wait { status(model) == .running } && model.activity == nil, "play reaches running")
@@ -137,11 +127,11 @@ enum Headless {
             usual.recordFrameTimes = true; usual.warnsAboutOtherApps = false
             expect(PictureSettings.recommended(chosen) == usual, "Use Recommended resets the picture and leaves the other tabs alone")
 
-            model = await make(.problem)
+            model = await loaded(.problem)
             model.dismissProblem()
             expect(await wait { model.snapshot.problem == nil }, "problem can be dismissed")
 
-            model = await make(.macSteam)
+            model = await loaded(.macSteam)
             expect(model.unread == 1 && !model.showingNotices, "a notice waits behind the bell")
             model.showingNotices = true
             expect(model.unread == 0 && model.notices.count == 1, "reading it clears the number and keeps the message")
@@ -149,17 +139,17 @@ enum Headless {
             expect(model.notices.isEmpty && !model.showingNotices, "never show again hides it for good")
             model.showSilencedAgain()
             expect(model.notices.count == 1, "and Settings can bring it back")
-            model = await make(.problem)
+            model = await loaded(.problem)
             expect(model.showingNotices, "a problem opens the bell by itself")
 
-            model = await make(.fresh)
+            model = await loaded(.fresh)
             expect(model.isSteamNew, "Steam's first start is announced")
             model.openSteam()
             expect(await wait { !model.isSteamNew }, "and not again afterwards")
 
             expect(QuitQuestion(isSettingUp: false, activity: nil) == nil, "quitting with a game open asks nothing")
             expect(QuitQuestion(isSettingUp: true, activity: nil) != nil && QuitQuestion(isSettingUp: false, activity: .openingSteam) != nil, "quitting during Lantern's own work asks first")
-            model = await make(.library)
+            model = await loaded(.library)
             model.receive(.began(appID: 730, title: "Counter-Strike 2"))
             expect(model.activity == .starting(appID: 730, title: "Counter-Strike 2"), "a start after Family View shows as starting")
             model.receive(.ended)
@@ -177,6 +167,14 @@ enum Headless {
             }
             return passed
         }
+    }
+
+    /// A model on scripted data that remembers nothing, once its first snapshot is in.
+    @MainActor private static func loaded(_ scene: PreviewScene) async -> LanternModel {
+        let model = LanternModel(backend: PreviewBackend(scene: scene), defaults: nil)
+        model.start()
+        while !model.hasLoaded { try? await Task.sleep(for: .milliseconds(5)) }
+        return model
     }
 
     private static func searchOrderHolds() -> Bool {

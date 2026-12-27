@@ -92,7 +92,7 @@ enum PreviewScene: String, CaseIterable {
     ]
 }
 
-actor PreviewBackend: LanternBackend {
+actor PreviewBackend: LanternBackend, SteamWindowRestarting {
     private var current: BackendSnapshot
     private var listeners: [UUID: AsyncStream<BackendSnapshot>.Continuation] = [:]
     private var setupCancelled = false
@@ -147,6 +147,7 @@ actor PreviewBackend: LanternBackend {
         await work(300)
         change { $0.steamRunning = true }
     }
+    func restartSteamWindow() async { await openSteam() }
     func install(appID: Int) async {
         for tick in 0...10 {
             setStatus(appID, .installing(fraction: Double(tick) / 10))

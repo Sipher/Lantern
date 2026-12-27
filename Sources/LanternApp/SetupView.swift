@@ -1,12 +1,6 @@
 import LanternCore
 import SwiftUI
 
-struct SetupActions {
-    var start: () -> Void = {}
-    var cancel: () -> Void = {}
-    var dismissProblem: () -> Void = {}
-}
-
 struct SetupState: Equatable {
     var steps: [SetupStep: StepState]
     /// True from the moment the user presses the button, before the first step reports.
@@ -29,8 +23,11 @@ struct SetupState: Equatable {
 }
 
 struct SetupView: View {
-    let state: SetupState
-    let actions: SetupActions
+    let model: LanternModel
+    private var state: SetupState {
+        SetupState(steps: model.snapshot.steps, isWorking: model.isSettingUp, isCancelling: model.isCancellingSetUp,
+                   freeDiskBytes: model.snapshot.freeDiskBytes, problem: model.snapshot.problem)
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -67,7 +64,7 @@ struct SetupView: View {
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
-            Button("Set up", action: actions.start)
+            Button("Set up") { model.setUp() }
                 .buttonStyle(EmberButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .padding(.top, 34)
@@ -80,7 +77,7 @@ struct SetupView: View {
                     .padding(.top, 16)
             }
             if let problem = state.problem {
-                ProblemView(message: problem, dismiss: actions.dismissProblem).padding(.top, 24)
+                ProblemView(message: problem) { model.dismissProblem() }.padding(.top, 24)
             }
         }
     }
@@ -101,11 +98,11 @@ struct SetupView: View {
             .padding(.top, 34)
             Group {
                 if state.failure != nil && !state.isRunning {
-                    Button("Try again", action: actions.start)
+                    Button("Try again") { model.setUp() }
                         .buttonStyle(EmberButtonStyle())
                         .keyboardShortcut(.defaultAction)
                 } else {
-                    Button(state.isCancelling ? "Cancelling" : "Cancel", action: actions.cancel)
+                    Button(state.isCancelling ? "Cancelling" : "Cancel") { model.cancelSetUp() }
                         .buttonStyle(QuietButtonStyle())
                         .keyboardShortcut(.cancelAction)
                         .disabled(state.isCancelling)

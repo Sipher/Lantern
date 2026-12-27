@@ -2,30 +2,19 @@ import AppKit
 import LanternCore
 import SwiftUI
 
-struct SettingsActions {
-    var openLogs: () -> Void = {}
-    var openData: () -> Void = {}
-    var stopEverything: () -> Void = {}
-    var restartSteam: () -> Void = {}
-    var canRestartSteam = false
-    var restartSteamMessage = ""
-    var hasSilencedNotices = false
-    var showSilencedNotices: () -> Void = {}
-}
-
 /// One tab per question: how it looks, how fast it runs, what to do when it breaks.
 struct SettingsView: View {
     static let size = CGSize(width: 540, height: 440)
-    @Binding var settings: PlaySettings
-    let actions: SettingsActions
+    let model: LanternModel
 
     var body: some View {
+        let settings = Binding(get: { model.snapshot.settings }, set: { model.update($0) })
         TabView {
-            PictureSettings(settings: $settings)
+            PictureSettings(settings: settings)
                 .tabItem { Label("Picture", systemImage: "display") }
-            SpeedSettings(settings: $settings)
+            SpeedSettings(settings: settings)
                 .tabItem { Label("Speed", systemImage: "gauge.with.needle") }
-            HelpSettings(actions: actions)
+            HelpSettings(model: model)
                 .tabItem { Label("Help", systemImage: "lifepreserver") }
             CreditsView()
                 .tabItem { Label("Credits", systemImage: "text.book.closed") }
@@ -132,7 +121,7 @@ struct SpeedSettings: View {
 }
 
 struct HelpSettings: View {
-    let actions: SettingsActions
+    let model: LanternModel
     @State private var confirmingStop = false
     @State private var confirmingRestart = false
 
@@ -140,7 +129,7 @@ struct HelpSettings: View {
         Form {
             Section("Something stuck?") {
                 LabeledContent {
-                    Button("Restart Steam…") { confirmingRestart = true }.disabled(!actions.canRestartSteam)
+                    Button("Restart Steam…") { confirmingRestart = true }.disabled(!model.canRestartSteam)
                 } label: {
                     Text("Steam's window is frozen")
                     Text("Closes Steam and opens it again. Quit your game first.")
@@ -152,10 +141,10 @@ struct HelpSettings: View {
                     Text("Closes Windows Steam and every game in it.")
                 }
             }
-            if actions.hasSilencedNotices {
+            if !model.silenced.isEmpty {
                 Section {
                     LabeledContent {
-                        Button("Show Again", action: actions.showSilencedNotices)
+                        Button("Show Again") { model.showSilencedAgain() }
                     } label: {
                         Text("Hidden messages")
                         Text("Brings back what you chose never to see again.")
@@ -164,13 +153,13 @@ struct HelpSettings: View {
             }
             Section("Files") {
                 LabeledContent {
-                    Button("Open Folder", action: actions.openLogs).accessibilityLabel("Open logs folder")
+                    Button("Open Folder") { model.openLogs() }.accessibilityLabel("Open logs folder")
                 } label: {
                     Text("Logs")
                     Text("What Lantern did, for finding out what went wrong.")
                 }
                 LabeledContent {
-                    Button("Open Folder", action: actions.openData).accessibilityLabel("Open data folder")
+                    Button("Open Folder") { model.openData() }.accessibilityLabel("Open data folder")
                 } label: {
                     Text("Games and Windows files")
                     Text("Don't move or delete anything here while Steam runs.")
@@ -179,12 +168,12 @@ struct HelpSettings: View {
         }
         .formStyle(.grouped)
         .confirmationDialog("Restart Steam?", isPresented: $confirmingRestart) {
-            Button("Restart Steam", action: actions.restartSteam)
+            Button("Restart Steam") { model.restartSteam() }
         } message: {
-            Text(actions.restartSteamMessage)
+            Text(model.restartSteamMessage)
         }
         .confirmationDialog("Stop everything?", isPresented: $confirmingStop) {
-            Button("Stop Everything", role: .destructive, action: actions.stopEverything)
+            Button("Stop Everything", role: .destructive) { model.stopEverything() }
         } message: {
             Text(StopCopy.message)
         }
