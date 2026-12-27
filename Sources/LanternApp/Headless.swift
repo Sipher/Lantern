@@ -41,6 +41,9 @@ enum Headless {
                 [scene.snapshot.problem.map { Notice(kind: .problem, text: $0) }, scene == .macSteam ? Notice(kind: .macSteam, text: "Steam for Mac is open and can block sign-in here. Quit it before you open Steam in Lantern.") : nil].compactMap { $0 }
             }
             await write(NoticeList(notices: samples, dismiss: { _ in }, silence: { _ in }), size: CGSize(width: 340, height: 220), to: folder.appending(path: "messages.png"))
+            for (id, note) in GameNote.all.sorted(by: { $0.key < $1.key }) {
+                await write(GameNoteView(note: note), size: CGSize(width: 340, height: 280), to: folder.appending(path: "note-\(id).png"))
+            }
             for (name, isSaved, pin) in [("family-view", false, nil), ("family-view-saved", true, nil), ("family-view-shown", true, "4071")] as [(String, Bool, String?)] {
                 await write(FamilyViewSheet(isSaved: isSaved, reveal: { (nil, nil) }, save: { _ in nil }, startsWith: pin).background(Theme.raised).tint(Theme.ember), size: CGSize(width: 400, height: 310), to: folder.appending(path: "\(name).png"))
             }

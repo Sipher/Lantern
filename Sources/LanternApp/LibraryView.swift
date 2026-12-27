@@ -240,8 +240,10 @@ struct GameDetails: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// A game that can't start here carries no risk to an account.
-    private var warnsAboutAntiCheat: Bool { !game.antiCheat.isEmpty && game.rating != .blocked }
+    private var note: GameNote? { GameNote.about(appID: game.appID) }
+
+    /// A game that can't start here carries no risk to an account. A game with a note says it there, in more detail.
+    private var warnsAboutAntiCheat: Bool { !game.antiCheat.isEmpty && game.rating != .blocked && note == nil }
 
     private var antiCheatText: String {
         let names = game.antiCheat.formatted(.list(type: .and))
@@ -283,6 +285,7 @@ struct GameDetails: View {
                     .buttonStyle(QuietButtonStyle())
                     .help("Stop Windows Steam and its games")
             }
+            if let note { GameNoteButton(note: note, gameTitle: game.title).id(game.appID) }
         }
         .fixedSize()
     }
