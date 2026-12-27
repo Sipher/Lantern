@@ -41,7 +41,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     var refusedClients: Set<pid_t> = []
     /// The game that starts by itself once Family View is unlocked. Any other action ends the wait.
     var familyViewWait: FamilyViewWait?
-    var pinStore: any FamilyViewPINStore = KeychainPINStore()
+    var pinStore: any FamilyViewPINStore
     var unlocker: any FamilyViewUnlocker
     /// The Steam that had its one try with the saved PIN.
     var pinTriedClients: Set<pid_t> = []
@@ -66,6 +66,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         self.resources = ResourceLocator.locate(explicit: resources)
         installer = EngineInstaller(paths: paths, resources: self.resources)
         windows = WindowsEnvironment(paths: paths)
+        pinStore = FilePINStore(file: paths.home.appending(path: "family-view-pin"))
         unlocker = WineFamilyViewUnlocker(resources: self.resources)
         self.log = log
         snapshot.settings = PlaySettings.load(from: paths.home.appending(path: "settings.json"))

@@ -142,7 +142,7 @@ public protocol LanternBackend: Sendable {
     func openStorePage(appID: Int) async
     /// Whether this Lantern can enter a saved PIN at all. Without that the interface doesn't offer it.
     func canEnterFamilyViewPIN() async -> Bool
-    /// Whether a Family View PIN is in the Mac's Keychain. It is never logged.
+    /// Whether a Family View PIN is saved on this Mac. It is never logged.
     func hasFamilyViewPIN() async -> Bool
     /// The saved PIN, for the player to look at. macOS asks for Touch ID or the Mac's password first; nil when that is cancelled.
     func revealFamilyViewPIN() async throws -> String?

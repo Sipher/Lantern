@@ -36,9 +36,8 @@ The icon is drawn in code; after changing it, run `swift scripts/make-icon.swift
 
 It refuses to replace an app at that path that is not Lantern. The app is not
 notarized, so it is meant for the Mac that built it. It is signed ad hoc, and that signature changes
-with every build: after an update a saved Family View PIN has to be saved again, and macOS may ask
-again for microphone or network permission. To avoid that, put the SHA-1 of your own Apple Development
-certificate in `local/signing`, which git ignores (`security find-identity -v -p codesigning` lists it).
+with every build: after an update macOS may ask again for microphone or network permission. A saved
+Family View PIN stays (`scripts/check-pin-update.sh`).
 
 ## Uninstall
 

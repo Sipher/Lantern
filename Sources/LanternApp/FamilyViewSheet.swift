@@ -29,7 +29,7 @@ struct FamilyViewSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(!isSaved ? "Add your Family View PIN" : isEditing ? "Change your Family View PIN" : "Family View PIN")
                 .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-            Text("Lantern enters it when Steam starts locked, so your games open without asking. It stays in your Mac's Keychain.")
+            Text("Lantern enters it when Steam starts locked, so your games open without asking. It's saved encrypted, on this Mac only.")
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
 
             HStack(spacing: 14) {

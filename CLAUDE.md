@@ -14,7 +14,6 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `scripts/check.sh` | the gate before every commit: private details, dependency lock and its self-test, kit against upstream, tests, the app's headless checks |
 | `scripts/build-app.sh` | builds `.build-pack/app/Lantern.app`; the version is in `VERSION` |
 | `scripts/check-app.sh` | checks that bundle |
-| `scripts/sign.sh` | signs it; `build-app.sh` calls it. With `local/signing` by an Apple team, otherwise ad hoc (RULES.md 8) |
 | `scripts/check-pin-update.sh` | tells whether a saved PIN survives the next build, with a made-up PIN |
 | `scripts/check-kit.sh` | compares `Sources/HighballKit` with Highball and `docs/KIT_PATCHES.md`; part of `check.sh` |
 | `scripts/check-sources.py` | compares every third-party file with `dependencies.lock.json`; part of `check.sh`, `build-app.sh` and `check-app.sh` |

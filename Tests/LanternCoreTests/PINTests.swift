@@ -1,4 +1,4 @@
-import Security
+import CryptoKit
 import XCTest
 @testable import HighballKit
 @testable import LanternCore
@@ -17,7 +17,6 @@ final class PINTests: TempFolderTests {
     struct FakeStore: FamilyViewPINStore {
         let saved = Box<FamilyViewPIN?>(nil)
         func hasPIN() -> Bool { saved.value != nil }
-        func hasOnlyOlderPIN() -> Bool { false }
         func pin() -> FamilyViewPIN? { saved.value }
         func save(_ pin: FamilyViewPIN) throws { saved.value = pin }
         func remove() throws { saved.value = nil }
@@ -41,25 +40,26 @@ final class PINTests: TempFolderTests {
         }
     }
 
-    func testKeychainKeepsAndRemovesIt() throws {
-        let service = "local.lantern.test.\(UUID().uuidString)"
-        let store = KeychainPINStore(service: service, account: "this build")
-        defer { try? store.remove() }
+    func testTheFileKeepsAndRemovesIt() throws {
+        try XCTSkipUnless(SecureEnclave.isAvailable, "this Mac has no security chip")
+        let file = home.appending(path: "new folder/pin"), store = FilePINStore(file: file)
         XCTAssertFalse(store.hasPIN()); XCTAssertNil(store.pin())
+        XCTAssertNoThrow(try store.remove(), "nothing to remove is fine")
         try store.save(pin)
-        XCTAssertTrue(store.hasPIN()); XCTAssertEqual(store.pin(), pin)
+        XCTAssertEqual(FilePINStore(file: file).pin(), pin)
+        let first = try Data(contentsOf: file)
+        XCTAssertNil(first.range(of: Data("4071".utf8)))
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int, 0o600)
         try store.save(XCTUnwrap(FamilyViewPIN("0000")))
         XCTAssertEqual(store.pin(), FamilyViewPIN("0000"))
-        // What the next version of Lantern sees.
-        let next = KeychainPINStore(service: service, account: "next build")
-        XCTAssertFalse(next.hasPIN()); XCTAssertNil(next.pin()); XCTAssertTrue(next.hasOnlyOlderPIN())
-        try store.remove()
-        XCTAssertFalse(store.hasPIN()); XCTAssertFalse(next.hasOnlyOlderPIN())
-        XCTAssertNoThrow(try store.remove(), "nothing to remove is fine")
-        XCTAssertGreaterThan(KeychainPINStore.owner.count, 10)
-        // One item for all versions of a team, one for each build without a team.
-        XCTAssertEqual(KeychainPINStore.owner(team: "ABCDE12345", build: Data([1])), KeychainPINStore.owner(team: "ABCDE12345", build: Data([2])))
-        XCTAssertNotEqual(KeychainPINStore.owner(team: nil, build: Data([1])), KeychainPINStore.owner(team: nil, build: Data([2])))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path), ["pin"], "nothing left beside it")
+        // Damaged, or from another Mac: no PIN, and the player can save it again.
+        for bad in [Data(), Data("4071".utf8), first.dropLast(40), Data(first.map { $0 ^ 1 })] {
+            try bad.write(to: file)
+            XCTAssertNil(store.pin()); XCTAssertFalse(store.hasPIN())
+        }
+        try store.save(pin); XCTAssertTrue(store.hasPIN())
+        try store.remove(); XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 
     func testBackendSavesOnlyWhatItCanUse() async throws {

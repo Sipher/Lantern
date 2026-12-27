@@ -20,7 +20,7 @@ extension LiveBackend {
         return String(decoding: pin.secretBytes, as: UTF8.self)
     }
 
-    /// The Keychain's answer. The only way the PIN leaves it; it goes to the helper's input or the player's eyes, nowhere else.
+    /// The only way the PIN leaves its file; it goes to the helper's input or the player's eyes, nowhere else.
     private func savedPIN() async -> FamilyViewPIN? {
         let store = pinStore
         return await offload(qos: .userInitiated) { store.pin() }
@@ -82,9 +82,7 @@ extension LiveBackend {
     func mayEnterPIN(clients: Set<pid_t>) async -> Bool {
         guard unlocker.isAvailable, !pinIsPaused, !clients.isEmpty, clients.isDisjoint(with: pinTriedClients) else { return false }
         let store = pinStore
-        let (has, older) = await offload { (store.hasPIN(), store.hasOnlyOlderPIN()) }
-        if older { log.info(area, "family_view.pin_from_older_version", ["what": "the player saves it again"]) }
-        return has
+        return await offload { store.hasPIN() }
     }
 
     /// The one try for this Steam. Afterwards the player is told what to do, unless it worked.
@@ -94,7 +92,7 @@ extension LiveBackend {
         let span = log.span(area, "family_view.pin", ["what": "one try with the saved PIN"])
         guard let pin = await savedPIN() else {
             pinTriedClients = []
-            span.end("not typed", reason: "the Keychain didn't give it")
+            span.end("not typed", reason: "the saved PIN couldn't be read")
             return sayWait(wait, nil)
         }
         let result = await tryPIN(pin, page: wait.appID, steamRoot: steamRoot, ready: r, parental: wait.parental, since: wait.refusedAt, stops: stops)

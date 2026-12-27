@@ -57,7 +57,7 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
   `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Family View before the game starts),
   `family_view.wait`, `family_view.unlocked`, `family_view.wait_over` (with the reason), `family_view.not_started`,
-  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `family_view.pin_from_older_version`, `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
+  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
   `fps.record.*`, `fps.block`, `fps.source` (only in the `-check` run of `lantern-check fps record`),
   `server.replace`, `game_file.*`, `launch.start`, `launch.end`, `play.wait`, `play.end`, `game.state`, `game.ended`, `game.crash_line`, `download.*`
 - **health**: `sample`, `thermal.change`, `memory_pressure.change`, `disk.low`,
@@ -96,7 +96,7 @@ has them, `log stream` doesn't.
   from what Steam did on 2026-12-26. Every new Steam client locks it again. Lantern keeps the client, shows its window and, when Steam's
   `parental_log.txt` says it was unlocked, starts the game once (`family_view.unlocked`, then `play.start by_itself=true` with the same `act`).
   `family_view.wait_over reason=...` says why it did not: Stop, another action, Steam exited, a game already runs, started in Steam, or five minutes.
-  With a PIN saved in the Keychain, Lantern enters it once by itself (`family_view.pin.*`). It never logs the PIN or any text from that file.
+  With a saved PIN, Lantern enters it once by itself (`family_view.pin.*`). It never logs the PIN or any text from that file.
 - **Steam's window is frozen**: with somebody signed in, Lantern starts Steam in game mode (`open.mode game_mode=true`), so Play needs no restart. The kit
   warns that the window can hang that way. Steam > Restart Steam Window starts it with sync off. Open Steam keeps such a client; the next Play replaces it.
 - **A game started from Steam's own window** skips Lantern's preparation: no `play.*` lines, no move to game mode (msync), and no check of the
