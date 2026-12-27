@@ -2,13 +2,9 @@ import XCTest
 @testable import HighballKit
 @testable import LanternCore
 
-final class GameFilesTests: XCTestCase {
-    var temp: URL!
-    override func setUpWithError() throws {
-        temp = FileManager.default.temporaryDirectory.appending(path: "lantern-files-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: temp.appending(path: "game/citadel/cfg"), withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: temp) }
+final class GameFilesTests: TempFolderTests {
+    override var firstFolder: String { "game/citadel/cfg" }
+
     let rule = GameFileRule.all.first { $0.appID == 1_422_450 }!
     var file: URL { temp.appending(path: rule.path) }
     var backup: URL { URL(fileURLWithPath: file.path + GameFileRule.backupSuffix) }
@@ -48,16 +44,14 @@ final class GameFilesTests: XCTestCase {
         for d in [logs, steam.appending(path: "logs")] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
         let wine = logs.appending(path: "2026-12-26T172141Z-Games-steam.exe.log")
         try "# gin\nfatal: an older one\n".write(to: wine, atomically: true, encoding: .utf8)
-        let marks = GameEnd.marks(in: logs), h = try FileHandle(forWritingTo: wine)
-        _ = try h.seekToEnd()
+        let marks = GameEnd.marks(in: logs)
         let crash = #"0940:err:msvcrt:_wassert (L"!status && \"vkQueueSubmit\"",L"/Users/someone/wine/loader_thunks.c",6190)"#
-        try h.write(contentsOf: Data("0940:fixme:x\n\(crash)\n\(crash)\n".utf8)); try h.close()
+        try append("0940:fixme:x\n\(crash)\n\(crash)\n", to: wine)
         try (#"[2026-12-26 14:23:00] AppID 1422450 adding PID 2192 as a tracked process ""C:\Steam\steamapps\common\Deadlock\deadlock.exe" -steam""# + "\r\n"
             + #"[2026-12-26 14:23:13] AppID 1422450 adding PID 2544 as a tracked process "C:\Steam\steamerrorreporter64.exe -pid=2192""# + "\r\n"
             + "[2026-12-26 14:23:37] AppID 1422450 no longer tracking PID 2192, exit code 3\r\n[2026-12-26 14:23:37] AppID 1422450 no longer tracking PID 2544, exit code 0\r\n")
             .write(to: steam.appending(path: "logs/gameprocess_log.txt"), atomically: true, encoding: .utf8)
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"; f.locale = Locale(identifier: "en_US_POSIX")
-        let began = try XCTUnwrap(f.date(from: "2026-12-26 14:23:05"))
+        let began = try XCTUnwrap(Self.clock.date(from: "2026-12-26 14:23:05"))
         let end = GameEnd(appID: 1_422_450, title: "Deadlock", ran: 33, marks: marks, startedAt: began, stopped: false, endedAt: 0)
         let t = end.traces(logs: logs, steamRoot: steam)
         XCTAssertTrue(end.isShort)
@@ -72,8 +66,7 @@ final class GameFilesTests: XCTestCase {
         await backend.pretendEnded(GameEnd(appID: 1_422_450, title: "Deadlock", ran: 33, marks: [:], startedAt: Date(), stopped: false, endedAt: 0))
         try "err:msvcrt:_wassert vkQueueSubmit\n".write(to: temp.appending(path: "logs/2026-12-26T172141Z-Games-steam.exe.log"), atomically: true, encoding: .utf8)
         await backend.noteEnded()
-        log.flush()
-        let text = try String(contentsOf: log.currentFolder!.appending(path: "problems.log"), encoding: .utf8)
+        let text = text(log, "problems.log")
         XCTAssertTrue(text.contains("game.ended") && text.contains("under_2_min=true") && text.contains("game.crash_line") && text.contains("vkQueueSubmit"), text)
         print("SAMPLE\n" + text)
     }

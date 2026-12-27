@@ -2,13 +2,7 @@ import XCTest
 @testable import LanternCore
 
 /// The readers that several parts of the log share.
-final class SharedReaderTests: XCTestCase {
-    var temp: URL!
-    override func setUpWithError() throws {
-        temp = FileManager.default.temporaryDirectory.appending(path: "lantern-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: temp) }
+final class SharedReaderTests: TempFolderTests {
 
     func testTheEndOfAFile() throws {
         let file = temp.appending(path: "a.log")

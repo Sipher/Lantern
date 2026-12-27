@@ -4,16 +4,11 @@ import XCTest
 @testable import LanternCore
 
 /// Made-up lines only. Nothing here starts a game, Wine or Steam.
-final class FrameTests: XCTestCase {
+final class FrameTests: TempFolderTests {
     typealias Frame = HUDText.Frame
     typealias Line = HUDText.Line
-    var home: URL!
+    private var home: URL { temp }
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
-    override func setUpWithError() throws {
-        home = FileManager.default.temporaryDirectory.appending(path: "lantern-frame-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: home) }
 
     func parse(_ s: String) -> Line? { HUDText.line(s[...], at: t0, pid: 7) }
 
@@ -366,9 +361,8 @@ final class FrameTests: XCTestCase {
 
     /// Against the engine on this Mac, when there is one. Builds environments, starts nothing.
     func testTheSwitchAndTheLaunch() throws {
-        let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "Resources")
-        guard let engine = EngineInstaller(paths: LanternHome.paths(home: nil), resources: resources).installed() else { throw XCTSkip("engine not installed") }
-        let entry = GameDB(directories: [resources.appending(path: "db-games")])[1_422_450]
+        let engine = try installedEngine()
+        let entry = try shippedGames()[1_422_450]
         var bottle = Bottle(url: home.appending(path: "Games"), settings: BottleSettings(name: "Games", engineID: engine.id))
         func plan(_ s: PlaySettings) throws -> (LaunchPlan, [String]) {
             s.apply(to: &bottle.settings)

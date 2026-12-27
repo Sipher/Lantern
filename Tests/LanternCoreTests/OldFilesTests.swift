@@ -3,13 +3,7 @@ import XCTest
 @testable import LanternCore
 
 /// Files a player already has must keep opening, whatever is removed from the code. All data here is made up.
-final class OldFilesTests: XCTestCase {
-    var temp: URL!
-    override func setUpWithError() throws {
-        temp = FileManager.default.temporaryDirectory.appending(path: "lantern-old-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: temp) }
+final class OldFilesTests: TempFolderTests {
 
     private let bottle = #"""
     {

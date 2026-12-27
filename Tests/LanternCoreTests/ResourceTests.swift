@@ -1,13 +1,8 @@
 import XCTest
 @testable import LanternCore
 
-final class ResourceTests: XCTestCase {
-    var temp: URL!
-    override func setUpWithError() throws {
-        temp = FileManager.default.temporaryDirectory.appending(path: "lantern-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: temp.appending(path: "Resources"), withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: temp) }
+final class ResourceTests: TempFolderTests {
+    override var firstFolder: String { "Resources" }
 
     /// The manifest names what gets downloaded and installed, so the folder Lantern is started in has no say.
     func testTheWorkingDirectoryIsNotASource() throws {

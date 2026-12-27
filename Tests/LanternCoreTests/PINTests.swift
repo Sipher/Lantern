@@ -5,24 +5,15 @@ import XCTest
 
 /// The saved Family View PIN and stopping one game. Nothing here touches the player's Steam or their real PIN.
 /// The last two tests run in a throwaway Windows environment without a screen, only when LANTERN_LAB names one.
-final class PINTests: XCTestCase {
-    private var home: URL!
+final class PINTests: TempFolderTests {
+    override var firstFolder: String { "steam/logs" }
+    private var home: URL { temp }
     private var steam: URL { home.appending(path: "steam") }
-    override func setUpWithError() throws {
-        home = FileManager.default.temporaryDirectory.appending(path: "lantern-pin-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: steam.appending(path: "logs"), withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: home) }
 
     private let pin = FamilyViewPIN("4071")!
 
     // MARK: Fakes
 
-    final class Box<T>: @unchecked Sendable {
-        private let lock = NSLock(); private var stored: T
-        init(_ v: T) { stored = v }
-        var value: T { get { lock.lock(); defer { lock.unlock() }; return stored } set { lock.lock(); stored = newValue; lock.unlock() } }
-    }
     struct FakeStore: FamilyViewPINStore {
         let saved = Box<FamilyViewPIN?>(nil)
         func hasPIN() -> Bool { saved.value != nil }

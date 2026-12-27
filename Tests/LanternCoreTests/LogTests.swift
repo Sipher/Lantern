@@ -3,19 +3,10 @@ import XCTest
 @testable import LanternCore
 
 /// Nothing here starts Wine, opens a window or uses the network.
-final class LogTests: XCTestCase {
-    var home: URL!
+final class LogTests: TempFolderTests {
+    private var home: URL { temp }
     var folder: LogFolder { LogFolder(logs: home.appending(path: "logs")) }
-    override func setUpWithError() throws {
-        home = FileManager.default.temporaryDirectory.appending(path: "lantern-log-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: home) }
 
-    func text(_ log: RunLog, _ file: String) -> String {
-        log.flush()
-        return (try? String(contentsOf: log.currentFolder!.appending(path: file), encoding: .utf8)) ?? ""
-    }
     func lines(_ log: RunLog, _ file: String) -> [String] { text(log, file).split(separator: "\n").map(String.init) }
 
     // MARK: Format
@@ -283,7 +274,7 @@ final class LogTests: XCTestCase {
     /// What logging costs. Printed, with generous limits so a busy Mac does not fail it.
     func testOverhead() {
         let log = RunLog(home: home); log.flush()
-        func own() -> Double { let box = Box(); let done = DispatchSemaphore(value: 0); log.ownMilliseconds { box.value = $0; done.signal() }; done.wait(); return box.value }
+        func own() -> Double { let box = Box(0.0); let done = DispatchSemaphore(value: 0); log.ownMilliseconds { box.value = $0; done.signal() }; done.wait(); return box.value }
         let before = own(), n = 5000, t0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         for i in 0..<n { log.info(.steam, "proc.start", ["pid": i, "program": "steamwebhelper.exe", "text": "it runs with sync none and the game wants msync"]) }
         let caller = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t0) / 1000 / Double(n)
@@ -304,7 +295,6 @@ final class LogTests: XCTestCase {
                      caller, writer, everything.count, sample, look, perSecond / 10_000))
         XCTAssertLessThan(perSecond / 10_000, 0.1)
     }
-    final class Box: @unchecked Sendable { var value = 0.0 }
 
     func testSteamsOwnRate() throws {
         let f = home.appending(path: "content_log.txt")

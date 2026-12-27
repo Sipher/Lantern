@@ -3,22 +3,12 @@ import XCTest
 @testable import LanternCore
 
 /// Nothing here starts Wine, opens a window or uses the network.
-final class CoreTests: XCTestCase {
-    var temp: URL!
-    override func setUpWithError() throws {
-        temp = FileManager.default.temporaryDirectory.appending(path: "lantern-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: temp) }
+final class CoreTests: TempFolderTests {
 
     func entry(_ json: String) throws -> GameDBEntry { try JSONDecoder().decode(GameDBEntry.self, from: Data(json.utf8)) }
     func recipe(_ json: String) throws -> Recipe { try JSONDecoder.highball.decode(Recipe.self, from: Data(json.utf8)) }
-    /// The repo's shipped files, read only.
-    func shipped() throws -> URL {
-        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "Resources")
-        guard ResourceLocator.isValid(dir) else { throw XCTSkip("Resources are not copied in yet") }
-        return dir
-    }
+
+    func testNotReadyByDefault() { XCTAssertFalse(BackendSnapshot().isReady) }
 
     // MARK: Rating
 
@@ -278,7 +268,7 @@ final class CoreTests: XCTestCase {
     /// Against the engine installed on this Mac, when there is one. Builds the plan, starts nothing.
     func testLaunchPlanWithTheRealEngine() throws {
         let paths = LanternHome.paths(home: nil)
-        guard let engine = EngineInstaller(paths: paths, resources: try shipped()).installed() else { throw XCTSkip("engine not installed") }
+        let engine = try installedEngine()
         var settings = PlaySettings(); settings.fpsCap = 60
         var bottle = Bottle(url: temp.appending(path: "Games"), settings: BottleSettings(name: "Games", engineID: engine.id))
         settings.apply(to: &bottle.settings)

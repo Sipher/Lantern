@@ -2,13 +2,7 @@ import XCTest
 @testable import HighballKit
 @testable import LanternCore
 
-final class SafetyTests: XCTestCase {
-    private var temp: URL!
-    override func setUpWithError() throws {
-        temp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appending(path: "lantern-safety-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: temp) }
+final class SafetyTests: TempFolderTests {
 
     private func environment() throws -> (WindowsEnvironment, user: URL, mac: URL) {
         let windows = WindowsEnvironment(paths: HighballPaths(home: temp.appending(path: "home")))

@@ -3,27 +3,15 @@ import XCTest
 @testable import LanternCore
 
 /// The bug of 2026-12-26: Steam refused a game because Family View was locked, and Lantern kept waiting.
-final class SteamConsoleTests: XCTestCase {
-    var root: URL!
+final class SteamConsoleTests: TempFolderTests {
+    override var firstFolder: String { "logs" }
+    private var root: URL { temp }
     var file: URL { root.appending(path: "logs/console_log.txt") }
-    override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appending(path: "lantern-console-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: root.appending(path: "logs"), withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: root) }
 
-    func stamp(_ date: Date) -> String {
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"; f.locale = Locale(identifier: "en_US_POSIX")
-        return f.string(from: date)
-    }
     func failed(_ id: Int, _ code: String = "AppError_45", at: Date = Date()) -> String {
         "[\(stamp(at))] GameAction [AppID \(id), ActionID 1] : LaunchApp failed with \(code) with \"Steam\"\r\n[\(stamp(at))] GameAction [AppID \(id), ActionID 1] : LaunchApp changed task to Failed with \"\"\r\n"
     }
-    func append(_ text: String) throws {
-        if !FileManager.default.fileExists(atPath: file.path) { try Data().write(to: file) }
-        let h = try FileHandle(forWritingTo: file); defer { try? h.close() }
-        _ = try h.seekToEnd(); try h.write(contentsOf: Data(text.utf8))
-    }
+    func append(_ text: String) throws { try append(text, to: file) }
 
     func testARefusalSinceTheLaunchIsSeenOnce() throws {
         try append(failed(1_422_450))   // the launch before this one, in the same second
@@ -94,9 +82,8 @@ final class SteamConsoleTests: XCTestCase {
     /// The environment a first Play gives the client, against what a second Play asks for. Reads the
     /// engine on this Mac when there is one; starts nothing.
     func testSecondPlayKeepsTheClientOfTheFirst() throws {
-        let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "Resources")
-        guard let engine = EngineInstaller(paths: LanternHome.paths(home: nil), resources: resources).installed() else { throw XCTSkip("engine not installed") }
-        let db = GameDB(directories: [resources.appending(path: "db-games")])
+        let engine = try installedEngine()
+        let db = try shippedGames()
         for cap in [nil, 60] {
             var settings = PlaySettings(); settings.fpsCap = cap
             var bottle = Bottle(url: root.appending(path: "Games"), settings: BottleSettings(name: "Games", engineID: engine.id))
@@ -117,9 +104,8 @@ final class SteamConsoleTests: XCTestCase {
 
     /// Steam opened for its window by a signed-in player must already be what Play asks for.
     func testAWindowInGameModeServesTheFirstPlay() throws {
-        let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "Resources")
-        guard let engine = EngineInstaller(paths: LanternHome.paths(home: nil), resources: resources).installed() else { throw XCTSkip("engine not installed") }
-        let db = GameDB(directories: [resources.appending(path: "db-games")])
+        let engine = try installedEngine()
+        let db = try shippedGames()
         var tried = [PlaySettings()]
         tried.append(PlaySettings()); tried[1].fpsCap = 60; tried[1].showPerformanceHUD = true
         tried.append(PlaySettings()); tried[2].graphics = .dxvk

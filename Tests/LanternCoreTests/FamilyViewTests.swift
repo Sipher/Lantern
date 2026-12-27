@@ -4,27 +4,18 @@ import XCTest
 
 /// The wait for the player to unlock Family View. Nothing here starts Wine: the folder has no engine,
 /// so the start that follows is refused at once, which is enough to see that it was tried.
-final class FamilyViewTests: XCTestCase {
-    var home: URL!, log: RunLog!, backend: LiveBackend!
+final class FamilyViewTests: TempFolderTests {
+    override var firstFolder: String { "steam/logs" }
+    private var home: URL { temp }
+    var log: RunLog!, backend: LiveBackend!
     var steam: URL { home.appending(path: "steam") }
     override func setUpWithError() throws {
-        home = FileManager.default.temporaryDirectory.appending(path: "lantern-family-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: steam.appending(path: "logs"), withIntermediateDirectories: true)
+        try super.setUpWithError()
         log = RunLog(home: home)
         backend = LiveBackend(home: home, resources: home, log: log)
     }
-    override func tearDown() { try? FileManager.default.removeItem(at: home) }
 
-    func stamp(_ date: Date) -> String {
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"; f.locale = Locale(identifier: "en_US_POSIX")
-        return f.string(from: date)
-    }
-    func add(_ text: String, to name: String, at: Date = Date()) throws {
-        let file = steam.appending(path: "logs/\(name)")
-        if !FileManager.default.fileExists(atPath: file.path) { try Data().write(to: file) }
-        let h = try FileHandle(forWritingTo: file); defer { try? h.close() }
-        _ = try h.seekToEnd(); try h.write(contentsOf: Data("[\(stamp(at))] \(text)\r\n".utf8))
-    }
+    func add(_ text: String, to name: String, at: Date = Date()) throws { try append("[\(stamp(at))] \(text)\r\n", to: steam.appending(path: "logs/\(name)")) }
     func unlock(at: Date = Date()) throws { try add("Unlocked account ID 987654", to: "parental_log.txt", at: at) }
     func wait(clients: Set<pid_t> = [getpid()], refusedAt: Date = Date(), limit: TimeInterval = 60) -> FamilyViewWait {
         var w = FamilyViewWait(appID: 730, title: "Counter-Strike 2", clients: clients, refusedAt: refusedAt,
@@ -36,10 +27,7 @@ final class FamilyViewTests: XCTestCase {
         for _ in 0..<100 { if await backend.familyViewWait == nil { return true }; try? await Task.sleep(for: .milliseconds(50)) }
         return false
     }
-    func text(_ file: String = "game-730.log") -> String {
-        log.flush()
-        return (try? String(contentsOf: log.currentFolder!.appending(path: file), encoding: .utf8)) ?? ""
-    }
+    func text(_ file: String = "game-730.log") -> String { text(log, file) }
     func starts() -> Int { text().components(separatedBy: "play.start").count - 1 }
 
     func testUnlockIsReadFromNewLinesOnly() throws {

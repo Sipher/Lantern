@@ -3,13 +3,8 @@ import XCTest
 @testable import LanternCore
 
 /// What the backend reads at each look. Nothing here starts Wine: the folder has no engine.
-final class LiveBackendTests: XCTestCase {
-    private var home: URL!
-    override func setUpWithError() throws {
-        home = FileManager.default.temporaryDirectory.appending(path: "lantern-backend-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: home) }
+final class LiveBackendTests: TempFolderTests {
+    private var home: URL { temp }
 
     /// Signed in means that Steam's first start can no longer hang, so its logs are left alone for the rest of the run.
     func testSigningInEndsTheFirstStartCheck() async throws {

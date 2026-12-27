@@ -66,13 +66,9 @@ private func packages(_ all: [(id: UInt32, apps: [UInt32], extended: [(String, V
     return out + le(.max)
 }
 
-final class CatalogTests: XCTestCase {
-    var root: URL!
-    override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appending(path: "lantern-catalog-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: root.appending(path: "appcache/appinfo"), withIntermediateDirectories: true)
-    }
-    override func tearDown() { try? FileManager.default.removeItem(at: root) }
+final class CatalogTests: TempFolderTests {
+    override var firstFolder: String { "appcache/appinfo" }
+    private var root: URL { temp }
 
     private func write(_ bytes: [UInt8], _ path: String) throws {
         let file = root.appending(path: path)
