@@ -51,7 +51,7 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `family_view.pin_saved`, `family_view.pin_removed`, `family_view.pin_shown` (never the PIN), `family_view.pause_failed`,
   `settings.not_saved`, `problem.cleared`, `search.done`, `search.failed`, `folders.separated`, `folders.separate_failed`, `wine_logs.pruned`
 - **setup**: `setup.*`, `cancel.*`, `steps.checked` (what the first look found done), `step.check`, `step.state`, `step.failed`, `engine.*`, `download.*`, `unpack.*`, `windows.choice`, `windows.*`, `recipe`
-- **steam**: `open.start`, `open.found`, `open.choice` (with the reason), `open.mode` (game mode or not, and why), `open.wait`, `open.end`, `restart.*`, `stop.*`, `env.stop`, `env.stopped`,
+- **steam**: `open.start`, `open.found`, `open.choice` (with the reason), `open.mode` (game mode or not, and why), `open.how` (silent or not, and why), `open.ask` (a silent Steam is asked for its window), `open.wait`, `open.end`, `restart.*`, `stop.*`, `env.stop`, `env.stopped`,
   `env.stop_skipped`, `env.stop_failed`, `env.found_running`, `steam.state`, `mac_steam.state`, `family_view.test.*` (Test PIN), `family_view.front`, `family_view.typed`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.*`, `first_start.hung`
 - **game**: `play.start`, `play.found`, `recipe`, `recipe.*` (`skipped` says why), `retina.write`, `play.plan` (graphics and why), `steam.restart`, `steam.restarted`, `steam.reused`, `steam.none`,
   `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
@@ -99,6 +99,9 @@ has them, `log stream` doesn't.
   With a saved PIN, Lantern enters it once by itself (`family_view.pin.*`). It never logs the PIN or any text from that file.
 - **Steam's window is frozen**: with somebody signed in, Lantern starts Steam in game mode (`open.mode game_mode=true`), so Play needs no restart. The kit
   warns that the window can hang that way. Steam > Restart Steam Window starts it with sync off. Open Steam keeps such a client; the next Play replaces it.
+- **`open.end result="no window"`**: a silent Steam was asked for its window (`open.ask`) and none came. `signed_in=false` there means Steam's
+  `connection_log.txt` never said it signed in, for example without internet, and it was asked after a minute anyway. Restart Steam Window starts it normally.
+- **`family_view.front result="macOS kept another app in front"`**: nothing was typed. Test PIN names the app to the player; the log never does.
 - **A game started from Steam's own window** skips Lantern's preparation: no `play.*` lines, no move to game mode (msync), and no check of the
   game's files (`game_file.*`). If Deadlock dies after about half a minute with `vkQueueSubmit` in `game.crash_line`, its file says `-vulkan`.
   Quit it and press Play in Lantern, which sets it back to `-dx11`.

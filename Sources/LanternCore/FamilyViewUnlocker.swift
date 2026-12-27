@@ -106,6 +106,8 @@ struct FamilyViewAttempt: Sendable {
         case unclear(String)
         /// Nothing was typed, so the player enters the PIN as before.
         case notTyped(String)
+        /// Nothing was typed because macOS kept another app in front. Its name, if known, is for the player and never for a log.
+        case keptBehind(String?)
     }
 
     var isLocked: @Sendable () async -> Bool
@@ -114,8 +116,8 @@ struct FamilyViewAttempt: Sendable {
     var askForBox: @Sendable () async -> Void
     var boxOpened: @Sendable (_ since: Date) async -> Date?
     var stopped: @Sendable () async -> Bool
-    /// Makes Steam the Mac's front app. False when macOS didn't, and then nothing is typed.
-    var bringForward: @Sendable () async -> Bool
+    /// Makes Steam the Mac's front app. Nothing is typed unless it came.
+    var bringForward: @Sendable () async -> SteamFront.Outcome
     var type: @Sendable () async -> TypedPIN
     var isUnlocked: @Sendable (_ since: Date) async -> Bool
     /// A Steam that just started draws its window late: on 2026-12-26 the box came 11 seconds after the question.
@@ -148,7 +150,11 @@ struct FamilyViewAttempt: Sendable {
         } while box == nil && Date().timeIntervalSince(asked) < boxLimit
         guard let box else { return .notTyped("Steam's PIN box didn't open") }
         // On 2026-12-26 the keys went out while Lantern was still the Mac's front app, and Steam stayed locked.
-        guard await bringForward() else { return .notTyped("Steam didn't come to the front") }
+        switch await bringForward() {
+        case .came: break
+        case let .keptBehind(app): return .keptBehind(app)
+        case .noWindow: return .notTyped("Steam has no window to bring forward")
+        }
         try? await Task.sleep(for: .seconds(settle))
         // Everything once more, right before the keys.
         guard await isLocked() else { return await isUnlocked(asked) ? .unlocked : .notTyped("no longer locked") }
@@ -180,16 +186,37 @@ struct FamilyViewAttempt: Sendable {
 
 /// Steam's window belongs to one of its helper programs, which macOS lists as an app of its own.
 enum SteamFront {
-    @MainActor static func bring(_ programs: Set<pid_t>, limit: TimeInterval = 3) async -> Bool {
-        let app = programs.compactMap { NSRunningApplication(processIdentifier: $0) }.first { $0.activationPolicy == .regular }
-        guard let app else { return false }
+    enum Outcome: Equatable, Sendable {
+        case came, noWindow
+        /// The app that macOS left in front, if it has a name.
+        case keptBehind(String?)
+
+        var logged: String {
+            switch self {
+            case .came: "ok"
+            case .noWindow: "Steam has no window"
+            case .keptBehind: "macOS kept another app in front"
+            }
+        }
+    }
+
+    /// Wine makes a program a Dock app when it shows its first window.
+    @MainActor private static func app(of programs: Set<pid_t>) -> NSRunningApplication? {
+        programs.compactMap { NSRunningApplication(processIdentifier: $0) }.first { $0.activationPolicy == .regular }
+    }
+    @MainActor static func hasWindow(_ programs: Set<pid_t>) -> Bool { app(of: programs) != nil }
+
+    @MainActor static func bring(_ programs: Set<pid_t>, limit: TimeInterval = 3) async -> Outcome {
+        guard let app = app(of: programs) else { return .noWindow }
         let deadline = Date().addingTimeInterval(limit)
         repeat {
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier { return true }
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier { return .came }
             NSApplication.shared.yieldActivation(to: app)   // macOS lets another app forward only when the front one agrees
             app.activate()
             try? await Task.sleep(for: .milliseconds(250))
         } while Date() < deadline
-        return NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
+        let front = NSWorkspace.shared.frontmostApplication
+        if front?.processIdentifier == app.processIdentifier { return .came }
+        return .keptBehind(front?.processIdentifier == getpid() ? nil : front?.localizedName)
     }
 }

@@ -16,6 +16,13 @@ enum Messages {
     static let anotherGame = "Another game is running. Quit it, then press Play again."
 
     static let steamSilent = "Steam isn't answering. If its window is frozen, choose Restart Steam Window in the Steam menu."
+    static let steamHidden = "Steam runs, but its window didn't open. Try again. If it still doesn't open, choose Restart Steam Window in the Steam menu."
+    static let steamNotStarted = "Steam didn't start. Press Open Steam to try again; it carries on where it stopped."
+
+    /// Test PIN, when Steam couldn't come to the front. `app` is for the player's eyes, never for a log.
+    static func keptBehind(by app: String?) -> String {
+        "\(app ?? "Another app") stayed in front of Steam, so nothing was typed. Your PIN is still saved. Leave \(app ?? "the other app, a full-screen game for example"), click Lantern, then test again."
+    }
 
     /// Nil when nothing is being downloaded: then the restart is over before it matters.
     static func restarting(toPlay game: String, downloads: [String]) -> String? {

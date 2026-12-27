@@ -58,7 +58,7 @@ extension LiveBackend {
     func settle(_ result: FamilyViewAttempt.Result) {
         switch result {
         case .unlocked: resumePIN()
-        case .notTyped: pinTriedClients = []   // no key was sent, so the next Play may try
+        case .notTyped, .keptBehind: pinTriedClients = []   // no key was sent, so the next Play may try
         case .interrupted: break               // Enter was not pressed, or Stop closed Steam: this Steam had its try
         // Never a second time by itself, not even with the next Steam: too many wrong ones and Steam locks.
         case .noUnlock, .unclear: pausePIN()
@@ -66,11 +66,14 @@ extension LiveBackend {
     }
 
     /// Steam's own programs that could own its window.
-    static func bringSteamForward(_ windows: WindowsEnvironment, log: RunLog) async -> Bool {
-        let programs = await offload { Set(windows.look().running.filter { $0.name.lowercased() == "steamwebhelper.exe" }.map(\.pid)) }
-        let ok = await SteamFront.bring(programs)
-        log.info(.steam, "family_view.front", ["result": ok ? "ok" : "macOS kept another app in front"])
-        return ok
+    static func steamWindowPrograms(_ windows: WindowsEnvironment) async -> Set<pid_t> {
+        await offload { Set(windows.look().running.filter { $0.name.lowercased() == "steamwebhelper.exe" }.map(\.pid)) }
+    }
+
+    static func bringSteamForward(_ windows: WindowsEnvironment, log: RunLog) async -> SteamFront.Outcome {
+        let outcome = await SteamFront.bring(await steamWindowPrograms(windows))
+        log.info(.steam, "family_view.front", ["result": outcome.logged])
+        return outcome
     }
 
     private static func word(_ result: Result<Void, Error>) -> String {
@@ -201,7 +204,7 @@ extension LiveBackend {
         }
         guard stops == stopCount else { return over(.couldNot("The test was stopped."), "stopped") }
         let began = Date()
-        await steamWindow([])
+        let hasWindow = await steamWindow([])
         for _ in 0..<90 where stops == stopCount {
             if await offload({ SteamParentalLog.state(steamRoot: steamRoot, since: began) }) != nil { break }
             try? await Task.sleep(for: .seconds(1))
@@ -217,7 +220,7 @@ extension LiveBackend {
         pinTriedClients = clients
         let page = snapshot.games.first { $0.status != .notInstalled }?.appID ?? 730
         let since = Date(), parental = await offload { SteamParentalLog(steamRoot: steamRoot) }
-        let result = await tryPIN(pin, page: page, steamRoot: steamRoot, ready: r, parental: parental, since: since, showSteam: true, stops: stops)
+        let result = await tryPIN(pin, page: page, steamRoot: steamRoot, ready: r, parental: parental, since: since, showSteam: !hasWindow, stops: stops)
         switch result {
         case .unlocked: return over(.works)
         case .noUnlock: return over(.stayedLocked)
@@ -225,6 +228,7 @@ extension LiveBackend {
             return over(.couldNot("Steam stayed locked, and Lantern can't tell whether your PIN reached it. It stays saved, but Play won't use it until a test works. Clear the box in Steam, then test again."), why)
         case let .notTyped(why):
             return over(.couldNot("Lantern couldn't reach Steam's PIN box, so nothing was typed. Your PIN is still saved."), why)
+        case let .keptBehind(app): return over(.couldNot(Messages.keptBehind(by: app)), result.logged.reason)
         case .interrupted: return over(.couldNot("Steam's window lost focus while the PIN was typed. Clear the box in Steam, then test again without touching anything."), "interrupted")
         }
     }
@@ -237,6 +241,7 @@ extension FamilyViewAttempt.Result {
         case .unlocked: ("unlocked", nil)
         case .interrupted: ("interrupted", nil)
         case let .notTyped(why): ("not typed", why)
+        case .keptBehind: ("not typed", "another app stayed in front of Steam")   // never which one
         case .noUnlock: ("no unlock", "wrong PIN or keys that didn't arrive; kept, not used again until a test works")
         case let .unclear(why): ("unclear", "the helper: \(why); kept, not used again until a test works")
         }
@@ -248,6 +253,7 @@ extension FamilyViewWait {
     func text(after result: FamilyViewAttempt.Result) -> String? {
         switch result {
         case .unlocked, .notTyped: nil
+        case .keptBehind: keptBehind
         case .interrupted: interrupted
         case .noUnlock: noUnlock
         case .unclear: "Steam is still locked, and Lantern can't tell whether your PIN reached it. Clear the box in the Steam window and type it yourself to start \(title). Lantern won't use the saved one until Test PIN works."

@@ -30,6 +30,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternApp` | the interface. `Model.swift` holds its state and views call it directly, `LibraryView.swift` is the main screen, `PreviewBackend.swift` made-up data for pictures |
 | `Sources/LanternCore/Contract.swift` | everything the interface may ask of the backend. Start here |
 | `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
+| `Sources/LanternCore/SteamWindow.swift` | how Steam is started for its window, and asked for it |
 | `Sources/LanternCore/FamilyView*.swift` | reading Steam's lock state, and the one try with the PIN |
 | `Sources/LanternCore/Frame*.swift` | measuring frames per second |
 | `Sources/LanternCore/{RunLog,Log*,KitLogs,Health}.swift` | logs |
@@ -51,6 +52,16 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 5. Family View, if this Steam uses it: Steam not open means start it alone, silently, and read whether it is locked.
    Locked, with a saved PIN that isn't paused: one try. Otherwise the player unlocks it, and the game then starts by itself.
 6. Start the game through Steam and wait until it runs. The regular look notes when it ends.
+
+## What happens on Open Steam
+
+`openWindow` in `LiveBackendSteam.swift`, also for Install and store pages:
+
+1. A Steam that runs is asked for its window (`SteamWindowChoice`).
+2. Otherwise Steam is started. Somebody signed in and Steam unpacked: with `-silent`, so that steam.exe gets no Dock icon of its
+   own. Once Steam's log says it signed in, or after a minute, it is asked for its window, again every 15 seconds, 5 times at most.
+3. Nobody signed in, a first start, or Restart Steam Window: a normal start, with two icons, because those windows must appear by themselves.
+4. No window or no answer: the player is told. Stop ends the wait without a message.
 
 ## Documents
 

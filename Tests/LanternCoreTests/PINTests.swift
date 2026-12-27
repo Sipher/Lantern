@@ -157,7 +157,7 @@ final class PINTests: TempFolderTests {
     // MARK: The one try
 
     private func attempt(locked: Bool = true, game: Bool = false, box: Bool = true, stops: Bool = false, typed: TypedPIN = .typed, unlocks: Bool = true,
-                         stopsAfterTyping: Bool = false, gameAfterBox: Bool = false, front: Bool = true, askAgain: TimeInterval = 12, limit: TimeInterval = 0.1) async -> (FamilyViewAttempt.Result, asked: Int, typed: Int) {
+                         stopsAfterTyping: Bool = false, gameAfterBox: Bool = false, front: SteamFront.Outcome = .came, askAgain: TimeInterval = 12, limit: TimeInterval = 0.1) async -> (FamilyViewAttempt.Result, asked: Int, typed: Int) {
         let asked = Box(0), keys = Box(0)
         var a = FamilyViewAttempt(
             isLocked: { locked }, gameRuns: { game || (gameAfterBox && asked.value > 0) }, askForBox: { asked.value += 1 },
@@ -170,7 +170,8 @@ final class PINTests: TempFolderTests {
     func testTheTryTypesOnceOrNotAtAll() async {
         var r = await attempt(); XCTAssertEqual(r.0, .unlocked); XCTAssertEqual(r.typed, 1)
         r = await attempt(unlocks: false); XCTAssertEqual(r.0, .noUnlock); XCTAssertEqual(r.typed, 1, "never again")
-        r = await attempt(front: false); XCTAssertEqual(r.0, .notTyped("Steam didn't come to the front")); XCTAssertEqual(r.typed, 0)
+        r = await attempt(front: .keptBehind("Chess")); XCTAssertEqual(r.0, .keptBehind("Chess")); XCTAssertEqual(r.typed, 0)
+        r = await attempt(front: .noWindow); XCTAssertEqual(r.0, .notTyped("Steam has no window to bring forward")); XCTAssertEqual(r.typed, 0)
         r = await attempt(locked: false); XCTAssertEqual(r.asked + r.typed, 0)
         r = await attempt(game: true); XCTAssertEqual(r.asked + r.typed, 0)
         r = await attempt(box: false); XCTAssertEqual(r.0, .notTyped("Steam's PIN box didn't open")); XCTAssertEqual(r.typed, 0)
@@ -191,19 +192,32 @@ final class PINTests: TempFolderTests {
     /// From the helper's silence to the next Steam, through the rule that all callers share.
     func testAPINIsNotTypedAgainUnlessNoKeyWasSent() async {
         let store = FakeStore(); store.saved.value = pin
-        func next(after typed: TypedPIN) async -> (sameSteam: Bool, newSteam: Bool, paused: Bool) {
+        func next(after typed: TypedPIN, front: SteamFront.Outcome = .came) async -> (sameSteam: Bool, newSteam: Bool, paused: Bool) {
             let backend = LiveBackend(home: home, resources: home)
             await backend.use(store, FakeUnlocker())
             await backend.resumePIN()
             await backend.tried([1])
-            await backend.settle(attempt(typed: typed, unlocks: false).0)
+            await backend.settle(attempt(typed: typed, unlocks: false, front: front).0)
             return (await backend.mayEnterPIN(clients: [1]), await backend.mayEnterPIN(clients: [2]), await backend.pinIsPaused)
         }
         var may = await next(after: .unknown("no answer")); XCTAssertTrue(may == (false, false, true), "nobody knows how far it came: \(may)")
         may = await next(after: .typed); XCTAssertTrue(may == (false, false, true), "\(may)")
         may = await next(after: .interrupted); XCTAssertTrue(may == (false, true, false), "\(may)")
         may = await next(after: .refused("no window")); XCTAssertTrue(may == (true, true, false), "\(may)")
+        may = await next(after: .typed, front: .keptBehind(nil)); XCTAssertTrue(may == (true, true, false), "\(may)")
         XCTAssertNotNil(store.saved.value, "it stays saved")
+    }
+
+    func testAnAppInFrontIsNamedOnlyToThePlayer() throws {
+        let named = Messages.keptBehind(by: "Chess"), unnamed = Messages.keptBehind(by: nil)
+        XCTAssertTrue(named.hasPrefix("Chess stayed in front") && named.contains("Leave Chess, click Lantern"), named)
+        for text in [named, unnamed] { XCTAssertTrue(text.contains("nothing was typed") && text.contains("still saved"), text) }
+        let result = FamilyViewAttempt.Result.keptBehind("Chess")
+        XCTAssertFalse("\(result.logged)\(SteamFront.Outcome.keptBehind("Chess").logged)".contains("Chess"))
+        // Play's message is written to the log as it is shown.
+        let wait = FamilyViewWait(appID: 730, title: "Counter-Strike 2", clients: [1], refusedAt: Date(), parental: SteamParentalLog(steamRoot: steam), console: SteamConsole(steamRoot: steam))
+        let text = try XCTUnwrap(wait.text(after: result))
+        XCTAssertFalse(text.contains("Chess"), text); XCTAssertTrue(text.contains("press Play again"), text)
     }
 
     func testAnUnclearTryClaimsNothingAboutThePIN() throws {

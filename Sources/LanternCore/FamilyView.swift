@@ -77,6 +77,8 @@ struct FamilyViewWait: Sendable {
     static let entering = "Lantern is entering your Family View PIN. Don't type in Steam for a moment."
     var noUnlock: String { "Steam stayed locked after Lantern entered your PIN. Enter it yourself in the Steam window to start \(title). Then check the saved one with Test PIN." }
     var interrupted: String { "Lantern couldn't finish entering your PIN. Clear the box in the Steam window and type it yourself to start \(title)." }
+    /// Without the other app's name: what the player reads here is logged too.
+    var keptBehind: String { "Another app stayed in front of Steam, so Lantern typed nothing. Your PIN is still saved. Leave the other app, a full-screen game for example, click Lantern and press Play again. Or enter your PIN in the Steam window to start \(title)." }
     static let expired = "Steam's Family View is still locked. Enter your PIN in the Steam window, then press Play."
 
     enum Step: Equatable { case wait, start, giveUp(String) }

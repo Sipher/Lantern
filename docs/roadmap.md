@@ -15,12 +15,15 @@
 - 🚧 Stop on a real game
 - 🚧 Opening a store page from search
 - 🚧 Clean-up of 2026-12-27: views call the model directly. Every button was checked by reading and all 46 pictures match; none was pressed in the real app
+- 🚧 0.5.2: one Dock icon for Steam. Starting it with `-silent` and asking for its window later gave one icon, by hand, on 2026-12-27. That Lantern
+  does it, knows when Steam is ready and notices a missing window was tested without Steam only
+- 🚧 0.5.2: Test PIN and Play say so when another app stayed in front of Steam
 - 🚧 0.5.1: a saved PIN stays after an update (encrypted file instead of the Keychain). Proven between two builds with a made-up PIN
 - 🚧 0.5.0: smaller kit, dependency lock, a PIN try without an answer pauses the PIN, refreshes in order, Stop asks a game that is still starting twice
 
 ## Next
 
-- 📋 Open Steam should notice when Steam's window never appears, and offer a restart
+- 📋 Open Steam should also notice a missing window when Steam already runs or starts normally, and offer a restart
 - 📋 Steam's overlay (Shift+Tab) doesn't open in games
 - 📋 Not needing the keyboard and mouse to rest while the PIN is typed
 - 📋 Counter-Strike 2: measure a full match with nothing else open, then tune
