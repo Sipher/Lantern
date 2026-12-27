@@ -1,0 +1,156 @@
+import Foundation
+
+/// The boundary between the UI and the engine work. The UI imports only LanternCore and
+/// only talks to `LanternBackend`. Changing this file needs sign-off from the lead.
+
+public enum SetupStep: String, CaseIterable, Sendable, Identifiable {
+    case rosetta, engine, windows, steam
+    public var id: String { rawValue }
+}
+
+public enum StepState: Equatable, Sendable {
+    case waiting
+    /// `fraction` is nil when the total is unknown. `detail` is short, human text.
+    case running(fraction: Double?, detail: String)
+    case done
+    case failed(message: String)
+}
+
+public struct GameInfo: Identifiable, Equatable, Sendable {
+    public enum Status: Equatable, Sendable {
+        case notInstalled, installing(fraction: Double?), updateNeeded, ready, running
+        public var isInstalling: Bool { if case .installing = self { true } else { false } }
+    }
+    public enum Rating: String, Sendable { case great, good, rough, blocked, unknown }
+    public let appID: Int
+    public var id: Int { appID }
+    public var title: String
+    public var status: Status
+    public var rating: Rating
+    /// One or two sentences from the compatibility database, or empty.
+    public var advice: String
+    /// For example "VAC". Empty when there is none.
+    public var antiCheat: [String]
+    public var sizeOnDisk: Int64?
+    public var lastPlayed: Date?
+    public var capsuleURL: URL?
+    public var heroURL: URL?
+    /// Shown even when not installed (Counter-Strike 2 and Deadlock).
+    public var isFeatured: Bool
+    public init(appID: Int, title: String, status: Status, rating: Rating = .unknown, advice: String = "",
+                antiCheat: [String] = [], sizeOnDisk: Int64? = nil, lastPlayed: Date? = nil,
+                capsuleURL: URL? = nil, heroURL: URL? = nil, isFeatured: Bool = false) {
+        self.appID = appID; self.title = title; self.status = status; self.rating = rating; self.advice = advice
+        self.antiCheat = antiCheat; self.sizeOnDisk = sizeOnDisk; self.lastPlayed = lastPlayed
+        self.capsuleURL = capsuleURL; self.heroURL = heroURL; self.isFeatured = isFeatured
+    }
+}
+
+public struct PlaySettings: Equatable, Codable, Sendable {
+    public enum Graphics: String, Codable, CaseIterable, Sendable { case automatic, dxmt, dxvk }
+    public var graphics: Graphics = .automatic
+    public var showPerformanceHUD = false
+    /// nil means no cap.
+    public var fpsCap: Int?
+    public var retina = false
+    /// For a test session: Apple's Metal HUD writes every frame's time to the log. The HUD is see-through unless `showPerformanceHUD` is on too.
+    public var recordFrameTimes = false
+    /// Name the busiest other apps, once per game, when they take much of the processor.
+    public var warnsAboutOtherApps = true
+    public init() {}
+
+    /// Settings saved by an older Lantern lack the newer ones, and a newer one may know values this one doesn't.
+    /// Each setting is read by itself, so one missing or unreadable value never resets the others.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ usual: T) -> T { ((try? c.decodeIfPresent(T.self, forKey: key)) ?? nil) ?? usual }
+        graphics = read(.graphics, .automatic)
+        showPerformanceHUD = read(.showPerformanceHUD, false)
+        fpsCap = read(.fpsCap, nil)
+        retina = read(.retina, false)
+        recordFrameTimes = read(.recordFrameTimes, false)
+        warnsAboutOtherApps = read(.warnsAboutOtherApps, true)
+    }
+}
+
+public struct BackendSnapshot: Equatable, Sendable {
+    public var steps: [SetupStep: StepState]
+    public var steamRunning: Bool
+    public var macSteamRunning: Bool
+    public var games: [GameInfo]
+    public var settings: PlaySettings
+    public var freeDiskBytes: Int64?
+    /// The last user-facing problem, or nil.
+    public var problem: String?
+    public var isReady: Bool { SetupStep.allCases.allSatisfy { steps[$0] == .done } }
+    public init(steps: [SetupStep: StepState] = [:], steamRunning: Bool = false, macSteamRunning: Bool = false,
+                games: [GameInfo] = [], settings: PlaySettings = .init(), freeDiskBytes: Int64? = nil, problem: String? = nil) {
+        self.steps = steps; self.steamRunning = steamRunning; self.macSteamRunning = macSteamRunning
+        self.games = games; self.settings = settings; self.freeDiskBytes = freeDiskBytes; self.problem = problem
+    }
+}
+
+/// A game in the search: one on the player's account, or one from Steam's store.
+public struct CatalogGame: Identifiable, Equatable, Sendable {
+    public let appID: Int
+    public var id: Int { appID }
+    public var title: String
+    /// On the signed-in account, so it can be installed. False for a store result.
+    public var isOwned: Bool
+    /// "Free", "$4.99", or nil when unknown or owned.
+    public var price: String?
+    public var rating: GameInfo.Rating
+    /// One or two sentences from the compatibility database, or empty.
+    public var advice: String
+    public var antiCheat: [String]
+    public var capsuleURL: URL?
+    public init(appID: Int, title: String, isOwned: Bool, price: String? = nil, rating: GameInfo.Rating = .unknown, advice: String = "",
+                antiCheat: [String] = [], capsuleURL: URL? = nil) {
+        self.appID = appID; self.title = title; self.isOwned = isOwned; self.price = price; self.rating = rating
+        self.advice = advice; self.antiCheat = antiCheat; self.capsuleURL = capsuleURL
+    }
+}
+
+public enum PINTestResult: Equatable, Sendable {
+    case works
+    /// The keys were sent and Steam stayed locked: a wrong PIN, or keys that didn't arrive. The PIN stays saved, but Play won't use it until a test works.
+    case stayedLocked
+    /// The PIN was not judged. The text says why, in one or two sentences.
+    case couldNot(String)
+}
+
+public protocol LanternBackend: Sendable {
+    /// Emits the current snapshot at once, then every change.
+    func snapshots() async -> AsyncStream<BackendSnapshot>
+    /// Runs all missing setup steps in order. Safe to call again after a failure or cancel.
+    func setUp() async
+    func cancelSetUp() async
+    func openSteam() async
+    /// Opens Steam's install page for a game; the user confirms inside Steam.
+    func install(appID: Int) async
+    func play(appID: Int) async
+    /// Stops only processes in Lantern's own Windows environment.
+    func stopEverything() async
+    /// Closes one game and leaves Steam open. Asks the game to close first and ends it only if it doesn't.
+    func stopGame(appID: Int) async
+    /// The games on the signed-in account, by title, read from what Steam keeps on this Mac. Empty before the first sign-in.
+    func ownedGames() async -> [CatalogGame]
+    /// Steam's public store search. Sends the words typed and nothing else.
+    func searchStore(_ words: String) async throws -> [CatalogGame]
+    /// Shows a game's store page in Lantern's Steam. Buying stays with the player.
+    func openStorePage(appID: Int) async
+    /// Whether this Lantern can enter a saved PIN at all. Without that the interface doesn't offer it.
+    func canEnterFamilyViewPIN() async -> Bool
+    /// Whether a Family View PIN is in the Mac's Keychain. It is never logged.
+    func hasFamilyViewPIN() async -> Bool
+    /// The saved PIN, for the player to look at. macOS asks for Touch ID or the Mac's password first; nil when that is cancelled.
+    func revealFamilyViewPIN() async throws -> String?
+    /// Locks Steam by restarting it, unless it is locked already, and unlocks it with the saved PIN. Never during a game.
+    func testFamilyViewPIN() async -> PINTestResult
+    /// Saves the PIN the player typed, or removes it with nil.
+    func setFamilyViewPIN(_ pin: String?) async throws
+    func update(settings: PlaySettings) async
+    func clearProblem() async
+    func logsFolder() async -> URL
+    func dataFolder() async -> URL
+}

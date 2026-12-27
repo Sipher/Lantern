@@ -1,0 +1,243 @@
+{
+  "about": "Every third-party item in Lantern. scripts/check-sources.py fails when anything differs. How to change it: docs/dependencies.md.",
+  "source": [
+    {
+      "name": "HighballKit, from Highball",
+      "version": "v0.10.32",
+      "commit": "f08285022b8483184eee567efa4e257805096f82",
+      "licence": "GPL-3.0",
+      "origin": "https://github.com/gauthierpiarrette/highball Sources/HighballKit",
+      "path": "Sources/HighballKit",
+      "use": "launcher library; patches in docs/KIT_PATCHES.md, compared by scripts/check-kit.sh"
+    }
+  ],
+  "toolchain": {
+    "go": {
+      "version": "1.24.5",
+      "licence": "BSD-3-Clause",
+      "origin": "https://go.dev",
+      "use": "builds helpers/steam-pin; standard library only"
+    }
+  },
+  "downloads": [
+    {
+      "name": "Wine, Sikarugir build",
+      "version": "10.0 revision 6 (release inputs-sikarugir-v1.0)",
+      "licence": "LGPL-2.1-or-later",
+      "use": "the Windows engine; also holds Wine Mono 9.4.0 and Wine Gecko 2.47.4",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/WS12WineSikarugir10.0_6.tar.xz",
+      "sha256": "9da7ee0cbf386522f3a9906943726d9c3c125dbbd9ab120e3cde80e88d6091b2",
+      "size": 166304096,
+      "where": [
+        "engine-manifest.json/components/wine"
+      ]
+    },
+    {
+      "name": "Sikarugir Template",
+      "version": "1.0.11 (release inputs-sikarugir-v1.0)",
+      "licence": "mixed: LGPL-2.1, Apache-2.0, MIT, zlib, and Apple's Game Porting Toolkit licence for D3DMetal",
+      "use": "libraries for the engine; Lantern deletes D3DMetal after unpacking; never re-host this file",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/Template-1.0.11.tar.xz",
+      "sha256": "9fa15479e7ff6abd99c1d07be285fb95f41fc6991586502427152b1f7d6ccb8a",
+      "size": 84533420,
+      "where": [
+        "engine-manifest.json/components/runtime"
+      ]
+    },
+    {
+      "name": "DXMT, Highball branch",
+      "version": "commit 331c5528130ac11ea72897c234235d603a9c2f44",
+      "licence": "MIT",
+      "use": "Direct3D 10 and 11",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/dxmt-highball-20261017T231707Z-331c552/dxmt-highball-20261017T231707Z-331c552.tar.gz",
+      "sha256": "89e731b81cc1ef741accb2e707159f121ed822a083f14f16da445cd8dbbf4703",
+      "size": 18928717,
+      "where": [
+        "engine-manifest.json/components/dxmt"
+      ]
+    },
+    {
+      "name": "D3DMetal timestamp shim",
+      "version": "20260915",
+      "licence": "MIT",
+      "use": "never downloaded: EngineInstaller.withoutAppleComponents drops it",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20260915/d3dmetal-tsshim-20260915.tar.xz",
+      "sha256": "453f33ef1442ec8d24e9a44d901d35d4d07431c05ae8318c30567facc78d9ef3",
+      "size": 46116,
+      "where": [
+        "engine-manifest.json/components/d3dmetal-tsshim"
+      ]
+    },
+    {
+      "name": "winetricks",
+      "version": "commit 5a59ea07 (20260125+dev)",
+      "licence": "LGPL-2.1-or-later",
+      "use": "never downloaded: Lantern leaves it out of the engine",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-winetricks-5a59ea07/winetricks",
+      "sha256": "f35c29737ca08a583569e6a3752d52fbe23333c5acfad5f16c4177d25eaf3f4b",
+      "size": 849574,
+      "where": [
+        "engine-manifest.json/components/winetricks"
+      ]
+    },
+    {
+      "name": "MoltenVK, Highball patches",
+      "version": "1.4.1+shadow-import-1+shadow-readback-1",
+      "licence": "Apache-2.0",
+      "use": "Vulkan on Metal",
+      "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/moltenvk-1.4.1-shadow-import-1-shadow-readback-1-x86_64.tar.gz",
+      "sha256": "4ad96a8ea08e0d3a6def2bfb6e0c427b2ce20a4109a0cb431f14957f7a721779",
+      "size": 1679215,
+      "where": [
+        "engine-manifest.json/components/moltenvk"
+      ]
+    },
+    {
+      "name": "DXVK-MacOS Direct3D 9",
+      "version": "3.1, 20260916",
+      "licence": "Zlib",
+      "use": "Direct3D 9 for recipes that copy it",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d9vk-dxvk-macos-3.1-20260916/d9vk-dxvk-macos-3.1-20260916.tar.xz",
+      "sha256": "0fabdffde07ef1ef041e95181ca1507db96919cf70acfa91a15c159718ad7611",
+      "size": 9766808,
+      "where": [
+        "engine-manifest.json/components/d9vk-modern"
+      ]
+    },
+    {
+      "name": "Wine macOS driver, patched",
+      "version": "20261006",
+      "licence": "LGPL-2.1-or-later",
+      "use": "replaces one file of the engine",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/winemac-focus-20261006/winemac-focus-20261006.tar.xz",
+      "sha256": "5bf89e7c5c1309d2e4d53c40d70ef98bba33b7d9dbff4e0976524ac537949f08",
+      "size": 162264,
+      "where": [
+        "engine-manifest.json/components/winemac"
+      ]
+    },
+    {
+      "name": "Wine server and ntdll, patched",
+      "version": "20261003",
+      "licence": "LGPL-2.1-or-later",
+      "use": "replaces two files of the engine",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/wine10-dep-20261003/wine10-dep-20261003.tar.xz",
+      "sha256": "be0a6de062b21b111c38aaaded76160c75ba3c167f7f6740b31cff3b8902a298",
+      "size": 434608,
+      "where": [
+        "engine-manifest.json/components/wineserver",
+        "engine-manifest.json/components/ntdll-unix"
+      ]
+    },
+    {
+      "name": "Highball audio buffer library",
+      "version": "20261103",
+      "licence": "MIT",
+      "use": "loaded into the engine",
+      "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-20261103/audiobuf-20261103.tar.xz",
+      "sha256": "617b8feb3651227c9c27419e4dc58835e8ca471ef7ce3b13b0ddaea7c067454f",
+      "size": 8124,
+      "where": [
+        "engine-manifest.json/components/audiobuf"
+      ]
+    },
+    {
+      "name": "Wine devel, Gcenx build",
+      "version": "11.15",
+      "licence": "LGPL-2.1-or-later",
+      "use": "never downloaded: listed by upstream's manifest, read by no code",
+      "url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.15/wine-devel-11.15-osx64.tar.xz",
+      "sha256": "3f8e89a4874953a69e7be3dcdcc262d0346e462a9374bd116770fffb9e2a99d2",
+      "size": null,
+      "where": [
+        "engine-manifest.json/alternatives/wine-devel-11.15"
+      ]
+    },
+    {
+      "name": "Game Porting Toolkit, Gcenx build",
+      "version": "3.0-3",
+      "licence": "LGPL-2.1-or-later, and Apple's Game Porting Toolkit licence",
+      "use": "never downloaded: listed by upstream's manifest, read by no code",
+      "url": "https://github.com/Gcenx/game-porting-toolkit/releases/download/Game-Porting-Toolkit-3.0-3/game-porting-toolkit-3.0-3.tar.xz",
+      "sha256": "d377683937340f914823dbb2e1252b329cbf834ff58907d0293db8cebf0e392e",
+      "size": 239200808,
+      "where": [
+        "engine-manifest.json/alternatives/gptk-3.0-3"
+      ]
+    },
+    {
+      "name": "SteamSetup.exe",
+      "version": "no version in the address; the copy of 2026-12-27",
+      "licence": "Valve, proprietary",
+      "use": "Steam's installer; Steam then updates itself",
+      "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
+      "sha256": "7d3654531c32d941b8cae81c4137fc542172bfa9635f169cb392f245a0a12bcb",
+      "size": 2380800,
+      "where": [
+        "steam.json/steps/2"
+      ]
+    }
+  ],
+  "bundled": [
+    {
+      "path": "engine-manifest.json",
+      "name": "Highball engine manifest x64-sikarugir10.0_6-r30",
+      "version": "v0.10.32, commit f08285022b8483184eee567efa4e257805096f82",
+      "licence": "GPL-3.0",
+      "origin": "https://github.com/gauthierpiarrette/highball spike/engine-manifest.json, unedited",
+      "use": "names the engine files to download",
+      "sha256": "0cb820dd74c4f992ad85aa82256f7c6d15a6c5d097b8de4bf13147a00bc2e2d9",
+      "size": 28355
+    },
+    {
+      "path": "d3dmetal-license.txt",
+      "name": "Apple's Game Porting Toolkit licence text",
+      "version": "v0.10.32, commit f08285022b8483184eee567efa4e257805096f82",
+      "licence": "Apple's licence text",
+      "origin": "https://github.com/gauthierpiarrette/highball spike/d3dmetal-license.txt, unedited",
+      "use": "text only, for the D3DMetal files inside the Sikarugir Template",
+      "sha256": "682479da3a182d0caecdb84b69e2cd9c9c339bca650f70c815f123ef277635ef",
+      "size": 16376
+    },
+    {
+      "path": "tools/steam-pin.exe",
+      "name": "Family View helper",
+      "version": "source in helpers/steam-pin, built with Go 1.24.5",
+      "licence": "GPL-3.0; the Go runtime in it is BSD-3-Clause",
+      "origin": "built here from helpers/steam-pin",
+      "use": "types the Family View PIN",
+      "sha256": "0d87a3f2c78441851494c0c919719d0771e992503162617ba18ccfa52d6d32e9",
+      "size": 1354240
+    }
+  ],
+  "dataSets": [
+    {
+      "path": "*.json",
+      "name": "Highball recipes",
+      "version": "commit 1a7decf45838be54e897b1eb6eb9e9fc574d08ca",
+      "licence": "CC0-1.0",
+      "origin": "https://github.com/gauthierpiarrette/highball-db recipes/, unedited except steam.json",
+      "use": "Steam setup and per-game settings",
+      "files": 55,
+      "sha256": "5b636bee7166b71138016ce25053da2ed301e7b58c48b939f60f79538dea6d7c"
+    },
+    {
+      "path": "db-games/*.json",
+      "name": "Highball game database",
+      "version": "commit 1a7decf45838be54e897b1eb6eb9e9fc574d08ca",
+      "licence": "CC0-1.0",
+      "origin": "https://github.com/gauthierpiarrette/highball-db db/games/, unedited",
+      "use": "search, ratings and advice",
+      "files": 1153,
+      "sha256": "c8e611a7696182334e676214e70154c9c0c245ad494d4bf5c306381e9d819ffc"
+    }
+  ],
+  "ours": [
+    "AppIcon.icns",
+    "AppIcon.png"
+  ],
+  "neverCalled": [
+    "WinetricksWine",
+    "WineLoaderHelper"
+  ]
+}

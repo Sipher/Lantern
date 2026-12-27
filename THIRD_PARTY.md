@@ -1,0 +1,58 @@
+# Third-party components
+
+**Lantern as a whole is licensed under GPL-3.0** because it includes HighballKit, which is GPL-3.0.
+The full text is in `LICENSE`. The components below keep their own licences.
+Exact versions, addresses and SHA-256 fingerprints are in `dependencies.lock.json`.
+
+## In the source and the app bundle
+
+| Component | Licence | Source |
+|---|---|---|
+| HighballKit, vendored from Highball v0.10.32 with the small patches listed in `docs/KIT_PATCHES.md` | GPL-3.0 | https://github.com/gauthierpiarrette/highball |
+| Engine manifest (`engine-manifest.json`) | GPL-3.0 (part of Highball) | https://github.com/gauthierpiarrette/highball/tree/v0.10.32/spike |
+| Recipes and game database (`*.json` recipes, `db-games/`) | CC0-1.0 | https://github.com/gauthierpiarrette/highball-db |
+| Family View helper (`tools/steam-pin.exe`) | GPL-3.0, part of Lantern; the Go runtime in it is BSD-3-Clause | `helpers/steam-pin`, https://go.dev |
+| `d3dmetal-license.txt` | Apple's licence text | from Apple's Game Porting Toolkit |
+
+## Downloaded at setup: default engine (`engine-manifest.json`, x64-sikarugir10.0_6-r30)
+
+Lantern does not ship these. The app downloads them from the URLs in the manifest, which also pins
+their SHA-256. "hb-engine" below is https://github.com/gauthierpiarrette/highball-engine/releases/tag
+
+| Component | What it is | Licence | Source |
+|---|---|---|---|
+| wine | Wine 10.0, Sikarugir build | LGPL-2.1+ | hb-engine/inputs-sikarugir-v1.0 (upstream https://github.com/Sikarugir-App, https://www.winehq.org) |
+| runtime | Sikarugir Template 1.0.11 frameworks | mixed, see below | hb-engine/inputs-sikarugir-v1.0 |
+| dxmt | Direct3D 10/11 on Metal, Highball's branch | MIT | https://github.com/gauthierpiarrette/dxmt (upstream https://github.com/3Shain/dxmt) |
+| d3dmetal-tsshim | Direct3D 12 timestamp shim for D3DMetal; in the manifest, not downloaded | MIT | hb-engine/d3dmetal-tsshim-20260915 |
+| winetricks | listed in the engine manifest, never downloaded by Lantern (commit 5a59ea07) | LGPL-2.1 | https://github.com/Winetricks/winetricks |
+| moltenvk | Vulkan on Metal 1.4.1, patched | Apache-2.0 | https://github.com/KhronosGroup/MoltenVK, patches in Highball `spike/patches` |
+| d9vk-modern | DXVK-MacOS 3.1 Direct3D 9 | zlib | hb-engine/d9vk-dxvk-macos-3.1-20260916 (upstream https://github.com/doitsujin/dxvk) |
+| winemac | patched Wine macOS driver | LGPL-2.1+ | hb-engine/winemac-focus-20261006, patches in Highball `spike/patches` |
+| wineserver | patched Wine server | LGPL-2.1+ | hb-engine/wine10-dep-20261003 |
+| ntdll-unix | patched Wine ntdll.so | LGPL-2.1+ | hb-engine/wine10-dep-20261003 |
+| audiobuf | Highball's audio buffer library | MIT | hb-engine/audiobuf-20261103 (source in Highball `spike/audiobuf`) |
+
+Inside the `runtime` Template:
+
+| Component | Licence | Source |
+|---|---|---|
+| GStreamer 1.0 | LGPL-2.1 | https://gstreamer.freedesktop.org |
+| MoltenVK (replaced by the patched build above) | Apache-2.0 | https://github.com/KhronosGroup/MoltenVK |
+| GnuTLS and other libraries | LGPL and others | https://www.gnutls.org |
+| DXMT 0.74 | MIT | https://github.com/3Shain/dxmt |
+| DXVK 1.10.3-async, d9vk 1.10.4-async | zlib | https://github.com/doitsujin/dxvk |
+| cnc-ddraw 7.1.0.0 | MIT | https://github.com/FunkyFr3sh/cnc-ddraw |
+| D3DMetal 3.0 | Apple Game Porting Toolkit licence (non-commercial, evaluation use) | https://developer.apple.com/games/game-porting-toolkit/ |
+
+The Template contains D3DMetal, but Lantern does not offer it and never accepts Apple's licence for
+you: graphics are DXMT or DXVK only.
+
+The manifest also lists two alternative Wine builds under `alternatives`
+(https://github.com/Gcenx/macOS_Wine_builds and https://github.com/Gcenx/game-porting-toolkit).
+Lantern does not download them.
+
+## Not included
+
+Highball's name, icon and artwork, its update framework, `EpicGamesLauncher.exe` and
+`highball-discord-bridge.exe`. Steam is downloaded from Valve and is under Valve's own terms.

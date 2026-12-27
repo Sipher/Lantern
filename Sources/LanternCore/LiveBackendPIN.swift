@@ -1,0 +1,254 @@
+import Foundation
+import HighballKit
+import LocalAuthentication
+
+extension LiveBackend {
+    // MARK: The Family View PIN
+
+    public func canEnterFamilyViewPIN() async -> Bool { unlocker.isAvailable }
+
+    public func hasFamilyViewPIN() async -> Bool {
+        let store = pinStore
+        return await offload(qos: .userInitiated) { store.hasPIN() }
+    }
+
+    public func revealFamilyViewPIN() async throws -> String? {
+        let allowed = await pinGate()
+        log.info(.app, "family_view.pin_shown", ["result": allowed ? "ok" : "not allowed by the Mac's owner"])
+        guard allowed else { return nil }
+        let store = pinStore
+        guard let pin = await offload(qos: .userInitiated, { store.pin() }) else { throw FamilyViewPINError.notShown }
+        return String(decoding: pin.secretBytes, as: UTF8.self)
+    }
+
+    /// macOS's own question: Touch ID, a watch or the login password. Lantern never sees the answer, only yes or no.
+    static func askTheOwner() async -> Bool {
+        (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "show your Family View PIN")) ?? false
+    }
+
+    public func setFamilyViewPIN(_ pin: String?) async throws {
+        let store = pinStore
+        guard let pin else {
+            let result = await offload(qos: .userInitiated) { Result { try store.remove() } }
+            log.info(.app, "family_view.pin_removed", ["result": Self.word(result)])
+            return try result.get()
+        }
+        guard let valid = FamilyViewPIN(pin) else { throw FamilyViewPINError.notFourDigits }
+        guard unlocker.isAvailable else { throw FamilyViewPINError.unavailable }
+        let result = await offload(qos: .userInitiated) { Result { try store.save(valid) } }
+        log.info(.app, "family_view.pin_saved", ["result": Self.word(result)])
+        try result.get()
+        resumePIN()
+    }
+
+    /// A PIN that didn't unlock Steam is kept but not typed by itself again, also after Lantern restarts. The file holds nothing.
+    private nonisolated var pauseFile: URL { paths.home.appending(path: "pin-paused") }
+    var pinIsPaused: Bool { FileManager.default.fileExists(atPath: pauseFile.path) }
+    func pausePIN() {
+        if !FileManager.default.createFile(atPath: pauseFile.path, contents: nil) { log.warn(.app, "family_view.pause_failed", ["what": "the PIN may be tried with the next Steam"]) }
+    }
+    func resumePIN() { try? FileManager.default.removeItem(at: pauseFile) }
+
+    /// What every try leaves behind, whoever asked for it. The one place that decides whether the PIN may be typed again.
+    func settle(_ result: FamilyViewAttempt.Result) {
+        switch result {
+        case .unlocked: resumePIN()
+        case .notTyped: pinTriedClients = []   // no key was sent, so the next Play may try
+        case .interrupted: break               // Enter was not pressed, or Stop closed Steam: this Steam had its try
+        // Never a second time by itself, not even with the next Steam: too many wrong ones and Steam locks.
+        case .noUnlock, .unclear: pausePIN()
+        }
+    }
+
+    /// Steam's own programs that could own its window.
+    static func bringSteamForward(_ windows: WindowsEnvironment, log: RunLog) async -> Bool {
+        let programs = await offload { Set(windows.look().running.filter { $0.name.lowercased() == "steamwebhelper.exe" }.map(\.pid)) }
+        let ok = await SteamFront.bring(programs)
+        log.info(.steam, "family_view.front", ["result": ok ? "ok" : "macOS kept another app in front"])
+        return ok
+    }
+
+    private static func word(_ result: Result<Void, Error>) -> String {
+        if case let .failure(error) = result { return (error as? FamilyViewPINError).map { "\($0)" } ?? "failed" }
+        return "ok"
+    }
+
+    /// Whether Lantern enters the PIN for this Steam: there is a way, a PIN, and this Steam had no try yet.
+    func mayEnterPIN(clients: Set<pid_t>) async -> Bool {
+        guard unlocker.isAvailable, !pinIsPaused, !clients.isEmpty, clients.isDisjoint(with: pinTriedClients) else { return false }
+        let store = pinStore
+        let (has, older) = await offload { (store.hasPIN(), store.hasOnlyOlderPIN()) }
+        if older { log.info(area, "family_view.pin_from_older_version", ["what": "the player saves it again"]) }
+        return has
+    }
+
+    /// The one try for this Steam. Afterwards the player is told what to do, unless it worked.
+    func enterPIN(for wait: FamilyViewWait, steamRoot: URL, ready r: Ready, stops: Int) async {
+        guard pinTriedClients.isDisjoint(with: wait.clients) else { return }
+        pinTriedClients = wait.clients
+        let span = log.span(area, "family_view.pin", ["what": "one try with the saved PIN"])
+        let store = pinStore
+        guard let pin = await offload(qos: .userInitiated, { store.pin() }) else {
+            pinTriedClients = []
+            span.end("not typed", reason: "the Keychain didn't give it")
+            return sayWait(wait, nil)
+        }
+        let result = await tryPIN(pin, page: wait.appID, steamRoot: steamRoot, ready: r, parental: wait.parental, since: wait.refusedAt, stops: stops)
+        let (word, reason) = result.logged
+        span.end(word, reason: reason)
+        if result != .unlocked { sayWait(wait, wait.text(after: result)) }
+    }
+
+    /// The try itself, for all callers: brings up Steam's PIN box, types once, reads Steam's log for the answer and settles what follows.
+    /// `showSteam`: Steam's window isn't up yet.
+    private func tryPIN(_ pin: FamilyViewPIN, page: Int, steamRoot: URL, ready r: Ready, parental: SteamParentalLog, since: Date, showSteam: Bool = false,
+                        stops: Int) async -> FamilyViewAttempt.Result {
+        let (unlocker, windows, runner, log) = (self.unlocker, self.windows, r.runner(paths), self.log)
+        let box = await offload { SteamPINBox(steamRoot: steamRoot) }
+        if showSteam { await forward(["steam://open/main"], to: runner) }
+        let result = await FamilyViewAttempt(
+            isLocked: { await offload { SteamParentalLog.isLocked(steamRoot: steamRoot) } },
+            gameRuns: { await offload { !windows.activity().gameFolders.isEmpty } },
+            askForBox: { await self.forward(["steam://nav/games/details/\(page)"], to: runner) },
+            boxOpened: { since in await offload { box.opened(since: since) } },
+            stopped: { await self.stopCount != stops },
+            bringForward: { await Self.bringSteamForward(windows, log: log) },
+            type: { await unlocker.type(pin, bottle: r.bottle, engine: r.engine) { log.info(.steam, "family_view.typed", ["text": $0]) } },
+            isUnlocked: { _ in await offload { parental.isUnlocked(since: since) } }
+        ).run()
+        settle(result)
+        return result
+    }
+
+    // MARK: Before a game starts
+
+    enum BeforePlay { case goOn, stopped, waitsForPlayer }
+
+    /// Opens Steam if it isn't open, waits until it says whether Family View is locked, and unlocks it with the saved PIN.
+    /// Without a PIN, or when that fails, the player unlocks it and the game then starts by itself.
+    func unlockBeforePlay(_ game: SteamGame, plan: LaunchPlan, ready r: Ready, stops: Int) async throws -> BeforePlay {
+        let here = area, log = self.log, runner = r.runner(paths)
+        let program = URL(fileURLWithPath: plan.program), steamRoot = program.deletingLastPathComponent()
+        guard await offload({ SteamParentalLog.isUsed(steamRoot: steamRoot) }) else {
+            log.info(here, "before_play.skipped", ["reason": "this Steam doesn't use Family View"])
+            return .goOn
+        }
+        var clients = await steams()
+        var locked: Bool? = await offload { SteamParentalLog.isLocked(steamRoot: steamRoot) }
+        if clients.isEmpty {
+            log.info(here, "before_play.open_steam", ["what": "Steam alone first, the game after its lock"])
+            let began = Date()
+            launch(here) { (try await runner.start(program, arguments: ["-silent"], renderer: plan.renderer, extraEnvironment: plan.launchEnvironment, onOutput: $0), false) }
+            locked = nil
+            let deadline = Date().addingTimeInterval(90)
+            while locked == nil, Date() < deadline {
+                try await Task.sleep(for: .seconds(1))
+                guard stops == stopCount else { return .stopped }
+                locked = await offload { SteamParentalLog.state(steamRoot: steamRoot, since: began) }
+            }
+            await refresh()
+            clients = await steams()
+        }
+        log.info(here, "before_play.steam", ["running": !clients.isEmpty, "family_view": locked.map { $0 ? "locked" : "open" } ?? "Steam didn't say"])
+        // Steam said nothing in time: start the game as before. A refusal is still handled there.
+        guard !clients.isEmpty, locked == true else { return .goOn }
+
+        let (parental, console) = await offload { (SteamParentalLog(steamRoot: steamRoot), SteamConsole(steamRoot: steamRoot)) }
+        let since = Date(), store = pinStore
+        refusedClients = clients
+        var text: String?
+        if await mayEnterPIN(clients: clients), let pin = await offload(qos: .userInitiated, { store.pin() }) {
+            pinTriedClients = clients
+            report(problem: FamilyViewWait.entering)
+            let span = log.span(here, "family_view.pin", ["what": "before the game starts"])
+            let result = await tryPIN(pin, page: game.appid, steamRoot: steamRoot, ready: r, parental: parental, since: since, showSteam: true, stops: stops)
+            guard stops == stopCount else { span.end("stopped"); return .stopped }
+            let (word, reason) = result.logged
+            span.end(word, reason: reason)
+            if result == .unlocked {
+                if snapshot.problem == FamilyViewWait.entering { await clearProblem() }
+                return .goOn
+            }
+            text = FamilyViewWait(appID: game.appid, title: game.name, clients: clients, refusedAt: since, parental: parental, console: console).text(after: result)
+        } else { await forward(["steam://open/main"], to: runner) }
+        waitForFamilyView(FamilyViewWait(appID: game.appid, title: game.name, clients: clients, refusedAt: since, parental: parental, console: console, text: text))
+        return .waitsForPlayer
+    }
+
+    // MARK: Testing the PIN
+
+    public func testFamilyViewPIN() async -> PINTestResult { await log.asAction { await runPINTest() } }
+
+    private func runPINTest() async -> PINTestResult {
+        let span = log.span(.steam, "family_view.test", ["what": "lock Steam, then unlock it with the saved PIN"])
+        func over(_ result: PINTestResult, _ why: String? = nil) -> PINTestResult { span.end("\(result)".components(separatedBy: "(")[0], reason: why); return result }
+        let (store, unlocker, windows, paths) = (pinStore, self.unlocker, self.windows, self.paths)
+        guard unlocker.isAvailable, let pin = await offload(qos: .userInitiated, { store.pin() }) else { return over(.couldNot("There is no saved PIN to test."), "no PIN") }
+        guard await offload({ windows.activity().gameFolders.isEmpty }) else { return over(.couldNot("Quit your game first. The test restarts Steam."), "a game runs") }
+        guard let r = try? await ready() else { return over(.couldNot("Finish setting up Steam first."), "not set up") }
+        guard operation == nil else { return over(.couldNot("Lantern is still \(operation ?? "busy"). Try again in a moment."), "busy") }
+        let stops = stopCount, steamRoot = r.bottle.steamFolder
+
+        // Always a fresh Steam: it starts locked, with no PIN box, menu or counted tries left over.
+        if await !steams().isEmpty {
+            guard begin("restarting Steam", .steam) else { return over(.couldNot("Lantern is busy. Try again in a moment."), "busy") }
+            try? await r.runner(paths).stopSteam()
+            await windows.stop(engine: r.engine, log: log, why: "PIN test")
+            refusedClients = []
+            end()
+        }
+        guard stops == stopCount else { return over(.couldNot("The test was stopped."), "stopped") }
+        let began = Date()
+        await steamWindow([])
+        for _ in 0..<90 where stops == stopCount {
+            if await offload({ SteamParentalLog.state(steamRoot: steamRoot, since: began) }) != nil { break }
+            try? await Task.sleep(for: .seconds(1))
+        }
+        guard stops == stopCount else { return over(.couldNot("The test was stopped."), "stopped") }
+        let clients = await steams()
+        guard !clients.isEmpty else { return over(.couldNot("Steam didn't start, so the PIN wasn't tested."), "no Steam") }
+        guard await offload({ SteamParentalLog.isLocked(steamRoot: steamRoot) }) else {
+            return over(.couldNot("Steam didn't lock itself. Check that Family View is on and that you're signed in."), "Steam didn't lock")
+        }
+        guard begin("testing your PIN", .steam) else { return over(.couldNot("Lantern is busy. Try again in a moment."), "busy") }
+        defer { end() }
+        pinTriedClients = clients
+        let page = snapshot.games.first { $0.status != .notInstalled }?.appID ?? 730
+        let since = Date(), parental = await offload { SteamParentalLog(steamRoot: steamRoot) }
+        let result = await tryPIN(pin, page: page, steamRoot: steamRoot, ready: r, parental: parental, since: since, showSteam: true, stops: stops)
+        switch result {
+        case .unlocked: return over(.works)
+        case .noUnlock: return over(.stayedLocked)
+        case let .unclear(why):
+            return over(.couldNot("Steam stayed locked, and Lantern can't tell whether your PIN reached it. It stays saved, but Play won't use it until a test works. Clear the box in Steam, then test again."), why)
+        case let .notTyped(why):
+            return over(.couldNot("Lantern couldn't reach Steam's PIN box, so nothing was typed. Your PIN is still saved."), why)
+        case .interrupted: return over(.couldNot("Steam's window lost focus while the PIN was typed. Clear the box in Steam, then test again without touching anything."), "interrupted")
+        }
+    }
+}
+
+extension FamilyViewAttempt.Result {
+    /// How a try reads in the log, and why it went that way.
+    var logged: (word: String, reason: String?) {
+        switch self {
+        case .unlocked: ("unlocked", nil)
+        case .interrupted: ("interrupted", nil)
+        case let .notTyped(why): ("not typed", why)
+        case .noUnlock: ("no unlock", "wrong PIN or keys that didn't arrive; kept, not used again until a test works")
+        case let .unclear(why): ("unclear", "the helper: \(why); kept, not used again until a test works")
+        }
+    }
+}
+
+extension FamilyViewWait {
+    /// What the player reads while this wait goes on after a try, or nil for the usual request.
+    func text(after result: FamilyViewAttempt.Result) -> String? {
+        switch result {
+        case .unlocked, .notTyped: nil
+        case .interrupted: interrupted
+        case .noUnlock: noUnlock
+        case .unclear: "Steam is still locked, and Lantern can't tell whether your PIN reached it. Clear the box in the Steam window and type it yourself to start \(title). Lantern won't use the saved one until Test PIN works."
+        }
+    }
+}

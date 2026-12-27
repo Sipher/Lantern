@@ -1,0 +1,112 @@
+# Lantern's logs
+
+For agents and people. Everything is under `~/Library/Application Support/Lantern/logs`.
+
+    logs/latest/          link to the newest run of the app
+    logs/runs/<run>/      one folder per run, named by local date and time; `-check` runs come from lantern-check
+    logs/fps/             measured frame rates, one small JSON file each (`lantern-check fps`); never deleted by Lantern
+    logs/<UTC>-Games-<program>.log   Wine's own output, one file per Windows program Lantern starts
+    logs/lantern.log      from older versions, no longer written
+
+## Start here
+
+    lantern-check logs                      # summary, problems, last 60 lines
+    lantern-check logs --problems
+    lantern-check logs --act 7              # one click, across all files
+    lantern-check logs --area game-730 --lines 200
+    lantern-check logs runs                 # then: --run <name>
+
+It only reads. By hand, read `summary.json`, then `problems.log`, then one area.
+
+## Which file answers what
+
+| Question | File |
+|---|---|
+| Versions, Mac, engine, setup steps, last actions, counts | `summary.json` |
+| What went wrong? | `problems.log`; `at=steam.log:123` is where the line came from |
+| What did the player click? Did the last run crash? | `app.log` |
+| Why did setup stop? How fast was the download? | `setup.log` |
+| Why did Steam start, restart or stop? Which processes ran? | `steam.log` |
+| How was a game started, and how did it end? | `game-<appid>.log` |
+| Was the Mac out of memory, hot or busy? | `health.log` |
+| Did another app take the processor? | `other_top` and `mac_idle_pct` in `health.log`, `other_apps.heavy` |
+| How many frames a second? | `lantern-check fps list`, `fps report`, `fps compare` |
+| What did Wine or DXMT print? | the file named by `wine.log` |
+
+A file over 5 MB moves to `<name>.1.log`, once. If a pointer into `steam.log` doesn't fit, look at the
+same line of `steam.1.log`. The newest 15 runs are kept, 150 MB at most.
+
+## A line
+
+    14:03:22.145 INFO  steam  open.start  act=7 first_start=true
+
+Local time, level (DEBUG, INFO, WARN, ERROR), area, event, then `key=value`. Values with spaces are quoted.
+`act` is one click or command. The date is in `log.open` and `log.day`, with the distance to UTC, because
+Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
+
+## Events
+
+- **app**: `run.start`, `run.previous`, `run.previous_ended_early` (crash or kill), `run.previous_still_open`, `ui.*`, `settings.change`, `window.*`,
+  `app.ready`, `app.front`, `app.back`, `mac.sleep`, `mac.wake`, `ui.quit_asked`, `app.quit`, `engine`, `database.loaded`, `art.load`, `refresh.slow`, `log.lines_lost`, `log.close`,
+  `family_view.pin_saved`, `family_view.pin_removed` (never the PIN)
+- **setup**: `setup.*`, `step.check`, `step.state`, `step.failed`, `engine.*`, `download.*`, `unpack.*`, `windows.choice`, `windows.*`, `recipe`
+- **steam**: `open.start`, `open.found`, `open.choice` (with the reason), `open.mode` (game mode or not, and why), `open.wait`, `open.end`, `restart.*`, `stop.*`, `env.stop`, `env.stopped`, `env.found_running`,
+  `steam.state`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.*`, `first_start.hung`
+- **game**: `play.start`, `play.found`, `play.plan` (graphics and why), `steam.restart`, `steam.restarted`, `steam.reused`, `steam.none`, `steam.refused`,
+  `family_view.wait`, `family_view.unlocked`, `family_view.wait_over` (with the reason), `family_view.not_started`,
+  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
+  `fps.record.*`, `fps.block`, `fps.source` (only in the `-check` run of `lantern-check fps record`),
+  `server.replace`, `game_file.*`, `launch.start`, `launch.end`, `play.wait`, `play.end`, `game.state`, `game.ended`, `game.crash_line`, `download.*`
+- **health**: `sample`, `thermal.change`, `memory_pressure.change`, `disk.low`,
+  `other_apps.heavy` (which apps, and their share of the whole Mac), `other_apps.calm`
+- **any**: `wine.log` (a Wine file of this run), `wine.exit` (its exit code), `kit.note`, `problem.shown` (what the player read), `action.refused`
+
+`sample` comes about every 15 seconds while Steam is open, and every 20 to 25 while a game runs, because Lantern then looks less often.
+In `sample`, processor use is in percent of one core. `win_*` is everything in the Windows environment.
+While a game runs, `other_cpu_pct` and `other_top` are the player's other apps, helpers counted with their app, and `mac_idle_pct` is the
+whole Mac. Parts of macOS are left out: some can't be read (the window server), and none can be quit.
+
+## Frame times
+
+With **Record frame times** on, `MTL_HUD_LOG_ENABLED=1` and `MTL_HUD_LOG_SHADER_ENABLED=1` go to Steam and the game, and at least twice a
+second the game writes `metal-HUD: <frame number>,<graphics MB>,<process MB>,<interval ms>,<GPU ms>,...` to Wine's file (about 12 MB an
+hour at 150 fps; the kit stops a file at 256 MB). `lantern-check fps record` reads them there. macOS 26.2 writes every pair twice when the
+overlay is on, and the reader counts each once. An interval runs from one frame shown to the next, so frames the display never showed are
+not counted, and at a fixed refresh rate the times come in steps of it. The system log has the same lines, but macOS 26.2 replaces the pairs
+with `<private>`, so `log stream` alone only gives an average, from the frame number. Shader compilations are signposts: `log show --signpost`
+has them, `log stream` doesn't.
+
+## Ready searches
+
+    cd ~/Library/Application\ Support/Lantern/logs/latest
+    rg -N 'act=7( |$)' -g '*.log' | sort -t: -k2          # follow one click
+    rg 'choice|restart|refused|plan' steam.log game-*.log # decisions and reasons
+    rg '\.end ' --no-filename | rg -v 'result=ok'         # what did not end well
+    rg 'game\.(ended|crash_line)' game-*.log
+    rg 'proc\.(start|end)' steam.log | rg -v webhelper
+    rg 'download\.' setup.log game-*.log
+    rg -o 'win_cpu_pct=\d+|thermal=\w+' health.log | tail
+
+## Troubleshooting
+
+- **`steam.refused code=AppError_45`**: Steam would not start the game, most likely because Family View is locked. The meaning is inferred
+  from what Steam did on 2026-12-26. Every new Steam client locks it again. Lantern keeps the client, shows its window and, when Steam's
+  `parental_log.txt` says it was unlocked, starts the game once (`family_view.unlocked`, then `play.start by_itself=true` with the same `act`).
+  `family_view.wait_over reason=...` says why it did not: Stop, another action, Steam exited, a game already runs, started in Steam, or five minutes.
+  With a PIN saved in the Keychain, Lantern enters it once by itself (`family_view.pin.*`). It never logs the PIN or any text from that file.
+- **Steam's window is frozen**: with somebody signed in, Lantern starts Steam in game mode (`open.mode game_mode=true`), so Play needs no restart. The kit
+  warns that the window can hang that way. Steam > Restart Steam Window starts it with sync off. Open Steam keeps such a client; the next Play replaces it.
+- **A game started from Steam's own window** skips Lantern's preparation: no `play.*` lines, no move to game mode (msync), and no check of the
+  game's files (`game_file.*`). If Deadlock dies after about half a minute with `vkQueueSubmit` in `game.crash_line`, its file says `-vulkan`.
+  Quit it and press Play in Lantern, which sets it back to `-dx11`.
+- **`run.previous_ended_early`**: Lantern did not quit properly. Windows programs outlive it, so `env.found_running` follows if they still run.
+- **Wine's file stops in the middle**: Lantern quit while the program ran. The program went on; its output had nowhere to go. A crash after that
+  leaves no `game.crash_line`.
+- **Short-lived processes** can be missing from `proc.*`. The environment is looked at about every 3 seconds, but only every 10 (up to 13) while a
+  game runs and Lantern has nothing else to do, so what lives shorter than that may never be seen.
+
+## Privacy
+
+Every value goes through `LogRedactor`: home folders, Steam ids, account names, tokens, cookies, e-mail addresses, address queries and long keys
+are replaced. Environments are logged from a short allow-list, processes by program name only; that includes the names of other busy Mac apps while a game runs. This holds for Lantern's own files. Wine's files are
+the kit's and are not filtered the same way, so read one before sharing it.

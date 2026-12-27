@@ -1,0 +1,33 @@
+# Roadmap
+
+✅ seen working on a real Steam. 🚧 built and tested, not yet seen with a real game. 📋 planned.
+
+## Works
+
+- ✅ Setup of Wine and Steam, sign-in, game downloads
+- ✅ Deadlock and Counter-Strike 2 start and can be played (no full Counter-Strike 2 match yet)
+- ✅ Family View: Test PIN unlocks Steam (2026-12-26, 17.7 s)
+- ✅ Library, search, notices, settings, frame recording
+
+## Built, not proven
+
+- 🚧 Play from a closed Steam: open it, unlock it, then the game
+- 🚧 Stop on a real game
+- 🚧 Opening a store page from search
+- 🚧 0.5.0: smaller kit, dependency lock, a PIN try without an answer pauses the PIN, refreshes in order, Stop asks a game that is still starting twice
+
+## Next
+
+- 📋 Open Steam should notice when Steam's window never appears, and offer a restart
+- 📋 Steam's overlay (Shift+Tab) doesn't open in games
+- 📋 Not needing the keyboard and mouse to rest while the PIN is typed
+- 📋 Counter-Strike 2: measure a full match with nothing else open, then tune
+- 📋 Build engine parts from the frozen sources instead of trusting built files, DXMT first
+- 📋 `steam-pin`: exit codes that can't be mistaken for a crash of the Go runtime (it also uses 2). Needs a new try on a real Steam
+- 📋 `steam-pin.exe` rebuilt with the reproducible `build.sh`, together with the item above
+- 📋 `side-button.log` has no size limit
+- 📋 Before the repo is public: the owner's yes, screenshots without game covers, Developer ID signing
+
+## Unknown
+
+- Whether VAC accepts this setup. Valve doesn't support Wine on macOS. Players should know before they use their main account.
