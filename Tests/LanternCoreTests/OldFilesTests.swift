@@ -78,4 +78,24 @@ final class OldFilesTests: TempFolderTests {
         let row = #"{"id":"g","title":"G","status":"community","steam_appid":10,"nativeMac":{"available":true,"where":"Steam"}}"#
         XCTAssertEqual(try JSONDecoder().decode(GameDBEntry.self, from: Data(row.utf8)).steam_appid, 10, "a key we no longer read is skipped")
     }
+
+    func testOldSettingsKeepTheirValues() throws {
+        let old = #"{"fpsCap":60,"graphics":"dxvk","retina":true,"showPerformanceHUD":true}"#
+        let s = try JSONDecoder().decode(PlaySettings.self, from: Data(old.utf8))
+        XCTAssertTrue(s.fpsCap == 60 && s.graphics == .dxvk && s.retina && s.showPerformanceHUD)
+        XCTAssertFalse(s.recordFrameTimes); XCTAssertTrue(s.warnsAboutOtherApps)
+        var new = s; new.recordFrameTimes = true; new.warnsAboutOtherApps = false
+        XCTAssertEqual(try JSONDecoder().decode(PlaySettings.self, from: JSONEncoder().encode(new)), new)
+        XCTAssertFalse(PlaySettings().recordFrameTimes)
+    }
+
+    func testOneBrokenValueLeavesTheOthersAlone() throws {
+        let url = temp.appending(path: "settings.json")
+        func load(_ text: String) throws -> PlaySettings { try text.write(to: url, atomically: true, encoding: .utf8); return PlaySettings.load(from: url) }
+        var s = try load(#"{"fpsCap":60,"graphics":"from the future","retina":true,"showPerformanceHUD":"yes","recordFrameTimes":1,"warnsAboutOtherApps":false,"later":{"x":1}}"#)
+        XCTAssertTrue(s.fpsCap == 60 && s.graphics == .automatic && s.retina && !s.showPerformanceHUD && !s.recordFrameTimes && !s.warnsAboutOtherApps)
+        s = try load(#"{"fpsCap":"sixty","graphics":"dxvk","retina":null}"#)
+        XCTAssertTrue(s.fpsCap == nil && s.graphics == .dxvk && !s.retina && s.warnsAboutOtherApps)
+        XCTAssertEqual(try load(#"{"fpsCap":5}"#), PlaySettings()); XCTAssertEqual(try load("not json"), PlaySettings()); XCTAssertEqual(try load("{}"), PlaySettings())
+    }
 }
