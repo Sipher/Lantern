@@ -36,6 +36,23 @@ final class LiveBackendTests: TempFolderTests {
         XCTAssertEqual(text.components(separatedBy: "database.loaded").count - 1, 1)
     }
 
+    /// The kit hands over a program's output on a plain thread, which knows nothing of the click. The line still carries its number.
+    func testAKitNoteKeepsTheNumberOfItsClick() async throws {
+        let log = RunLog(home: home), backend = LiveBackend(home: home, resources: home, log: log)
+        let outcome = await RunLog.$action.withValue(7) {
+            await backend.launch(.steam) { output -> (result: LaunchResult, resumed: Bool) in
+                await withCheckedContinuation { done in
+                    DispatchQueue.global().async { output("note: said on a plain thread"); done.resume() }
+                }
+                throw CancellationError()
+            }
+        }
+        for _ in 0..<300 where !outcome.isOver { try await Task.sleep(for: .milliseconds(10)) }
+        let steam = text(log, "steam.log")
+        XCTAssertTrue(steam.contains("kit.note  act=7 "), steam)
+        XCTAssertTrue(steam.contains("launch.failed  act=7 "), steam)
+    }
+
     /// The setup screen and `lantern-check status` show it.
     func testFreeSpaceIsKnownBeforeSetup() async {
         let s = await LiveBackend(home: home, resources: home).currentSnapshot()
