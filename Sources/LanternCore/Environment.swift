@@ -193,12 +193,6 @@ struct WindowsEnvironment: Sendable {
         defer { free(real) }
         return ProcessList.inside(String(cString: real) + "/")
     }
-
-    static func activity(commandLines: [[String]]) -> Activity {
-        var out = Activity()
-        for arguments in commandLines { out.add(Role(arguments: arguments)) }
-        return out
-    }
 }
 
 /// Runs blocking work off the cooperative thread pool.

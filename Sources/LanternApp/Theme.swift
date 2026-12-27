@@ -26,7 +26,6 @@ extension Color {
 
 /// The ember button: at most one on screen.
 struct EmberButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 16, weight: .semibold))

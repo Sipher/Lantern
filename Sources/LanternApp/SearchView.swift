@@ -42,7 +42,6 @@ struct SearchResults: Equatable {
         return SearchResults(mine: items, store: words.isEmpty ? [] : store.filter { !shown.contains($0.appID) && !ownedIDs.contains($0.appID) }
             .map { Item(game: $0, installed: here[$0.appID]) })
     }
-
 }
 
 /// A text without case, accents and punctuation.

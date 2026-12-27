@@ -33,15 +33,16 @@ struct GameEnd: Sendable {
         var out = Traces()
         for (name, size) in Self.marks(in: logs).sorted(by: { $0.key < $1.key }) {
             let from = marks[name] ?? 0
-            guard size > from, let data = FileTail.read(logs.appending(path: name), last: 1_000_000, notBefore: UInt64(max(0, from))) else { continue }
-            for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline) where Self.isCrashLine(line) {
+            guard size > from else { continue }
+            let new = FileTail.text(logs.appending(path: name), last: 1_000_000, notBefore: UInt64(max(0, from)))
+            for line in new.split(whereSeparator: \.isNewline) where Self.isCrashLine(line) {
                 let entry = (file: name, text: String(line.prefix(400)))
                 if !out.crashLines.contains(where: { $0.text == entry.text }) { out.crashLines.append(entry) }
             }
         }
         out.crashLines = out.crashLines.suffix(5)
-        if let steamRoot, let data = FileTail.read(steamRoot.appending(path: "logs/gameprocess_log.txt"), last: 262_144) {
-            out.exitCode = Self.exitCode(of: appID, since: startedAt, in: String(decoding: data, as: UTF8.self))
+        if let steamRoot {
+            out.exitCode = Self.exitCode(of: appID, since: startedAt, in: FileTail.text(steamRoot.appending(path: "logs/gameprocess_log.txt"), last: 262_144))
         }
         return out
     }

@@ -172,8 +172,7 @@ extension LiveBackend {
 
     /// `[2026-12-26 14:24:31] Current download rate: 418.834 Mbps`
     static func lastRate(in file: URL) -> (line: String, megabits: Double)? {
-        guard let data = FileTail.read(file, last: 16_384) else { return nil }
-        for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline).reversed() {
+        for line in FileTail.text(file, last: 16_384).split(whereSeparator: \.isNewline).reversed() {
             if let m = line.firstMatch(of: #/^\[[^\]]+\] Current download rate: ([\d.]+) Mbps/#), let rate = Double(m.1) { return (String(m.0), rate) }
         }
         return nil

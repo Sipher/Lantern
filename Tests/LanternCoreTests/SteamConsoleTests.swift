@@ -67,14 +67,6 @@ final class SteamConsoleTests: XCTestCase {
         XCTAssertNil(SteamConsole.refusal(in: "[2026-12-26 14:10:43] GameAction [AppID 1, ActionID 1] : LaunchApp changed task to Failed with \"\""))
     }
 
-    func testFamilyViewHintIsAYesOrNo() throws {
-        XCTAssertFalse(SteamConsole.mentionsFamilyView(steamRoot: root))
-        try "nothing\r\n".write(to: root.appending(path: "logs/parental_log.txt"), atomically: true, encoding: .utf8)
-        XCTAssertFalse(SteamConsole.mentionsFamilyView(steamRoot: root))
-        try "[x] Enabling parental settings for 123\r\n".write(to: root.appending(path: "logs/parental_log.txt"), atomically: true, encoding: .utf8)
-        XCTAssertTrue(SteamConsole.mentionsFamilyView(steamRoot: root))
-    }
-
     // MARK: Keeping the client
 
     func testARunningClientIsKept() {

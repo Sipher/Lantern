@@ -111,10 +111,4 @@ final class SteamConsole: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         return SteamGameAction.pending(lines: actions, now: now)
     }
-
-    /// Whether Steam's parental log says Family View is in use. A yes or no only: the file holds account ids.
-    static func mentionsFamilyView(steamRoot: URL) -> Bool {
-        guard let data = SteamParentalLog.recent(steamRoot) else { return false }
-        return data.range(of: Data("Enabling parental settings".utf8)) != nil
-    }
 }

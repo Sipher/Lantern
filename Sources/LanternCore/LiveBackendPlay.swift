@@ -22,7 +22,7 @@ extension LiveBackend {
             await loadDatabase()
             let entry = database?[appID]
             if entry?.isBlocked == true { throw LanternError(GameRules.advice(appID: appID, entry: entry, supported: true)) }
-            let (windows, log, bottle, act) = (self.windows, self.log, r.bottle, RunLog.action)
+            let (windows, log, bottle) = (self.windows, self.log, r.bottle)
             let (game, activity, signedIn) = await offload { () -> (SteamGame?, WindowsEnvironment.Activity, Bool) in
                 return (SteamLibrary.games(in: bottle).first { $0.appid == appID }, windows.activity(),
                         Self.isSignedIn(steamRoot: bottle.steamFolder))
@@ -154,7 +154,7 @@ extension LiveBackend {
             }
             await offload { console.read() }
             if let refusal = console.refusal(of: game.appid, since: began) {
-                let hint = await offload { SteamConsole.mentionsFamilyView(steamRoot: root) }
+                let hint = await offload { SteamParentalLog.isUsed(steamRoot: root) }
                 log.warn(area, "steam.refused", ["code": refusal.code, "after": LogFormat.seconds(ticker.elapsed), "family_view_hint": hint,
                                                  "what": "keep this Steam and show its window"])
                 if refusal.isProbablyFamilyView { refusedClients = await offload { [windows] in Self.clients(windows.look().running, server: ProcessTable.liveServer(forPrefix: windows.url)) } }

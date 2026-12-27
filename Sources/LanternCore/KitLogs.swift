@@ -32,8 +32,7 @@ struct KitLogs {
 
     /// The kit ends a file with `# exit=0 after 12s` once the program it started is over.
     static func ending(of url: URL) -> (status: Int, seconds: Int)? {
-        guard let data = FileTail.read(url, last: 4096) else { return nil }
-        for line in String(decoding: data, as: UTF8.self).split(separator: "\n").reversed() {
+        for line in FileTail.text(url, last: 4096).split(separator: "\n").reversed() {
             if let m = line.wholeMatch(of: #/# exit=(-?\d+).* after (\d+)s/#), let status = Int(m.1), let seconds = Int(m.2) { return (status, seconds) }
         }
         return nil

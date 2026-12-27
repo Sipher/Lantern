@@ -10,7 +10,6 @@ struct LibraryActions {
     var stopGame: () -> Void = {}
     var find: () -> Void = {}
     var familyView: () -> Void = {}
-    var dismissProblem: () -> Void = {}
 }
 
 struct LibraryState: Equatable {

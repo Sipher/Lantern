@@ -13,14 +13,14 @@ final class SharedReaderTests: XCTestCase {
     func testTheEndOfAFile() throws {
         let file = temp.appending(path: "a.log")
         try Data("0123456789".utf8).write(to: file)
-        func read(_ last: Int, notBefore start: UInt64 = 0) -> String { FileTail.read(file, last: last, notBefore: start).map { String(decoding: $0, as: UTF8.self) } ?? "" }
+        func read(_ last: Int, notBefore start: UInt64 = 0) -> String { FileTail.text(file, last: last, notBefore: start) }
         XCTAssertEqual(read(4), "6789")
         XCTAssertEqual(read(10), "0123456789")
         XCTAssertEqual(read(99), "0123456789")
         XCTAssertEqual(read(99, notBefore: 7), "789", "what was there before a game does not count")
         XCTAssertEqual(read(2, notBefore: 7), "89", "the limit still holds")
         XCTAssertEqual(read(4, notBefore: 50), "", "the file was made again, shorter")
-        XCTAssertNil(FileTail.read(temp.appending(path: "none"), last: 4))
+        XCTAssertEqual(FileTail.text(temp.appending(path: "none"), last: 4), "", "no file")
     }
 
     func testHowWineEndedIsReadFromTheLastLines() throws {
@@ -53,7 +53,6 @@ final class SharedReaderTests: XCTestCase {
             if let text { try Data(text.utf8).write(to: file) }
             XCTAssertEqual(SteamParentalLog.isLocked(steamRoot: temp), locked, why)
             XCTAssertEqual(SteamParentalLog.isUsed(steamRoot: temp), used, why)
-            XCTAssertEqual(SteamConsole.mentionsFamilyView(steamRoot: temp), used, why)
         }
         try check(nil, locked: false, used: false, "no file")
         try check("", locked: false, used: false, "empty")

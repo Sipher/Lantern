@@ -126,15 +126,15 @@ final class CoreTests: XCTestCase {
     }
 
     func testActivityFromCommandLines() {
-        let a = WindowsEnvironment.activity(commandLines: [
+        var a = WindowsEnvironment.Activity()
+        for arguments in [
             [#"C:\Program Files (x86)\Steam\steam.exe"#, "-silent"],
             [#"C:\Program Files (x86)\Steam\bin\cef\cef.win7x64\steamwebhelper.exe"#],
             [#"C:\Program Files (x86)\Steam\steamapps\common\Deadlock\game\bin\win64\deadlock.exe"#, "-steam"],
             [#"C:\Program Files (x86)\Steam\steamapps\common\Steamworks Shared\_CommonRedist\vc.exe"#],
             [#"C:\windows\system32\services.exe"#],
-        ])
+        ] { a.add(.init(arguments: arguments)) }
         XCTAssertEqual(a, .init(steamRunning: true, gameFolders: ["deadlock"]))
-        XCTAssertEqual(WindowsEnvironment.activity(commandLines: []), .init())
     }
 
     func testDownloadTally() throws {

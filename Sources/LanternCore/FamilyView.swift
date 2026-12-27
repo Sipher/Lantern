@@ -30,9 +30,8 @@ final class SteamParentalLog: @unchecked Sendable {
     static func isLocked(steamRoot: URL) -> Bool {
         isLocked(in: recentText(steamRoot))
     }
-    /// The end of Steam's file, for the questions here and in `SteamConsole`. It holds account ids: answer yes or no, never pass it on.
-    static func recent(_ steamRoot: URL) -> Data? { FileTail.read(steamRoot.appending(path: "logs/parental_log.txt"), last: 262_144) }
-    private static func recentText(_ steamRoot: URL) -> String { recent(steamRoot).map { String(decoding: $0, as: UTF8.self) } ?? "" }
+    /// The end of Steam's file. It holds account ids: answer yes or no, never pass it on.
+    private static func recentText(_ steamRoot: URL) -> String { FileTail.text(steamRoot.appending(path: "logs/parental_log.txt"), last: 262_144) }
 
     /// What Steam said about the lock at `since` or later: locked, open, or nothing yet. Steam's times have whole seconds.
     static func state(in text: String, since: Date) -> Bool? {

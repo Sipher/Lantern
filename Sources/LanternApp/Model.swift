@@ -408,8 +408,7 @@ final class LanternModel {
             stop: { [weak self] in self?.requestStop() },
             stopGame: { [weak self] in self?.confirmingStopGame = true },
             find: { [weak self] in self?.isSearching = true },
-            familyView: { [weak self] in self?.addingPIN = true },
-            dismissProblem: { [weak self] in self?.dismissProblem() }
+            familyView: { [weak self] in self?.addingPIN = true }
         )
     }
 

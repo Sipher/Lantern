@@ -22,7 +22,7 @@ extension LiveBackend {
         let stops = stopCount
         do {
             var r = try await ready()
-            let log = self.log, act = RunLog.action
+            let log = self.log
             await BottleStore.preflight(runner: r.runner(paths), bottle: r.bottle) { log.warn(.steam, "windows.repair", ["text": $0]) }
             r = try await syncRetina(r)
             let runner = r.runner(paths)

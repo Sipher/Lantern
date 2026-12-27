@@ -3,7 +3,7 @@ import Foundation
 /// Reads a run back for `lantern-check logs`. Only looks; never creates anything.
 public struct LogReader {
     public struct Line: Sendable {
-        public let file: String, number: Int, day: String, text: String
+        public let file: String, day: String, text: String
         /// The time and everything after it, split at the fixed columns.
         public let time: String, level: String, area: String, event: String
         func has(act: Int) -> Bool { text.contains(" act=\(act) ") || text.hasSuffix(" act=\(act)") }
@@ -31,11 +31,11 @@ public struct LogReader {
         var out: [Line] = [], day = ""
         for file in ["\(area).1.log", "\(area).log"] {
             guard let data = try? Data(contentsOf: folder.appending(path: file)) else { continue }
-            for (i, text) in String(decoding: data, as: UTF8.self).split(separator: "\n", omittingEmptySubsequences: false).enumerated() where !text.isEmpty {
+            for text in String(decoding: data, as: UTF8.self).split(separator: "\n") {
                 let words = text.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true).map(String.init)
                 guard words.count >= 4 else { continue }
                 if words[3] == "log.open" || words[3] == "log.day" || words[3] == "log.rollover", let r = text.firstMatch(of: #/date=(\S+)/#) { day = String(r.1) }
-                out.append(Line(file: file, number: i + 1, day: day, text: String(text), time: words[0], level: words[1], area: words[2], event: words[3]))
+                out.append(Line(file: file, day: day, text: String(text), time: words[0], level: words[1], area: words[2], event: words[3]))
             }
         }
         return out
