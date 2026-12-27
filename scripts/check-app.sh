@@ -34,35 +34,11 @@ check_plist() {
   [[ -x "$APP/Contents/MacOS/Lantern" ]] || fail "main executable missing"
   return $rc
 }
-check_resources() {
+# build-app.sh adds these two. check_sources compares them with the tree when they are there, but would not miss them.
+check_licences() {
   rc=0
   local f
-  for f in AppIcon.icns engine-manifest.json steam.json counter-strike-2.json \
-      db-games/counter-strike-2.json db-games/deadlock.json d3dmetal-license.txt LICENSE THIRD_PARTY.md \
-      tools/steam-pin.exe; do
-    [[ -s "$RES/$f" ]] || fail "missing $f"
-  done
-  # Everything in the source Resources folder must have made it into the bundle.
-  if [[ -d $ROOT/Resources ]]; then
-    for f in "$ROOT"/Resources/**/*(.N); do
-      [[ -e "$RES/${f#$ROOT/Resources/}" ]] || fail "not copied: ${f#$ROOT/Resources/}"
-    done
-  fi
-  for f in "$RES"/**/*(N); do
-    [[ "$f" == "$RES/tools/steam-pin.exe" ]] && continue   # ours: helpers/steam-pin
-    case "${f:t}" in *.exe|Assets.car|*[Hh]ighball*) fail "should not be bundled: ${f#$RES/}" ;; esac
-  done
-  return $rc
-}
-check_json() {
-  rc=0
-  local f n=0
-  for f in "$RES"/**/*.json(N); do
-    jq -e . "$f" >/dev/null 2>&1 || fail "invalid JSON: ${f#$RES/}"
-    (( n++ ))
-  done
-  (( n > 0 )) || fail "no JSON files"
-  echo "  $n JSON files"
+  for f in LICENSE THIRD_PARTY.md; do [[ -s "$RES/$f" ]] || fail "missing $f"; done
   return $rc
 }
 check_paths() {
@@ -73,7 +49,8 @@ check_paths() {
   [[ -z "$(find "$APP" -type l)" ]] || fail "bundle contains symlinks"
   return $rc
 }
-# Every third-party file in the app, byte for byte against dependencies.lock.json.
+# Every other file in the app's Resources, byte for byte against dependencies.lock.json, both ways: a missing, changed
+# or unknown file is refused. The icon is ours and not in the lock; check_icon fails without it.
 check_sources() { python3 -I "$ROOT/scripts/check-sources.py" "$RES"; }
 check_icon() {
   rc=0
@@ -90,7 +67,7 @@ check_icon() {
   return $rc
 }
 
-checks=(signature plist resources json paths sources icon)
+checks=(signature plist licences paths sources icon)
 pids=()
 for c in $checks; do
   check_$c >"$TMP/$c.log" 2>&1 &

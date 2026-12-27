@@ -5,7 +5,6 @@ set -uo pipefail
 cd "${0:A:h:h}"
 TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
-KIT="${HIGHBALL_CLONE:-$PWD/../Lantern-upstream/highball.git}"
 
 check_private() {   # what git would commit: this Mac's folders, the committer's own address, keys
   local own hits; own=$(git config --global user.email || true)
@@ -20,7 +19,7 @@ check_author() {
 }
 check_sources() { python3 -I scripts/check-sources.py Resources; }
 check_refusals() { python3 -I scripts/check-sources-test.py | tail -1; }
-check_kit() { [[ -d $KIT ]] || { echo "  no clone of Highball at $KIT (set HIGHBALL_CLONE)"; return 1; }; scripts/check-kit.sh "$KIT"; }
+check_kit() { scripts/check-kit.sh; }
 check_tests() {
   swift build --build-tests -j 6 --scratch-path .build-core 2>&1 | grep -E 'error:|warning: unre|Compiling|Build complete' | tail -15
   (( pipestatus[1] == 0 )) || return 1

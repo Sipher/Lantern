@@ -1,17 +1,17 @@
 #!/bin/zsh
 # Checks that Sources/HighballKit is Highball's own code plus the changes listed in docs/KIT_PATCHES.md.
 # Fails if a file differs, is missing or is extra without being listed, or is listed for nothing.
-# Reads only; needs a local clone of Highball (a bare one will do).
+# Reads only; needs a local clone of Highball (a bare one will do): the one named, or HIGHBALL_CLONE, or ../Lantern-upstream/highball.git.
 # Usage: scripts/check-kit.sh [clone] [commit]
 #   At an upgrade, name the new version's commit: what it prints is what has to be looked at again.
 set -euo pipefail
 ROOT="${0:A:h:h}"
-CLONE="${1:-$HOME/Projects/Lantern-upstream/highball.git}"
+CLONE="${1:-${HIGHBALL_CLONE:-$ROOT/../Lantern-upstream/highball.git}}"
 COMMIT="${2:-f08285022b8483184eee567efa4e257805096f82}"   # tag v0.10.32
 KIT=Sources/HighballKit
 LIST="$ROOT/docs/KIT_PATCHES.md"
 
-git -C "$CLONE" cat-file -e "$COMMIT^{commit}" 2>/dev/null || { echo "FAIL: no commit $COMMIT in $CLONE"; exit 1; }
+git -C "$CLONE" cat-file -e "$COMMIT^{commit}" 2>/dev/null || { echo "FAIL: no commit $COMMIT in $CLONE (name the clone, or set HIGHBALL_CLONE)"; exit 1; }
 [[ -d "$ROOT/$KIT" ]] || { echo "FAIL: no $ROOT/$KIT"; exit 1; }
 
 # File names at the start of a table row or list item, under one heading of the list.

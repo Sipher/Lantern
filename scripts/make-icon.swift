@@ -197,7 +197,6 @@ for points in [16, 32, 128, 256, 512] {
     try write(render(points), to: set.appendingPathComponent("icon_\(points)x\(points).png"))
     try write(render(points * 2), to: set.appendingPathComponent("icon_\(points)x\(points)@2x.png"))
 }
-try write(render(1024), to: out.appendingPathComponent("AppIcon.png"))
 
 let iconutil = Process()
 iconutil.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
@@ -205,4 +204,4 @@ iconutil.arguments = ["-c", "icns", set.path, "-o", out.appendingPathComponent("
 try iconutil.run()
 iconutil.waitUntilExit()
 if iconutil.terminationStatus != 0 { fatalError("iconutil failed") }
-print("wrote \(out.path)/AppIcon.icns and AppIcon.png")
+print("wrote \(out.path)/AppIcon.icns")
