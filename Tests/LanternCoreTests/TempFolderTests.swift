@@ -1,5 +1,5 @@
 import Foundation
-import HighballKit
+@testable import HighballKit
 import XCTest
 @testable import LanternCore
 
@@ -37,6 +37,23 @@ class TempFolderTests: XCTestCase {
         let h = try FileHandle(forWritingTo: file); defer { try? h.close() }
         _ = try h.seekToEnd(); try h.write(contentsOf: Data(text.utf8))
     }
+    /// A home with a copied engine, a "Games" environment that draws nothing, stand-ins for Steam and a game, and `steam-pin.exe`.
+    func lab() throws -> (home: URL, driveC: URL, bottle: Bottle, engine: InstalledEngine) {
+        guard let path = ProcessInfo.processInfo.environment["LANTERN_LAB"] else { throw XCTSkip("LANTERN_LAB is not set") }
+        let lab = URL(fileURLWithPath: path, isDirectory: true), paths = LanternHome.paths(home: lab)
+        let bottle = try Bottle.load(paths.bottle(LanternHome.bottleName))
+        XCTAssertTrue(try String(contentsOf: bottle.url.appending(path: "user.reg"), encoding: .utf8).contains(#""Graphics"="null""#), "it must not open windows")
+        return (lab, bottle.driveC, bottle, try EngineStore(paths: paths).engine(bottle.settings.engineID))
+    }
+    func start(_ program: String, _ arguments: [String], _ lab: (home: URL, driveC: URL, bottle: Bottle, engine: InstalledEngine)) throws {
+        let p = Process()
+        p.executableURL = lab.engine.wineBinary; p.arguments = [program] + arguments
+        p.environment = try WineRunner.joiningLiveServer(lab.bottle.environment(engine: lab.engine), prefix: lab.bottle.url)
+        p.currentDirectoryURL = lab.driveC
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+        try p.run()
+    }
+
     /// One file of the run's log.
     func text(_ log: RunLog, _ file: String) -> String {
         log.flush()

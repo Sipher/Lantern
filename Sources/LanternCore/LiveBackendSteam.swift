@@ -107,8 +107,7 @@ extension LiveBackend {
         return await SteamWindowAsk(
             stopped: { await self.stopCount != stops },
             isGone: { await self.refresh(); return await !self.snapshot.steamRunning && outcome.isOver },
-            // Family View's lock comes with the sign-in, so either line will do.
-            isReady: { await offload { SteamConnectionLog.isLoggedOn(steamRoot: steamRoot, since: began) || SteamParentalLog.state(steamRoot: steamRoot, since: began) != nil } },
+            isReady: { await offload { SteamConnectionLog.isReady(steamRoot: steamRoot, since: began) } },
             ask: { number, ready in
                 log.info(.steam, "open.ask", ["number": number, "signed_in": ready, "after": LogFormat.seconds(Date().timeIntervalSince(began))])
                 return await self.forward(request, to: runner)

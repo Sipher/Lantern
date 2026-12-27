@@ -298,23 +298,6 @@ final class PINTests: TempFolderTests {
 
     // MARK: In a throwaway Windows environment
 
-    /// A home with a copied engine, a "Games" environment that draws nothing, stand-ins for Steam and a game, and `steam-pin.exe`.
-    private func lab() throws -> (home: URL, driveC: URL, bottle: Bottle, engine: InstalledEngine) {
-        guard let path = ProcessInfo.processInfo.environment["LANTERN_LAB"] else { throw XCTSkip("LANTERN_LAB is not set") }
-        let lab = URL(fileURLWithPath: path, isDirectory: true), paths = LanternHome.paths(home: lab)
-        let bottle = try Bottle.load(paths.bottle(LanternHome.bottleName))
-        XCTAssertTrue(try String(contentsOf: bottle.url.appending(path: "user.reg"), encoding: .utf8).contains(#""Graphics"="null""#), "it must not open windows")
-        return (lab, bottle.driveC, bottle, try EngineStore(paths: paths).engine(bottle.settings.engineID))
-    }
-    private func start(_ program: String, _ arguments: [String], _ lab: (home: URL, driveC: URL, bottle: Bottle, engine: InstalledEngine)) throws {
-        let p = Process()
-        p.executableURL = lab.engine.wineBinary; p.arguments = [program] + arguments
-        p.environment = try WineRunner.joiningLiveServer(lab.bottle.environment(engine: lab.engine), prefix: lab.bottle.url)
-        p.currentDirectoryURL = lab.driveC
-        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
-        try p.run()
-    }
-
     func testStopGameLeavesSteamOpen() async throws {
         let lab = try lab(), log = RunLog(home: lab.home), backend = LiveBackend(home: lab.home, resources: lab.home, log: log)
         let windows = WindowsEnvironment(paths: LanternHome.paths(home: lab.home)), files = #"C:\Program Files (x86)\Steam\"#

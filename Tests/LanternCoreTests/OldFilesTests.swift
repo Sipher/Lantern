@@ -83,8 +83,8 @@ final class OldFilesTests: TempFolderTests {
         let old = #"{"fpsCap":60,"graphics":"dxvk","retina":true,"showPerformanceHUD":true}"#
         let s = try JSONDecoder().decode(PlaySettings.self, from: Data(old.utf8))
         XCTAssertTrue(s.fpsCap == 60 && s.graphics == .dxvk && s.retina && s.showPerformanceHUD)
-        XCTAssertFalse(s.recordFrameTimes); XCTAssertTrue(s.warnsAboutOtherApps)
-        var new = s; new.recordFrameTimes = true; new.warnsAboutOtherApps = false
+        XCTAssertFalse(s.recordFrameTimes); XCTAssertTrue(s.warnsAboutOtherApps); XCTAssertTrue(s.gameNames)
+        var new = s; new.recordFrameTimes = true; new.warnsAboutOtherApps = false; new.gameNames = false
         XCTAssertEqual(try JSONDecoder().decode(PlaySettings.self, from: JSONEncoder().encode(new)), new)
         XCTAssertFalse(PlaySettings().recordFrameTimes)
     }

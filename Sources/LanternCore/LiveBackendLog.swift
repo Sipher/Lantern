@@ -189,7 +189,8 @@ extension LiveBackend {
     static func settings(_ a: PlaySettings, _ b: PlaySettings) -> [(String, String, String)] {
         [("graphics", a.graphics.rawValue, b.graphics.rawValue), ("fps_cap", "\(a.fpsCap ?? 0)", "\(b.fpsCap ?? 0)"),
          ("retina", "\(a.retina)", "\(b.retina)"), ("hud", "\(a.showPerformanceHUD)", "\(b.showPerformanceHUD)"),
-         ("record_frame_times", "\(a.recordFrameTimes)", "\(b.recordFrameTimes)"), ("warn_other_apps", "\(a.warnsAboutOtherApps)", "\(b.warnsAboutOtherApps)")]
+         ("record_frame_times", "\(a.recordFrameTimes)", "\(b.recordFrameTimes)"), ("warn_other_apps", "\(a.warnsAboutOtherApps)", "\(b.warnsAboutOtherApps)"),
+         ("game_names", "\(a.gameNames)", "\(b.gameNames)")]
     }
 
     /// How a program Lantern started ended. One that Stop ended is not a problem.

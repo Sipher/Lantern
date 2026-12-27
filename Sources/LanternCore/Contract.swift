@@ -57,6 +57,8 @@ public struct PlaySettings: Equatable, Codable, Sendable {
     public var recordFrameTimes = false
     /// Name the busiest other apps, once per game, when they take much of the processor.
     public var warnsAboutOtherApps = true
+    /// Games and Steam show their own names in the Dock instead of "wine".
+    public var gameNames = true
     public init() {}
 
     /// Settings saved by an older Lantern lack the newer ones, and a newer one may know values this one doesn't.
@@ -70,6 +72,7 @@ public struct PlaySettings: Equatable, Codable, Sendable {
         retina = read(.retina, false)
         recordFrameTimes = read(.recordFrameTimes, false)
         warnsAboutOtherApps = read(.warnsAboutOtherApps, true)
+        gameNames = read(.gameNames, true)
     }
 }
 

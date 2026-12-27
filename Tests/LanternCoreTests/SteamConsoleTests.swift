@@ -21,6 +21,7 @@ final class SteamConsoleTests: TempFolderTests {
         try append("[\(stamp(Date()))] something else\r\n" + failed(730))
         console.read()
         XCTAssertNil(console.refusal(of: 1_422_450, since: began), "another game's refusal")
+        XCTAssertTrue(console.hasHeard(of: 730)); XCTAssertFalse(console.hasHeard(of: 1_422_450)); XCTAssertFalse(console.hasHeard(of: 73))
         let line = failed(1_422_450)
         try append(String(line.prefix(60))); console.read()
         XCTAssertNil(console.refusal(of: 1_422_450, since: began), "half a line says nothing yet")

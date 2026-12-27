@@ -48,6 +48,10 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     var pinGate: @Sendable () async -> Bool = LiveBackend.askTheOwner
     /// Games a Stop is closing right now.
     var closingGames: Set<Int> = []
+    /// From the moment a game's name is set until its launch is over.
+    var dockNameIsTaken = false
+    /// The last trouble with names, so it is logged once.
+    var dockNameTrouble: String?
     var ownLaunchListeners: [UUID: AsyncStream<OwnLaunch>.Continuation] = [:]
 
     private(set) var database: GameDB?
@@ -125,6 +129,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
 
     private func pollOnce() async -> Bool {
         await refresh()
+        if operation == nil, setupTask == nil, snapshot.isReady { restDockName(engineID: listKey?.engineID ?? "") }
         if snapshot.steamRunning, operation == nil, !firstStartSettled { await restartSteamIfFirstStartHung() }
         return snapshot.steamRunning || operation != nil || setupTask != nil || snapshot.isGameRunning
     }
@@ -287,7 +292,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         change { $0.problem = nil }
         return true
     }
-    func end() { operation = nil; area = .app }
+    func end() { operation = nil; area = .app; dockNameIsTaken = false }
     /// `begin` for an action that goes ahead either way. True when it is now the one that others wait for.
     func claim(_ what: String, _ area: LogArea) -> Bool { operation == nil && begin(what, area) }
 
@@ -299,12 +304,13 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         let (windows, paths, settings) = (self.windows, self.paths, snapshot.settings)
         let found = await offload { () -> Ready? in
             guard windows.isWindowsReady(), windows.isSteamInstalled(), var bottle = windows.bottle(),
-                  let engine = try? EngineStore(paths: paths).engine(bottle.settings.engineID), engine.isComplete else { return nil }
+                  let engine = try? EngineStore(paths: paths).engine(bottle.settings.engineID), EngineInstaller.isWhole(engine) else { return nil }
             settings.apply(to: &bottle.settings)
             guard (try? bottle.save()) != nil else { return nil }
             return Ready(engine: engine, bottle: bottle)
         }
         guard let found else { throw LanternError(Messages.finishSetup) }
+        restDockName(engineID: found.engine.id)
         let log = self.log
         await offload { windows.separateUserFolders(log: log) }
         let pruned = await offload { Self.pruneKitLogs(in: paths.logs) }

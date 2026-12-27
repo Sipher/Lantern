@@ -73,9 +73,11 @@ extension LiveBackend {
             await checkGameFiles(of: game, graphics: plan.graphics)
 
             // Steam first, then its lock, then the game: a locked Steam refuses every game.
+            var steamReady = true
             if !byItself {
                 switch try await unlockBeforePlay(game, plan: plan, ready: r, stops: stops) {
                 case .goOn: break
+                case .goOnUnready: steamReady = false
                 case .stopped: return
                 case .waitsForPlayer: result = "waiting for the player to unlock Family View"; return
                 }
@@ -86,11 +88,14 @@ extension LiveBackend {
             // Remembers where Steam's log ends now, so only this launch's lines count.
             let steamRoot = URL(fileURLWithPath: plan.program).deletingLastPathComponent()
             let (console, parental) = await offload { (SteamConsole(steamRoot: steamRoot), SteamParentalLog(steamRoot: steamRoot)) }
+            guard stops == stopCount else { return }
+            nameNextPrograms(game.name, steamReady: steamReady, engineID: r.engine.id)
             let began = Date()
             let outcome = launch(here) {
                 (try await runner.start(URL(fileURLWithPath: plan.program), arguments: plan.arguments, renderer: plan.renderer, extraEnvironment: plan.launchEnvironment, onOutput: $0), false)
             }
-            result = try await waitForGame(game, ready: r, began: began, outcome: outcome, stops: stops, console: console, parental: byItself ? nil : parental)
+            result = try await waitForGame(game, ready: r, began: began, outcome: outcome, stops: stops, console: console, parental: byItself ? nil : parental,
+                                           again: steamReady ? nil : plan.arguments)
         } catch { result = "failed"; fail(error, "play") }
     }
 
@@ -133,11 +138,12 @@ extension LiveBackend {
     static func needsNewServer(live: SyncMode?, wanted: SyncMode) -> Bool { live.map { $0 != wanted } ?? false }
 
     /// Returns how it ended, for the log. With `parental`, a game refused over Family View starts again once it is unlocked.
+    /// `again`: the request for a Steam that wasn't ready when it came. It may be lost, so it is sent once more if Steam never mentions the game.
     private func waitForGame(_ game: SteamGame, ready r: Ready, began: Date, outcome: LaunchOutcome, stops: Int, console: SteamConsole,
-                             parental: SteamParentalLog?) async throws -> String {
+                             parental: SteamParentalLog?, again: [String]?) async throws -> String {
         let root = r.bottle.steamFolder
         func showSteam() async { await forward(["steam://open/main"], to: r.runner(paths)) }
-        var told = false, gone = 0
+        var told = false, gone = 0, again = again
         let deadline = began.addingTimeInterval(360)
         var ticker = WaitTicker()
         while Date() < deadline {
@@ -149,6 +155,14 @@ extension LiveBackend {
                 log.info(area, "play.wait", ["elapsed": LogFormat.seconds(ticker.elapsed), "limit": "6min", "steam_running": snapshot.steamRunning, "launcher_over": outcome.isOver])
             }
             await offload { console.read() }
+            if let request = again, Date().timeIntervalSince(began) > 30, snapshot.steamRunning {
+                again = nil
+                if !console.hasHeard(of: game.appid) {
+                    log.info(area, "play.ask_again", ["reason": "Steam wasn't ready and never mentioned the game"])
+                    await forward(request, to: r.runner(paths))
+                    continue
+                }
+            }
             if let refusal = console.refusal(of: game.appid, since: began) {
                 let hint = await offload { SteamParentalLog.isUsed(steamRoot: root) }
                 log.warn(area, "steam.refused", ["code": refusal.code, "after": LogFormat.seconds(ticker.elapsed), "family_view_hint": hint,

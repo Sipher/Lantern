@@ -55,14 +55,15 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `env.stop_skipped`, `env.stop_failed`, `env.found_running`, `steam.state`, `mac_steam.state`, `family_view.test.*` (Test PIN), `family_view.front`, `family_view.typed`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.*`, `first_start.hung`
 - **game**: `play.start`, `play.found`, `recipe`, `recipe.*` (`skipped` says why), `retina.write`, `play.plan` (graphics and why), `steam.restart`, `steam.restarted`, `steam.reused`, `steam.none`,
   `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
-  `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Family View before the game starts),
+  `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Steam alone before the game: its sign-in, or its Family View lock), `play.ask_again` (Steam wasn't ready and never mentioned the game),
   `family_view.wait`, `family_view.unlocked`, `family_view.wait_over` (with the reason), `family_view.not_started`,
   `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
   `fps.record.*`, `fps.block`, `fps.source` (only in the `-check` run of `lantern-check fps record`),
   `server.replace`, `game_file.*`, `launch.start`, `launch.end`, `play.wait`, `play.end`, `game.state`, `game.ended`, `game.crash_line`, `download.*`
 - **health**: `sample`, `thermal.change`, `memory_pressure.change`, `disk.low`,
   `other_apps.heavy` (which apps, and their share of the whole Mac), `other_apps.calm`
-- **any**: `wine.log` (a Wine file of this run), `wine.exit` (its exit code), `kit.note`, `problem.shown` (what the player read), `action.refused`
+- **any**: `wine.log` (a Wine file of this run), `wine.exit` (its exit code), `kit.note`, `problem.shown` (what the player read), `action.refused`,
+  `dock_name` (the name that programs started from now on have in the Dock), `dock_name.failed` (why not, once per cause, and what `bin/wine` is now)
 
 `sample` comes about every 15 seconds while Steam is open, and every 20 to 25 while a game runs, because Lantern then looks less often.
 In `sample`, processor use is in percent of one core. `win_*` is everything in the Windows environment.
@@ -102,6 +103,8 @@ has them, `log stream` doesn't.
 - **`open.end result="no window"`**: a silent Steam was asked for its window (`open.ask`) and none came. `signed_in=false` there means Steam's
   `connection_log.txt` never said it signed in, for example without internet, and it was asked after a minute anyway. Restart Steam Window starts it normally.
 - **`family_view.front result="macOS kept another app in front"`**: nothing was typed. Test PIN names the app to the player; the log never does.
+- **A wrong name in the Dock**: `dock_name` says from when a name held. "Steam Lantern" on a game means that it was started in Steam's own window, that
+  Steam wasn't ready in time (`before_play.steam signed_in=false`), or that it took more than six minutes to start. `"gameNames": false` in `settings.json` turns names off.
 - **A game started from Steam's own window** skips Lantern's preparation: no `play.*` lines, no move to game mode (msync), and no check of the
   game's files (`game_file.*`). If Deadlock dies after about half a minute with `vkQueueSubmit` in `game.crash_line`, its file says `-vulkan`.
   Quit it and press Play in Lantern, which sets it back to `-dx11`.

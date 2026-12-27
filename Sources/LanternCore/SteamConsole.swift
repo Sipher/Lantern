@@ -75,6 +75,12 @@ final class SteamConsole: @unchecked Sendable {
         if actions.count > 400 { actions.removeFirst(actions.count - 400) }
     }
 
+    /// Whether Steam took up this game at all since this began to read.
+    func hasHeard(of appID: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return actions.contains { $0.contains("GameAction [AppID \(appID),") }
+    }
+
     /// Whether Steam began to start this game again after it refused it, without Lantern asking.
     func startedAgain(_ appID: Int, after refusal: Date) -> Bool {
         lock.lock(); defer { lock.unlock() }

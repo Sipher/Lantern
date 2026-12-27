@@ -127,36 +127,33 @@ extension LiveBackend {
 
     // MARK: Before a game starts
 
-    enum BeforePlay { case goOn, stopped, waitsForPlayer }
+    enum BeforePlay {
+        case goOn, stopped, waitsForPlayer
+        /// Steam was started and said nothing in time. The game is started all the same.
+        case goOnUnready
+    }
 
     /// Opens Steam if it isn't open, waits until it says whether Family View is locked, and unlocks it with the saved PIN.
     /// Without a PIN, or when that fails, the player unlocks it and the game then starts by itself.
     func unlockBeforePlay(_ game: SteamGame, plan: LaunchPlan, ready r: Ready, stops: Int) async throws -> BeforePlay {
         let here = area, log = self.log, runner = r.runner(paths)
-        let program = URL(fileURLWithPath: plan.program), steamRoot = program.deletingLastPathComponent()
+        let steamRoot = r.bottle.steamFolder
         guard await offload({ SteamParentalLog.isUsed(steamRoot: steamRoot) }) else {
             log.info(here, "before_play.skipped", ["reason": "this Steam doesn't use Family View"])
-            return .goOn
+            return try await openSteamFirst(game, plan: plan, ready: r, stops: stops)
         }
         var clients = await steams()
         var locked: Bool? = await offload { SteamParentalLog.isLocked(steamRoot: steamRoot) }
         if clients.isEmpty {
-            log.info(here, "before_play.open_steam", ["what": "Steam alone first, the game after its lock"])
-            let began = Date()
-            launch(here) { (try await runner.start(program, arguments: ["-silent"], renderer: plan.renderer, extraEnvironment: plan.launchEnvironment, onOutput: $0), false) }
-            locked = nil
-            let deadline = Date().addingTimeInterval(90)
-            while locked == nil, Date() < deadline {
-                try await Task.sleep(for: .seconds(1))
-                guard stops == stopCount else { return .stopped }
-                locked = await offload { SteamParentalLog.state(steamRoot: steamRoot, since: began) }
-            }
+            locked = try await startSteamAlone(plan, runner: runner, stops: stops, limit: 90) { SteamParentalLog.state(steamRoot: steamRoot, since: $0) }
+            guard stops == stopCount else { return .stopped }
             await refresh()
             clients = await steams()
         }
         log.info(here, "before_play.steam", ["running": !clients.isEmpty, "family_view": locked.map { $0 ? "locked" : "open" } ?? "Steam didn't say"])
         // Steam said nothing in time: start the game as before. A refusal is still handled there.
-        guard !clients.isEmpty, locked == true else { return .goOn }
+        guard !clients.isEmpty, let locked else { return .goOnUnready }
+        guard locked else { return .goOn }
 
         let (parental, console) = await offload { (SteamParentalLog(steamRoot: steamRoot), SteamConsole(steamRoot: steamRoot)) }
         let since = Date()

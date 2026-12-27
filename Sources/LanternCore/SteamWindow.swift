@@ -128,4 +128,8 @@ enum SteamConnectionLog {
     static func isLoggedOn(steamRoot: URL, since: Date) -> Bool {
         isLoggedOn(in: FileTail.text(steamRoot.appending(path: "logs/connection_log.txt"), last: 262_144), since: since)
     }
+    /// Whether a Steam started at `since` can take requests. Family View's lock comes with the sign-in, so either line will do.
+    static func isReady(steamRoot: URL, since: Date) -> Bool {
+        isLoggedOn(steamRoot: steamRoot, since: since) || SteamParentalLog.state(steamRoot: steamRoot, since: since) != nil
+    }
 }

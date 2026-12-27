@@ -29,10 +29,17 @@ struct EngineInstaller: Sendable {
 
     /// The shipped engine when it is installed whole, else nil.
     func installed() -> InstalledEngine? {
-        guard let id = try? manifest().id, let engine = try? store.engine(id), engine.isComplete,
+        guard let id = try? manifest().id, let engine = try? store.engine(id), Self.isWhole(engine),
               engine.rendererDir("dxmt") != nil, engine.rendererDir("dxvk") != nil,
               !engine.ships("d3dmetal") else { return nil }
         return engine
+    }
+
+    /// A `wine` that Lantern's own naming lost is put back first: nobody should download an engine again for that.
+    static func isWhole(_ engine: InstalledEngine) -> Bool {
+        if engine.isComplete { return true }
+        LoaderNames(bin: engine.wineBinary.deletingLastPathComponent()).repair()
+        return engine.isComplete
     }
 
     func install(log: RunLog = .disabled, progress: @escaping @Sendable (Double?, String) -> Void) async throws -> InstalledEngine {
