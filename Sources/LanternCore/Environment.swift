@@ -62,10 +62,10 @@ struct WindowsEnvironment: Sendable {
             try store.delete(LanternHome.bottleName)
         }
         log.info(.setup, "windows.create", ["engine": engine.id, "graphics": "dxmt"])
-        let made = try await store.create(name: LanternHome.bottleName, engine: engine, renderer: .dxmt)
+        _ = try await store.create(name: LanternHome.bottleName, engine: engine, renderer: .dxmt)
         try Task.checkCancellation()
         separateUserFolders(log: log)
-        fm.createFile(atPath: made.url.appending(path: ".lantern-ready").path, contents: nil)
+        fm.createFile(atPath: readyMarker.path, contents: nil)
     }
 
     func installSteam(engine: InstalledEngine, recipe: Recipe, log: @escaping @Sendable (String) -> Void) async throws {

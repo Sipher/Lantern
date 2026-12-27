@@ -169,10 +169,10 @@ final class LanternModel {
 
     /// Not during a game: it would be lost.
     var canRestartSteam: Bool {
-        backend is any SteamWindowRestarting && snapshot.steamRunning && activity == nil && !snapshot.games.contains { $0.status == .running }
+        backend is any SteamWindowRestarting && snapshot.steamRunning && activity == nil && !snapshot.isGameRunning
     }
     var restartSteamMessage: String {
-        let loading = snapshot.games.contains { if case .installing = $0.status { true } else { false } }
+        let loading = snapshot.games.contains(where: \.status.isInstalling)
         return "Use this when Steam's window is frozen. Steam closes and opens again."
             + (loading ? " Downloads pause and carry on by themselves." : "") + " If you use Family View, you enter its PIN again."
     }
@@ -204,7 +204,7 @@ final class LanternModel {
 
     /// Asks first when a game would be lost. Giving up on a start loses nothing.
     func requestStop() {
-        if snapshot.games.contains(where: { $0.status == .running }) || activity == nil { log.info(.app, "ui.stop_asked"); confirmingStop = true } else { stopEverything() }
+        if snapshot.isGameRunning || activity == nil { log.info(.app, "ui.stop_asked"); confirmingStop = true } else { stopEverything() }
     }
 
     func stopEverything() { user("ui.stop", ["during": activity?.name ?? "nothing"]) { Task { await backend.stopEverything() } } }
@@ -308,7 +308,7 @@ final class LanternModel {
     }
 
     /// Not while Lantern or a game is busy: the test restarts Steam.
-    var canTestPIN: Bool { activity == nil && !snapshot.games.contains { $0.status == .running } }
+    var canTestPIN: Bool { activity == nil && !snapshot.isGameRunning }
     func testPIN() async -> PINTestResult {
         guard canTestPIN else { return .couldNot("Quit your game first. The test restarts Steam.") }
         log.info(.app, "ui.pin_test")
@@ -386,7 +386,7 @@ final class LanternModel {
     /// The last lines of a run: what goes on without Lantern.
     func logQuit() {
         let games = snapshot.games.filter { $0.status == .running }.map(\.title)
-        let downloads = snapshot.games.filter { if case .installing = $0.status { true } else { false } }.map(\.title)
+        let downloads = snapshot.games.filter(\.status.isInstalling).map(\.title)
         log.info(.app, "app.quit", ["steam_left_running": snapshot.steamRunning, "games_left_running": games, "downloads_left_running": downloads, "during": activity?.name ?? (isSettingUp ? "setup" : "nothing"),
                                     "note": snapshot.steamRunning ? "Windows programs go on without Lantern; Wine's own files end here; the next start finds them" : nil])
         log.close(reason: "quit")

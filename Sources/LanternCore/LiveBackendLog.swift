@@ -117,7 +117,7 @@ extension LiveBackend {
 
     /// How Steam's own downloads advance: at most one line per game every 15 seconds, and one when they stand still.
     func noteDownloads() async {
-        let active = snapshot.games.filter { if case .installing = $0.status { true } else { false } }.map(\.appID)
+        let active = snapshot.games.filter(\.status.isInstalling).map(\.appID)
         for id in watch.downloads.keys where !active.contains(id) {
             guard let d = watch.downloads.removeValue(forKey: id) else { continue }
             let took = d.at - d.firstAt

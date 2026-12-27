@@ -98,7 +98,7 @@ enum Headless {
             expect(model.selectedGame?.appID == 367_520, "last game stays put, and the row holds only downloaded games")
             model.select(413_150)
             model.performPrimary()
-            expect(await wait { if case .installing = status(model) { true } else { false } }, "install starts")
+            expect(await wait { status(model)?.isInstalling == true }, "install starts")
             expect(await wait { status(model) == .ready }, "install finishes")
 
             _ = await wait { model.activity == nil }

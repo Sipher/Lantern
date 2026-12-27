@@ -119,13 +119,13 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
 
     /// A game runs and nothing else is going on: look less often, the game wants the processor.
     private func isJustPlaying() -> Bool {
-        operation == nil && setupTask == nil && snapshot.games.contains { $0.status == .running }
+        operation == nil && setupTask == nil && snapshot.isGameRunning
     }
 
     private func pollOnce() async -> Bool {
         await refresh()
         if snapshot.steamRunning, operation == nil, !firstStartSettled { await restartSteamIfFirstStartHung() }
-        return snapshot.steamRunning || operation != nil || setupTask != nil || snapshot.games.contains { $0.status == .running }
+        return snapshot.steamRunning || operation != nil || setupTask != nil || snapshot.isGameRunning
     }
 
     private struct Scan: Sendable {

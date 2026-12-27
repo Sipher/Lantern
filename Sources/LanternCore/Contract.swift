@@ -83,6 +83,7 @@ public struct BackendSnapshot: Equatable, Sendable {
     /// The last user-facing problem, or nil.
     public var problem: String?
     public var isReady: Bool { SetupStep.allCases.allSatisfy { steps[$0] == .done } }
+    public var isGameRunning: Bool { games.contains { $0.status == .running } }
     public init(steps: [SetupStep: StepState] = [:], steamRunning: Bool = false, macSteamRunning: Bool = false,
                 games: [GameInfo] = [], settings: PlaySettings = .init(), freeDiskBytes: Int64? = nil, problem: String? = nil) {
         self.steps = steps; self.steamRunning = steamRunning; self.macSteamRunning = macSteamRunning

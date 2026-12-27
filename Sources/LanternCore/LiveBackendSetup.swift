@@ -99,9 +99,7 @@ extension LiveBackend {
         case .steam:
             let installer = self.installer, log = self.log, act = RunLog.action
             guard let engine = await offload({ installer.installed() }) else { throw LanternError(Messages.finishSetup) }
-            guard let recipe = ResourceLocator.recipe("steam", in: resources) else {
-                throw LanternError("Lantern is missing some of its own files. Install Lantern again.")
-            }
+            guard let recipe = ResourceLocator.recipe("steam", in: resources) else { throw LanternError(Messages.filesMissing) }
             do {
                 try await windows.installSteam(engine: engine, recipe: recipe) { line in
                     if line.hasPrefix("[steam]") { log.write(.info, .setup, "recipe", ["text": line], act: act) }

@@ -12,6 +12,8 @@ enum Messages {
     static let finishSetup = "Lantern isn't set up yet. Finish setup first."
     static let steamInstallerChanged = "Steam's installer isn't the copy Lantern has checked, so Lantern did not run it. Valve may have released a new one. Update Lantern, then try again."
     static let signIn = "Sign in to Steam first. Then press Play again."
+    static let filesMissing = "Lantern is missing some of its own files. Install Lantern again."
+    static let anotherGame = "Another game is running. Quit it, then press Play again."
 
     static let steamSilent = "Steam isn't answering. If its window is frozen, choose Restart Steam Window in the Steam menu."
 

@@ -89,7 +89,7 @@ extension LiveBackend {
         }
     }
 
-    private func isRunning(_ appID: Int) -> Bool { snapshot.games.contains { $0.appID == appID && $0.status == .running } }
+    func isRunning(_ appID: Int) -> Bool { snapshot.games.contains { $0.appID == appID && $0.status == .running } }
 }
 
 private extension GameStop.Result {

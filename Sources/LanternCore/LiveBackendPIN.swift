@@ -16,9 +16,14 @@ extension LiveBackend {
         let allowed = await pinGate()
         log.info(.app, "family_view.pin_shown", ["result": allowed ? "ok" : "not allowed by the Mac's owner"])
         guard allowed else { return nil }
-        let store = pinStore
-        guard let pin = await offload(qos: .userInitiated, { store.pin() }) else { throw FamilyViewPINError.notShown }
+        guard let pin = await savedPIN() else { throw FamilyViewPINError.notShown }
         return String(decoding: pin.secretBytes, as: UTF8.self)
+    }
+
+    /// The Keychain's answer. The only way the PIN leaves it; it goes to the helper's input or the player's eyes, nowhere else.
+    private func savedPIN() async -> FamilyViewPIN? {
+        let store = pinStore
+        return await offload(qos: .userInitiated) { store.pin() }
     }
 
     /// macOS's own question: Touch ID, a watch or the login password. Lantern never sees the answer, only yes or no.
@@ -87,8 +92,7 @@ extension LiveBackend {
         guard pinTriedClients.isDisjoint(with: wait.clients) else { return }
         pinTriedClients = wait.clients
         let span = log.span(area, "family_view.pin", ["what": "one try with the saved PIN"])
-        let store = pinStore
-        guard let pin = await offload(qos: .userInitiated, { store.pin() }) else {
+        guard let pin = await savedPIN() else {
             pinTriedClients = []
             span.end("not typed", reason: "the Keychain didn't give it")
             return sayWait(wait, nil)
@@ -154,10 +158,10 @@ extension LiveBackend {
         guard !clients.isEmpty, locked == true else { return .goOn }
 
         let (parental, console) = await offload { (SteamParentalLog(steamRoot: steamRoot), SteamConsole(steamRoot: steamRoot)) }
-        let since = Date(), store = pinStore
+        let since = Date()
         refusedClients = clients
         var text: String?
-        if await mayEnterPIN(clients: clients), let pin = await offload(qos: .userInitiated, { store.pin() }) {
+        if await mayEnterPIN(clients: clients), let pin = await savedPIN() {
             pinTriedClients = clients
             report(problem: FamilyViewWait.entering)
             let span = log.span(here, "family_view.pin", ["what": "before the game starts"])
@@ -182,8 +186,8 @@ extension LiveBackend {
     private func runPINTest() async -> PINTestResult {
         let span = log.span(.steam, "family_view.test", ["what": "lock Steam, then unlock it with the saved PIN"])
         func over(_ result: PINTestResult, _ why: String? = nil) -> PINTestResult { span.end("\(result)".components(separatedBy: "(")[0], reason: why); return result }
-        let (store, unlocker, windows, paths) = (pinStore, self.unlocker, self.windows, self.paths)
-        guard unlocker.isAvailable, let pin = await offload(qos: .userInitiated, { store.pin() }) else { return over(.couldNot("There is no saved PIN to test."), "no PIN") }
+        let (windows, paths) = (self.windows, self.paths)
+        guard unlocker.isAvailable, let pin = await savedPIN() else { return over(.couldNot("There is no saved PIN to test."), "no PIN") }
         guard await offload({ windows.activity().gameFolders.isEmpty }) else { return over(.couldNot("Quit your game first. The test restarts Steam."), "a game runs") }
         guard let r = try? await ready() else { return over(.couldNot("Finish setting up Steam first."), "not set up") }
         guard operation == nil else { return over(.couldNot("Lantern is still \(operation ?? "busy"). Try again in a moment."), "busy") }

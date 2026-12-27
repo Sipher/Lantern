@@ -12,9 +12,7 @@ struct EngineInstaller: Sendable {
 
     func manifest() throws -> EngineManifest {
         let url = resources.appending(path: ResourceLocator.manifestName)
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            throw LanternError("Lantern is missing some of its own files. Install Lantern again.")
-        }
+        guard FileManager.default.fileExists(atPath: url.path) else { throw LanternError(Messages.filesMissing) }
         return Self.trimmed(try EngineManifest.load(from: url))
     }
 

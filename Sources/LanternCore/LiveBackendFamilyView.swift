@@ -35,7 +35,7 @@ extension LiveBackend {
                 wait.console.read()
                 return (FamilyViewWait.isAlive(wait.clients), wait.parental.isUnlocked(since: wait.refusedAt), wait.console.startedAgain(wait.appID, after: wait.refusedAt))
             }
-            return FamilyViewWait.step(clientAlive: alive, gameRunning: snapshot.games.contains { $0.status == .running }, startedInSteam: again,
+            return FamilyViewWait.step(clientAlive: alive, gameRunning: snapshot.isGameRunning, startedInSteam: again,
                                        unlocked: unlocked, waited: waited(), limit: wait.limit)
         }
         guard familyViewWait?.id == wait.id else { return false }

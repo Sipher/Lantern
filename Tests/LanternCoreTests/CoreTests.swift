@@ -267,7 +267,6 @@ final class CoreTests: TempFolderTests {
 
     /// Against the engine installed on this Mac, when there is one. Builds the plan, starts nothing.
     func testLaunchPlanWithTheRealEngine() throws {
-        let paths = LanternHome.paths(home: nil)
         let engine = try installedEngine()
         var settings = PlaySettings(); settings.fpsCap = 60
         var bottle = Bottle(url: temp.appending(path: "Games"), settings: BottleSettings(name: "Games", engineID: engine.id))

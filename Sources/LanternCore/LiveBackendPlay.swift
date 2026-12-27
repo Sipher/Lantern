@@ -32,8 +32,7 @@ extension LiveBackend {
             guard signedIn else { throw LanternError(Messages.signIn) }
             guard let game, game.isInstalled else { throw LanternError("\(title) isn't installed yet. Install it first.") }
             guard activity.gameFolders.isEmpty else {
-                throw LanternError(activity.gameFolders.contains(game.installdir.lowercased())
-                    ? "\(game.name) is already running." : "Another game is running. Quit it, then press Play again.")
+                throw LanternError(activity.gameFolders.contains(game.installdir.lowercased()) ? "\(game.name) is already running." : Messages.anotherGame)
             }
 
             await BottleStore.preflight(runner: r.runner(paths), bottle: r.bottle) { log.warn(here, "windows.repair", ["text": $0]) }
@@ -63,7 +62,7 @@ extension LiveBackend {
             switch try await runner.restartSteamIfMismatched(renderer: plan.renderer, extraEnvironment: plan.launchEnvironment) {
             case let .kept(why, live):
                 log.warn(here, "steam.kept", ["reason": why, "runs_with": live])
-                throw LanternError("Another game is running. Quit it, then press Play again.")
+                throw LanternError(Messages.anotherGame)
             case let .restarted(why): log.info(here, "steam.restarted", ["reason": why])
             case .noClient: log.info(here, "steam.none", ["what": "this launch starts it"])
             case .serves: log.info(here, "steam.reused", ["reason": "it runs with what this game needs"])
@@ -91,7 +90,7 @@ extension LiveBackend {
             let outcome = launch(here) {
                 (try await runner.start(URL(fileURLWithPath: plan.program), arguments: plan.arguments, renderer: plan.renderer, extraEnvironment: plan.launchEnvironment, onOutput: $0), false)
             }
-            result = try await waitForGame(game, bottle: r.bottle, began: began, outcome: outcome, stops: stops, console: console, parental: byItself ? nil : parental)
+            result = try await waitForGame(game, ready: r, began: began, outcome: outcome, stops: stops, console: console, parental: byItself ? nil : parental)
         } catch { result = "failed"; fail(error, "play") }
     }
 
@@ -134,13 +133,10 @@ extension LiveBackend {
     static func needsNewServer(live: SyncMode?, wanted: SyncMode) -> Bool { live.map { $0 != wanted } ?? false }
 
     /// Returns how it ended, for the log. With `parental`, a game refused over Family View starts again once it is unlocked.
-    private func waitForGame(_ game: SteamGame, bottle: Bottle, began: Date, outcome: LaunchOutcome, stops: Int, console: SteamConsole,
+    private func waitForGame(_ game: SteamGame, ready r: Ready, began: Date, outcome: LaunchOutcome, stops: Int, console: SteamConsole,
                              parental: SteamParentalLog?) async throws -> String {
-        let root = bottle.steamFolder
-        func showSteam() async {
-            guard let engine = try? EngineStore(paths: paths).engine(bottle.settings.engineID) else { return }
-            await forward(["steam://open/main"], to: WineRunner(paths: paths, engine: engine, bottle: bottle))
-        }
+        let root = r.bottle.steamFolder
+        func showSteam() async { await forward(["steam://open/main"], to: r.runner(paths)) }
         var told = false, gone = 0
         let deadline = began.addingTimeInterval(360)
         var ticker = WaitTicker()
@@ -148,7 +144,7 @@ extension LiveBackend {
             try await Task.sleep(for: .seconds(2))
             guard stops == stopCount else { return "stopped" }
             await refresh()
-            if snapshot.games.contains(where: { $0.appID == game.appid && $0.status == .running }) { return "running" }
+            if isRunning(game.appid) { return "running" }
             if ticker.isDue() {
                 log.info(area, "play.wait", ["elapsed": LogFormat.seconds(ticker.elapsed), "limit": "6min", "steam_running": snapshot.steamRunning, "launcher_over": outcome.isOver])
             }
@@ -163,11 +159,11 @@ extension LiveBackend {
                     var wait = FamilyViewWait(appID: game.appid, title: game.name, clients: refusedClients, refusedAt: refusal.at, parental: parental, console: console)
                     let mayEnter = await mayEnterPIN(clients: refusedClients)
                     guard stops == stopCount else { return "stopped" }
-                    if mayEnter, let engine = try? EngineStore(paths: paths).engine(bottle.settings.engineID) {
+                    if mayEnter {
                         wait.text = FamilyViewWait.entering
                         waitForFamilyView(wait)
                         await showSteam()
-                        await enterPIN(for: wait, steamRoot: root, ready: Ready(engine: engine, bottle: bottle), stops: stops)
+                        await enterPIN(for: wait, steamRoot: root, ready: r, stops: stops)
                         return "refused by Steam, \(refusal.code)"
                     }
                     waitForFamilyView(wait)
