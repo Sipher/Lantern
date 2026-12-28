@@ -1,0 +1,29 @@
+# The same checks as before a commit. No action from outside: GitHub's own tools fetch the code.
+name: check
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Get the code
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' fetch -q origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Get Highball's history, without its files
+        run: git clone -q --bare --filter=blob:none --single-branch --branch v0.10.32 https://github.com/gauthierpiarrette/highball.git "$RUNNER_TEMP/highball.git"
+      - name: Check
+        env:
+          HIGHBALL_CLONE: ${{ runner.temp }}/highball.git
+          # check.sh wants a noreply address. It is set for this step alone, and nothing is committed.
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: user.email
+          GIT_CONFIG_VALUE_0: check@users.noreply.github.com
+        run: scripts/check.sh
