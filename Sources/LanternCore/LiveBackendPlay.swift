@@ -40,7 +40,7 @@ extension LiveBackend {
             r = try await syncRetina(r)
             if let folder = game.installFolder { _ = await offload { AppleDouble.cleanGameFolder(folder) } }
 
-            let plan = try LaunchPlan.make(appID: appID, title: game.name, entry: entry, settings: snapshot.settings, bottle: r.bottle, engine: r.engine, dxmt: r.dxmt)
+            let plan = try LaunchPlan.make(appID: appID, title: game.name, entry: entry, settings: snapshot.settings, bottle: r.bottle, engine: r.engine, newer: r.newer)
             log.info(here, "play.plan", ["graphics": plan.graphics, "dxmt": plan.dxmt, "reason": plan.graphicsReason, "sync": r.bottle.settings.sync.rawValue,
                                          "game_args": entry?.effectiveLaunchArgs() ?? [], "env": LogRedactor.environment(plan.environment)])
             let runner = r.runner(paths)
@@ -231,6 +231,6 @@ extension LiveBackend {
         var fresh = try Bottle.load(r.bottle.url)
         snapshot.settings.apply(to: &fresh.settings)
         try fresh.save()
-        return Ready(engine: r.engine, bottle: fresh, dxmt: r.dxmt)
+        return Ready(engine: r.engine, bottle: fresh, newer: r.newer)
     }
 }

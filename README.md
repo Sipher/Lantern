@@ -11,7 +11,7 @@ Lantern is not affiliated with Highball, CodeWeavers (CrossOver), Valve or Apple
 
 - An Apple silicon Mac with macOS 14 or later, and Rosetta 2 (the engine is x86_64).
 - Xcode or the Command Line Tools with Swift 5.10 or later, to build.
-- Room on disk: the engine is a download of about 280 MB, and games need their full Windows size
+- Room on disk: setup downloads about 320 MB (the engine, and DXMT 0.81), plus Steam itself, and games need their full Windows size
   (Counter-Strike 2 and Deadlock are each tens of gigabytes).
 
 ## Safety of what it downloads

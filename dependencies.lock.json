@@ -60,7 +60,7 @@
       "name": "DXMT, official release",
       "version": "v0.81, commit ca4f7fb1865e8b5bf4e09026ed1763898b2e6709",
       "licence": "LGPL-2.1-or-later",
-      "use": "Direct3D 10 and 11 in place of the engine's own, only when the player turns it on; checked file by file at every start",
+      "use": "Direct3D 10 and 11 in place of the engine's own, the default since 0.5.4 (the owner's decision, 2026-12-27), fetched at setup or in the background after an update; checked file by file at every start",
       "url": "https://github.com/3Shain/dxmt/releases/download/v0.81/dxmt-v0.81.tar.gz",
       "sha256": "476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3",
       "size": 35092578,

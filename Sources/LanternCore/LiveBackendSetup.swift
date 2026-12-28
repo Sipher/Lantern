@@ -42,12 +42,13 @@ extension LiveBackend {
         defer { withExtendedLifetime(lock) {} }
         change { s in for step in SetupStep.allCases { if case .failed = s.steps[step] { s.steps[step] = .waiting } } }
         let (windows, installer, log) = (self.windows, self.installer, self.log)
+        let dxmt = snapshot.settings.graphics.wantsNewerDXMT ? newerDXMT : nil
         let pipeline = SetupPipeline(
             isDone: { step in
                 let done = await offload {
                     switch step {
                     case .rosetta: return Rosetta.works()
-                    case .engine: return installer.installed() != nil
+                    case .engine: return installer.installed() != nil && dxmt.map { $0.state() == .whole } ?? true
                     case .windows:
                         return windows.isWindowsReady() && windows.bottle()?.settings.engineID == installer.installed()?.id
                     case .steam: return windows.isSteamInstalled()
@@ -88,9 +89,18 @@ extension LiveBackend {
             throw LanternError(Messages.rosettaMissing)
         case .engine:
             let order = Counter()
-            _ = try await installer.install(log: log) { fraction, detail in
+            let show: @Sendable (Double?, String) -> Void = { fraction, detail in
                 let n = order.next()
                 Task { await self.progress(.engine, token: token, order: n, fraction: fraction, detail: detail) }
+            }
+            // One bar for both downloads.
+            let more = snapshot.settings.graphics.wantsNewerDXMT ? Int64(newerDXMT.archive.size) : 0, installer = self.installer
+            let had = await offload { installer.installed() != nil }
+            let engine = had ? 0 : (try? installer.manifest()).map { DownloadTally(manifest: $0).total } ?? 0
+            _ = try await installer.install(more: more, log: log, progress: show)
+            try await fetchDXMTInSetup { part, detail in
+                let done = engine + Int64(Double(more) * part), total = max(1, engine + more)
+                show(detail == nil ? Double(done) / Double(total) : nil, detail ?? DownloadTally.detail(done, of: total))
             }
         case .windows:
             let installer = self.installer

@@ -9,7 +9,7 @@ direction. `scripts/build-app.sh` runs it before it builds, and `scripts/check-a
 | Item | How |
 |---|---|
 | Engine files (Wine, libraries, DXMT, MoltenVK and the rest) | The app checks the SHA-256 before it unpacks a file, also when the file is already in its downloads folder. A file that does not match is deleted and never unpacked. |
-| DXMT v0.81, only when the player turns it on | Size and SHA-256 before it is unpacked, then only the 11 locked Intel files are taken out. At every start of Steam or a game each file is compared with the lock again; if one differs, the engine's own DXMT is used. |
+| DXMT v0.81, the default | Fetched at setup, or in the background when an update finds it missing. Size and SHA-256 before it is unpacked, then only the 11 locked Intel files are taken out. At every start of Steam or a game each file is compared with the lock again; if one differs, the engine's own DXMT is used. |
 | Steam's installer | Same check before it runs. Valve can replace the file at this address; Lantern then refuses it and says so. |
 | Files in `Resources` (engine manifest, recipes, game database, `steam-pin.exe`) | Byte for byte, in the tree and in the built app. A new file is refused too. |
 | HighballKit | The commit is in the lock. `scripts/check-kit.sh` compares the code and `docs/KIT_PATCHES.md` lists our changes. |
@@ -29,7 +29,8 @@ They stay because the set of recipes is locked as a whole.
 
 ## DXMT v0.81
 
-The owner approved it on 2026-12-27, 19 days after its release. The SHA-256 is the one GitHub names for the file. Nobody has read the whole diff between
+The owner approved it on 2026-12-27, 19 days after its release, and made it the default the same day, after Steam's Shift+Tab menu showed in Deadlock.
+The engine's DXMT stays a choice in Settings, and Lantern falls back to it whenever these files are missing or differ. The SHA-256 is the one GitHub names for the file. Nobody has read the whole diff between
 the engine's DXMT (Highball's commit `331c552`) and v0.81. The two branched apart, so v0.81 is not simply newer. Highball's seven own commits in v0.81:
 
 | Commit | What it does | In v0.81 |
@@ -41,6 +42,12 @@ the engine's DXMT (Highball's commit `331c552`) and v0.81. The two branched apar
 | `5c50790` | a texture meant for sharing is made as a private one when Wine 10 can't share it | lost: making one fails (measured on 2026-12-27). Some Unreal games then don't start; Highball names ContractVille and Gold Mining Simulator 2 |
 | `a444716` | a start-up crash from memory that wasn't set | has its own |
 | `331c552` | 8x multisampling falls back to 4x, for Steep only | lost |
+
+Under Automatic, the games the database names for the two lost parts get the engine's DXMT: `NewerDXMT.unfit`, with a reason for each.
+They are ContractVille, the Gold Mining Simulator 2 demo, F1 Manager 2024 ("likely", says the database) and Steep. The full Gold Mining
+Simulator 2 has no entry; its app id is in the notes of the demo's. The Last Flame is left out: its menu video needs a texture that is really
+shared, which the engine's DXMT can't make on Wine 10 either. Choosing DXMT 0.81 by name overrides the list. None of these games was tried
+here with either DXMT. A game started in Steam's own window gets the DXMT Steam runs with, so the list doesn't reach it.
 
 ## The update rule
 

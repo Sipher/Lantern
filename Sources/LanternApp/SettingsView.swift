@@ -40,8 +40,25 @@ struct PictureSettings: View {
     static func recommended(_ settings: PlaySettings) -> PlaySettings {
         var out = settings
         let usual = PlaySettings()
-        out.graphics = usual.graphics; out.fpsCap = usual.fpsCap; out.retina = usual.retina; out.newerDXMT = usual.newerDXMT
+        out.graphics = usual.graphics; out.fpsCap = usual.fpsCap; out.retina = usual.retina
         return out
+    }
+
+    static func name(_ graphics: PlaySettings.Graphics) -> String {
+        switch graphics {
+        case .automatic: "Automatic (recommended)"
+        case .newerDXMT: "DXMT 0.81"
+        case .engineDXMT: "DXMT, older. No Shift+Tab menu"
+        case .dxvk: "DXVK"
+        }
+    }
+    static func meaning(_ graphics: PlaySettings.Graphics) -> String {
+        switch graphics {
+        case .automatic: "DXMT 0.81, or what a game needs instead."
+        case .newerDXMT: "For every game, even if it needs another one."
+        case .engineDXMT: "For games that fail with DXMT 0.81."
+        case .dxvk: "For games that fail with DXMT."
+        }
     }
 
     var body: some View {
@@ -64,19 +81,16 @@ struct PictureSettings: View {
                 FormNote(appliesNextStart)
             }
             Section {
-                Picker(selection: $settings.graphics) {
-                    Text("Automatic").tag(PlaySettings.Graphics.automatic)
-                    Text("DXMT").tag(PlaySettings.Graphics.dxmt)
-                    Text("DXVK").tag(PlaySettings.Graphics.dxvk)
-                } label: {
-                    Text("Graphics method")
-                    Text("Automatic picks the best one for each game. Change it only if a game looks wrong or won't start.")
+                VStack(alignment: .leading, spacing: 3) {
+                    Picker("Graphics", selection: $settings.graphics) {
+                        ForEach(PlaySettings.Graphics.allCases, id: \.self) { Text(Self.name($0)).tag($0) }
+                    }
+                    // Not in the picker's label, where a long choice would squeeze it into three lines.
+                    Text("\(Self.meaning(settings.graphics)) Steam may restart at the next Play.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                Toggle(isOn: $settings.newerDXMT) {
-                    Text("Newer graphics engine (DXMT 0.81)")
-                    Text("Meant to make Steam's Shift+Tab menu work. Steam restarts at the next Play.")
-                }
-                switch newerDXMT {
+                switch settings.graphics.wantsNewerDXMT ? newerDXMT : .waiting {
                 case let .running(fraction, detail):
                     ProgressView(value: fraction) { Text(detail).font(.callout).foregroundStyle(.secondary) }
                 case let .failed(message):
@@ -87,7 +101,7 @@ struct PictureSettings: View {
                 }
             }
             Section {
-                Row("Not sure?", "No limit, Retina off, automatic graphics, DXMT 0.81 off.") {
+                Row("Not sure?", "No limit, Retina off, automatic graphics.") {
                     Button("Use Recommended") { settings = Self.recommended(settings) }
                         .disabled(settings == Self.recommended(settings))
                 }

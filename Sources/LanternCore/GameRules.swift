@@ -82,15 +82,26 @@ enum GameRules {
 
     // MARK: Graphics
 
-    struct GraphicsChoice: Equatable { let renderer: Renderer; let reason: String }
+    /// `newerDXMT` says which DXMT, and means nothing for another method.
+    struct GraphicsChoice: Equatable { let renderer: Renderer; let reason: String; var newerDXMT = false }
 
     /// The player's choice, else the database's for this macOS, else DXMT; whatever this engine
-    /// can't run falls back to one it can.
-    static func graphics(setting: PlaySettings.Graphics, entry: GameDBEntry?, osMajor: Int = Renderer.hostMacOSMajor,
+    /// can't run falls back to one it can. DXMT means 0.81, unless the player chose the engine's own or, under Automatic, the game needs it.
+    static func graphics(setting: PlaySettings.Graphics, appID: Int? = nil, entry: GameDBEntry?, osMajor: Int = Renderer.hostMacOSMajor,
                          available: (Renderer) -> Bool) -> GraphicsChoice {
+        var choice = method(setting: setting, entry: entry, osMajor: osMajor, available: available)
+        guard choice.renderer == .dxmt else { return choice }
+        if setting == .automatic, let need = (appID ?? entry?.steam_appid).flatMap({ NewerDXMT.unfit[$0] }) {
+            return .init(renderer: .dxmt, reason: "\(choice.reason); the engine's DXMT because \(need)")
+        }
+        choice.newerDXMT = setting != .engineDXMT
+        return choice
+    }
+
+    private static func method(setting: PlaySettings.Graphics, entry: GameDBEntry?, osMajor: Int, available: (Renderer) -> Bool) -> GraphicsChoice {
         let wanted: Renderer, why: String
         switch setting {
-        case .dxmt: (wanted, why) = (.dxmt, "chosen in settings")
+        case .newerDXMT, .engineDXMT: (wanted, why) = (.dxmt, "chosen in settings")
         case .dxvk: (wanted, why) = (.dxvk, "chosen in settings")
         case .automatic:
             if let r = entry?.effectiveRenderer(osMajor: osMajor) { (wanted, why) = (r, "from the compatibility database") }

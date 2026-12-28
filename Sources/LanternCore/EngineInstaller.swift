@@ -42,7 +42,8 @@ struct EngineInstaller: Sendable {
         return engine.isComplete
     }
 
-    func install(log: RunLog = .disabled, progress: @escaping @Sendable (Double?, String) -> Void) async throws -> InstalledEngine {
+    /// `more` is what setup downloads after the engine, so that its bar counts all of it.
+    func install(more: Int64 = 0, log: RunLog = .disabled, progress: @escaping @Sendable (Double?, String) -> Void) async throws -> InstalledEngine {
         if let done = installed() { log.info(.setup, "engine.present", ["id": done.id]); return done }
         let manifest = try manifest()
         try paths.ensure()
@@ -55,7 +56,7 @@ struct EngineInstaller: Sendable {
 
         // Fetched one by one first, so files already on disk count towards the bar. The install
         // below finds them in the cache and checks them again.
-        let tally = DownloadTally(manifest: manifest)
+        let tally = DownloadTally(manifest: manifest, more: more)
         progress(tally.fraction, tally.detail)
         for (name, component) in manifest.orderedComponents {
             try Task.checkCancellation()
@@ -103,11 +104,11 @@ final class DownloadTally: @unchecked Sendable {
     private var lastReport = Date.distantPast
     let total: Int64
 
-    init(manifest: EngineManifest) {
+    init(manifest: EngineManifest, more: Int64 = 0) {
         var sizes: [URL: Int64] = [:]
         for c in manifest.components.values { sizes[c.url] = Int64(c.size ?? 0) }
         self.sizes = sizes
-        total = sizes.values.reduce(0, +)
+        total = sizes.values.reduce(0, +) + more
     }
 
     /// Records progress and says whether it is time to show it (at most four times a second).
@@ -122,7 +123,8 @@ final class DownloadTally: @unchecked Sendable {
 
     private var done: Int64 { lock.lock(); defer { lock.unlock() }; return received.values.reduce(0, +) }
     var fraction: Double? { total > 0 ? min(1, Double(done) / Double(total)) : nil }
-    var detail: String { "Downloading, \(done / 1_000_000) of \(total / 1_000_000) MB" }
+    var detail: String { Self.detail(done, of: total) }
+    static func detail(_ done: Int64, of total: Int64) -> String { "Downloading, \(done / 1_000_000) of \(total / 1_000_000) MB" }
 }
 
 enum DiskSpace {

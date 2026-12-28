@@ -7,14 +7,17 @@
 - ✅ Setup of Wine and Steam, sign-in, game downloads
 - ✅ Deadlock and Counter-Strike 2 start and can be played (no full Counter-Strike 2 match yet)
 - ✅ Family View: Test PIN unlocks Steam (2026-12-26, 17.7 s)
+- ✅ Steam's overlay (Shift+Tab) in Deadlock, with DXMT 0.81 (0.5.3, 2026-12-27): it opened and closed repeatedly. Steam's overlay sets its drawing
+  state once and expects Direct3D to give it back; the engine's DXMT resets it. In a test program that draws the same way, its drawing was right on
+  1 of 120 frames with the engine's DXMT and on all 120 with 0.81
 - ✅ Library, search, notices, settings, frame recording
 
 ## Built, not proven
 
-- 🚧 0.5.3: "Newer graphics engine (DXMT 0.81)" in Settings, off by default, meant to make Steam's overlay (Shift+Tab) show. Steam's overlay sets its
-  drawing state once and expects Direct3D to give it back; the engine's DXMT resets it. Measured without Steam on 2026-12-27, with a test program that
-  draws the same way: with the engine's DXMT its drawing was right on 1 of 120 frames, with 0.81 on all 120, also with two states, one released while in
-  use and a new window size. Not seen yet: Steam's real overlay, a real game on 0.81, the download from inside Lantern
+- 🚧 0.5.4: DXMT 0.81 is the default, with one Graphics choice in Settings. It comes with setup, or in the background after an update; five games
+  that need the engine's own get that. Tested without Steam. The download from inside Lantern worked once, through `lantern-check setup`, on
+  2026-12-27. Not seen yet: a whole setup from nothing, an update of a real install, any of the five games
+- 🚧 DXMT 0.81 in other games than Deadlock, in long sessions, in 32-bit games, and its frame rate against the engine's DXMT
 - 🚧 Play from a closed Steam: open it, unlock it, then the game
 - 🚧 Stop on a real game
 - 🚧 Opening a store page from search

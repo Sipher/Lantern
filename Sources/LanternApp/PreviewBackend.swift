@@ -34,7 +34,7 @@ enum PreviewScene: String, CaseIterable {
         case .welcome:
             result.steps = [:]
         case .setup:
-            result.steps = [.rosetta: .done, .engine: .running(fraction: 0.46, detail: "Downloading, 212 of 461 MB"), .windows: .waiting, .steam: .waiting]
+            result.steps = [.rosetta: .done, .engine: .running(fraction: 0.67, detail: "Downloading, 212 of 316 MB"), .windows: .waiting, .steam: .waiting]
         case .setupSteam:
             result.steps[.steam] = .running(fraction: nil, detail: "Installing Steam, about a minute")
         case .setupFailed:

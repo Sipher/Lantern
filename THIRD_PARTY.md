@@ -35,11 +35,11 @@ their SHA-256. "hb-engine" below is https://github.com/gauthierpiarrette/highbal
 
 DXMT was MIT up to v0.80. Its `LICENSE` says LGPL-2.1-or-later since 2026-04-25, so that holds for the engine's DXMT and for v0.81.
 
-## Downloaded only when the player turns it on
+## Downloaded at setup, or in the background after an update
 
 | Component | What it is | Licence | Source |
 |---|---|---|---|
-| DXMT v0.81 | the official Direct3D 10/11 on Metal, instead of the engine's own | LGPL-2.1+ | https://github.com/3Shain/dxmt/tree/v0.81 |
+| DXMT v0.81 | the official Direct3D 10/11 on Metal, used instead of the engine's own by default | LGPL-2.1+ | https://github.com/3Shain/dxmt/tree/v0.81 |
 
 The player's Mac fetches it from its makers' own release page. Lantern doesn't host, ship or change it, so the LGPL's duties of a distributor
 (the matching source and the licence text along with the files) are the makers'; the archive itself holds no licence text, their repository does.

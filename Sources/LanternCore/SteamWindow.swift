@@ -39,9 +39,9 @@ struct SteamWindowStart {
     /// With somebody signed in, Steam starts exactly as Play would start it, so the first Play finds a
     /// client it can use and Family View is unlocked once. `Restart Steam Window` asks for `windowMode`, the way out, which
     /// always has the engine's own DXMT.
-    static func make(signedIn: Bool, windowMode: Bool, settings: PlaySettings, bottle: Bottle, engine: InstalledEngine, dxmt: DXMTChoice = .engine) throws -> SteamWindowStart {
+    static func make(signedIn: Bool, windowMode: Bool, settings: PlaySettings, bottle: Bottle, engine: InstalledEngine, newer: DXMTChoice = .engine) throws -> SteamWindowStart {
         if signedIn, !windowMode {
-            let plan = try LaunchPlan.make(appID: 0, title: "Steam", entry: nil, settings: settings, bottle: bottle, engine: engine, dxmt: dxmt)
+            let plan = try LaunchPlan.make(appID: 0, title: "Steam", entry: nil, settings: settings, bottle: bottle, engine: engine, newer: newer)
             // Steam's shortcut switches sync off by itself, so the mode has to be said here.
             return .init(renderer: plan.renderer, environment: plan.launchEnvironment.merging(bottle.settings.sync.environment) { $1 }, gameMode: true,
                          reason: "somebody is signed in, so the first Play can use this Steam", dxmt: plan.dxmt)

@@ -28,11 +28,13 @@ public struct LaunchPlan: Sendable {
     /// Apple only logs while its display is on, so a recording the player doesn't want to look at makes it see-through.
     static let hiddenDisplay = ["MTL_HUD_OPACITY": "0.0"]
 
+    /// `newer` is DXMT 0.81 when it can be used. Whether this game gets it is decided here.
     static func make(appID: Int, title: String, entry: GameDBEntry?, settings: PlaySettings,
-                     bottle: Bottle, engine: InstalledEngine, dxmt: DXMTChoice = .engine) throws -> LaunchPlan {
-        let choice = GameRules.graphics(setting: settings.graphics, entry: entry) { $0.availability(in: engine) == .available }
+                     bottle: Bottle, engine: InstalledEngine, newer: DXMTChoice = .engine) throws -> LaunchPlan {
+        let choice = GameRules.graphics(setting: settings.graphics, appID: appID, entry: entry) { $0.availability(in: engine) == .available }
+        let dxmt = choice.newerDXMT ? newer : .engine
         var extra = bottle.settings.environment(forGame: entry?.id)
-        // Launch variables, so a running Steam without them is restarted, and one with them once the switch is off.
+        // Launch variables, so a running Steam without them is restarted, and one with them once the recording is off.
         if settings.recordFrameTimes {
             extra.merge(frameLogging) { $1 }
             if !settings.showPerformanceHUD { extra.merge(hiddenDisplay) { $1 } }

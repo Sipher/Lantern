@@ -15,7 +15,7 @@ enum Messages {
     static let filesMissing = "Lantern is missing some of its own files. Install Lantern again."
     static let anotherGame = "Another game is running. Quit it, then press Play again."
 
-    static let newerDXMTUnusable = "The newer graphics engine is missing or damaged, so the usual one is used. Turn it off and on in Settings to download it again."
+    static let newerDXMTUnusable = "DXMT 0.81 is missing or damaged, so this time the older DXMT is used, without Steam's Shift+Tab menu. Lantern downloads it again by itself."
 
     static let steamSilent = "Steam isn't answering. If its window is frozen, choose Restart Steam Window in the Steam menu."
     static let steamHidden = "Steam runs, but its window didn't open. Try again. If it still doesn't open, choose Restart Steam Window in the Steam menu."

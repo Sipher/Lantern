@@ -61,7 +61,7 @@ final class CoreTests: TempFolderTests {
         XCTAssertEqual(pick(.automatic, gated, os: 15), .dxmt)
         XCTAssertEqual(pick(.automatic, gated, os: 14), .dxvk)
         XCTAssertEqual(pick(.dxvk, gated), .dxvk, "the player's choice wins")
-        XCTAssertEqual(pick(.dxmt, gated, have: [.dxvk, .wined3d]), .dxvk)
+        XCTAssertEqual(pick(.newerDXMT, gated, have: [.dxvk, .wined3d]), .dxvk)
         XCTAssertEqual(pick(.automatic, apple, have: Set(Renderer.allCases)), .dxmt, "never D3DMetal, even if present")
     }
 

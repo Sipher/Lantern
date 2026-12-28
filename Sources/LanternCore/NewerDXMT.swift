@@ -1,7 +1,7 @@
 import Foundation
 import HighballKit
 
-/// The official DXMT 0.81, which a player can choose instead of the engine's own. It has a folder of its own outside the
+/// The official DXMT 0.81, which games get instead of the engine's own unless they need that one or the player chose it. It has a folder of its own outside the
 /// engines, so nothing of the engine is overwritten and a new engine doesn't take it away.
 struct NewerDXMT: Sendable {
     static let version = "0.81"
@@ -33,6 +33,15 @@ struct NewerDXMT: Sendable {
         "x86_64-windows/winemetal.dll": "41b5e68aaed2b8625e096faefa6e10aa8a9461b31747232be9cfe968442dbb77",
     ]
     static let neededBytes: Int64 = 300_000_000
+    /// Games that need what only the engine's DXMT does, by Steam app id, and what that is. Used under Automatic alone. The ids and
+    /// the reasons are the compatibility database's; docs/dependencies.md says what 0.81 lacks.
+    static let unfit = [
+        2_698_780: "ContractVille stops at start when a shared texture can't be made",
+        3_626_940: "the Gold Mining Simulator 2 demo stops at start when a shared texture can't be made",
+        2_885_380: "Gold Mining Simulator 2 is taken to stop like its demo when a shared texture can't be made",
+        2_591_280: "F1 Manager 2024 likely stopped at its intro video over a shared texture that can't be made",
+        460_920: "Steep asks for 8 samples per pixel, and no Mac offers more than 4",
+    ]
 
     let paths: HighballPaths
     var archive = Self.locked
@@ -69,7 +78,7 @@ struct NewerDXMT: Sendable {
     func fetch(log: RunLog = .disabled, progress: @escaping @Sendable (Double?, String) -> Void) async throws {
         guard state() != .whole else { return log.info(.setup, "dxmt.present", ["version": Self.version]) }
         if let free = DiskSpace.free(at: paths.home), free < Self.neededBytes {
-            throw LanternError("This needs 300 MB of free space. Free up some space, then try again.")
+            throw LanternError("DXMT 0.81 needs 300 MB of free space.")
         }
         let total = Int64(archive.size)
         let watch = DownloadLog(log: log, name: "dxmt-\(Self.version)", size: total)
@@ -117,11 +126,11 @@ struct NewerDXMT: Sendable {
     }
 }
 
-/// Which DXMT a launch gets. Steam and its games must get the same one, or the next Play restarts Steam.
+/// What DXMT 0.81 a launch can have. Steam and its games must get the same DXMT, or the next Play restarts Steam.
 struct DXMTChoice: Equatable, Sendable {
     /// Nil is the engine's own.
     let folder: URL?
-    /// Why the chosen one can't be used, for the log.
+    /// Why 0.81 can't be used, for the log.
     let trouble: String?
     /// Whether the player hears about it.
     let tells: Bool
@@ -129,14 +138,15 @@ struct DXMTChoice: Equatable, Sendable {
 
     var name: String { folder == nil ? "engine" : NewerDXMT.version }
 
-    static func make(wanted: Bool, downloading: Bool, folder: URL, state: () -> NewerDXMT.State) -> DXMTChoice {
+    /// `isChosen` when the player asked for 0.81 by name, and not Automatic.
+    static func make(wanted: Bool, isChosen: Bool, downloading: Bool, folder: URL, state: () -> NewerDXMT.State) -> DXMTChoice {
         guard wanted else { return .engine }
-        // Half a download is no trouble: the switch says how far it is.
-        if downloading { return .init(folder: nil, trouble: "still downloading", tells: false) }
         switch state() {
         case .whole: return .init(folder: folder, trouble: nil, tells: false)
-        case .missing: return .init(folder: nil, trouble: "missing", tells: true)
-        case let .damaged(file): return .init(folder: nil, trouble: "not the locked files: \(file)", tells: true)
+        // Settings says how far it is.
+        case _ where downloading: return .init(folder: nil, trouble: "still downloading", tells: false)
+        case .missing: return .init(folder: nil, trouble: "missing", tells: isChosen)
+        case let .damaged(file): return .init(folder: nil, trouble: "not the locked files: \(file)", tells: isChosen)
         }
     }
 

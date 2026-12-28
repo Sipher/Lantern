@@ -47,7 +47,12 @@ public struct GameInfo: Identifiable, Equatable, Sendable {
 }
 
 public struct PlaySettings: Equatable, Codable, Sendable {
-    public enum Graphics: String, Codable, CaseIterable, Sendable { case automatic, dxmt, dxvk }
+    /// `dxmt` was 0.5.3's word for either DXMT, so neither uses it. `init(from:)` still reads it.
+    public enum Graphics: String, Codable, CaseIterable, Sendable {
+        case automatic, newerDXMT = "dxmt-0.81", engineDXMT = "dxmt-engine", dxvk
+        /// Whether the official DXMT 0.81 has to be here for it.
+        public var wantsNewerDXMT: Bool { self == .automatic || self == .newerDXMT }
+    }
     public var graphics: Graphics = .automatic
     public var showPerformanceHUD = false
     /// nil means no cap.
@@ -59,8 +64,6 @@ public struct PlaySettings: Equatable, Codable, Sendable {
     public var warnsAboutOtherApps = true
     /// Games and Steam show their own names in the Dock instead of "wine".
     public var gameNames = true
-    /// The official DXMT 0.81 instead of the engine's own, for Steam's Shift+Tab menu. For all games at once: Steam and its games share one.
-    public var newerDXMT = false
     public init() {}
 
     /// Settings saved by an older Lantern lack the newer ones, and a newer one may know values this one doesn't.
@@ -68,14 +71,15 @@ public struct PlaySettings: Equatable, Codable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func read<T: Decodable>(_ key: CodingKeys, _ usual: T) -> T { ((try? c.decodeIfPresent(T.self, forKey: key)) ?? nil) ?? usual }
-        graphics = read(.graphics, .automatic)
+        // An older Lantern wrote "dxmt" and, for under an hour, a switch for 0.81 beside it. Nobody turned that switch off on
+        // purpose, so "dxmt" means DXMT rather than DXVK, and that is 0.81 now.
+        graphics = read(.graphics, "") == "dxmt" ? .newerDXMT : read(.graphics, .automatic)
         showPerformanceHUD = read(.showPerformanceHUD, false)
         fpsCap = read(.fpsCap, nil)
         retina = read(.retina, false)
         recordFrameTimes = read(.recordFrameTimes, false)
         warnsAboutOtherApps = read(.warnsAboutOtherApps, true)
         gameNames = read(.gameNames, true)
-        newerDXMT = read(.newerDXMT, false)
     }
 }
 
@@ -88,7 +92,7 @@ public struct BackendSnapshot: Equatable, Sendable {
     public var freeDiskBytes: Int64?
     /// The last user-facing problem, or nil.
     public var problem: String?
-    /// The download behind `PlaySettings.newerDXMT`.
+    /// The download of DXMT 0.81.
     public var newerDXMT = StepState.waiting
     public var isReady: Bool { SetupStep.allCases.allSatisfy { steps[$0] == .done } }
     public var isGameRunning: Bool { games.contains { $0.status == .running } }
