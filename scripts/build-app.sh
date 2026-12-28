@@ -6,7 +6,7 @@ set -euo pipefail
 cd "${0:A:h}/.."
 
 VERSION=$(<VERSION) STAGE=Alpha
-# Counts up with every commit, so macOS never takes an older copy (0.5.4 came before 0.1.0) for the newer one.
+# Counts up with every commit, so macOS never takes an older copy for the newer one.
 BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 BUNDLE_ID=local.lantern.app
 SCRATCH=.build-pack
@@ -61,7 +61,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>GPL-3.0. Includes HighballKit from Highball.</string>
+  <key>NSHumanReadableCopyright</key><string>Copyright 2026 Sipher. Includes HighballKit, Copyright 2026 Gauthier Piarrette and the other authors of Highball. GPL-3.0, no warranty.</string>
   <key>NSMicrophoneUsageDescription</key><string>Windows games use the microphone for voice chat. macOS asks the first time one does.</string>
   <key>NSLocalNetworkUsageDescription</key><string>Steam and some games look for players and devices on your network.</string>
 </dict></plist>

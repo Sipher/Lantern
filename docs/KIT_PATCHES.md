@@ -2,7 +2,7 @@
 
 `Sources/HighballKit` is Highball v0.10.32 (commit `f08285022b8483184eee567efa4e257805096f82`), locked. It differs
 from that version only as listed here: whole files that Lantern never reaches are removed, and a few kept files are
-changed, each change marked `Lantern patch` in the source. Kept files are otherwise left exactly as they are, unused
+changed, each change marked `Lantern patch` in the source. Sipher made these changes on 2026-12-26 and 27. Kept files are otherwise left exactly as they are, unused
 parts included, so that a newer Highball can be compared line by line.
 
 `scripts/check-kit.sh [clone of Highball]` proves this list complete. It reads the file names below, so keep their form.

@@ -2,6 +2,13 @@
 
 **Lantern as a whole is licensed under GPL-3.0** because it includes HighballKit, which is GPL-3.0.
 The full text is in `LICENSE`. The components below keep their own licences.
+
+- Lantern: Copyright 2026 Sipher
+- HighballKit and the engine manifest: Copyright 2026 Gauthier Piarrette and the other authors of Highball. Sipher changed
+  HighballKit for Lantern on 2026-12-26 and 27; `docs/KIT_PATCHES.md` lists every change.
+
+Lantern comes with no warranty, as sections 15 and 16 of the GPL say. You may pass it on and change it under the GPL's terms.
+
 Exact versions, addresses and SHA-256 fingerprints are in `dependencies.lock.json`.
 
 ## In the source and the app bundle
@@ -11,8 +18,7 @@ Exact versions, addresses and SHA-256 fingerprints are in `dependencies.lock.jso
 | HighballKit, vendored from Highball v0.10.32 with the small patches listed in `docs/KIT_PATCHES.md` | GPL-3.0 | https://github.com/gauthierpiarrette/highball |
 | Engine manifest (`engine-manifest.json`) | GPL-3.0 (part of Highball) | https://github.com/gauthierpiarrette/highball/tree/v0.10.32/spike |
 | Recipes and game database (`*.json` recipes, `db-games/`) | CC0-1.0 | https://github.com/gauthierpiarrette/highball-db |
-| Family View helper (`tools/steam-pin.exe`) | GPL-3.0, part of Lantern; the Go runtime in it is BSD-3-Clause | `helpers/steam-pin`, https://go.dev |
-| `d3dmetal-license.txt` | Apple's licence text | from Apple's Game Porting Toolkit |
+| Family View helper (`tools/steam-pin.exe`) | GPL-3.0, part of Lantern; the Go runtime in it is BSD-3-Clause, text below | `helpers/steam-pin`, https://go.dev |
 
 ## Downloaded at setup: default engine (`engine-manifest.json`, x64-sikarugir10.0_6-r30)
 
@@ -70,3 +76,35 @@ Lantern does not download them.
 
 Highball's name, icon and artwork, its update framework, `EpicGamesLauncher.exe` and
 `highball-discord-bridge.exe`. Steam is downloaded from Valve and is under Valve's own terms.
+
+## Go's licence
+
+For the parts of Go inside `tools/steam-pin.exe`:
+
+    Copyright 2009 The Go Authors.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are
+    met:
+
+       * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+       * Redistributions in binary form must reproduce the above
+    copyright notice, this list of conditions and the following disclaimer
+    in the documentation and/or other materials provided with the
+    distribution.
+       * Neither the name of Google LLC nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+    LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+    A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+    OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+    SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+    LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+    DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+    THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

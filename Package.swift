@@ -5,7 +5,7 @@ let package = Package(
     name: "Lantern",
     platforms: [.macOS(.v14)],
     targets: [
-        // gauthierpiarrette/highball v0.10.32 (GPL-3.0), locked. Every difference from it is listed in
+        // gauthierpiarrette/highball v0.10.32 (GPL-3.0), changed for Lantern on 2026-12-26 and 27, locked. Every difference from it is listed in
         // docs/KIT_PATCHES.md, and scripts/check-kit.sh proves the list complete. Upgrade on purpose only.
         .target(name: "HighballKit"),
         .target(name: "LanternCore", dependencies: ["HighballKit"]),

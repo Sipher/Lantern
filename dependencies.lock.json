@@ -60,7 +60,7 @@
       "name": "DXMT, official release",
       "version": "v0.81, commit ca4f7fb1865e8b5bf4e09026ed1763898b2e6709",
       "licence": "LGPL-2.1-or-later",
-      "use": "Direct3D 10 and 11 in place of the engine's own, the default since 0.5.4 (the owner's decision, 2026-12-27), fetched at setup or in the background after an update; checked file by file at every start",
+      "use": "Direct3D 10 and 11 in place of the engine's own, the default, fetched at setup or in the background after an update; checked file by file at every start",
       "url": "https://github.com/3Shain/dxmt/releases/download/v0.81/dxmt-v0.81.tar.gz",
       "sha256": "476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3",
       "size": 35092578,
@@ -213,16 +213,6 @@
       "use": "names the engine files to download",
       "sha256": "0cb820dd74c4f992ad85aa82256f7c6d15a6c5d097b8de4bf13147a00bc2e2d9",
       "size": 28355
-    },
-    {
-      "path": "d3dmetal-license.txt",
-      "name": "Apple's Game Porting Toolkit licence text",
-      "version": "v0.10.32, commit f08285022b8483184eee567efa4e257805096f82",
-      "licence": "Apple's licence text",
-      "origin": "https://github.com/gauthierpiarrette/highball spike/d3dmetal-license.txt, unedited",
-      "use": "text only, for the D3DMetal files inside the Sikarugir Template",
-      "sha256": "682479da3a182d0caecdb84b69e2cd9c9c339bca650f70c815f123ef277635ef",
-      "size": 16376
     },
     {
       "path": "tools/steam-pin.exe",
