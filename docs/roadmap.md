@@ -61,7 +61,6 @@ Only macOS 26.2 was tested.
 - 📋 Counter-Strike 2: measure a full match with nothing else open, then tune
 - 📋 Build engine parts from the frozen sources instead of trusting built files, DXMT first
 - 📋 `steam-pin`: exit codes that can't be mistaken for a crash of the Go runtime (it also uses 2). Needs a new try on a real Steam
-- 📋 A first GitHub release with the disk image, and a place to host the website
 - 📋 Developer ID signing and notarization, so that macOS doesn't block the app
 
 ## Unknown
