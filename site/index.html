@@ -32,6 +32,7 @@ code{font:.9em ui-monospace,Menlo,monospace;color:var(--text);display:inline-blo
 table{width:100%;border-collapse:collapse;margin-top:32px}th,td{text-align:left;vertical-align:top;padding:16px 20px 16px 0;border-top:1px solid var(--line)}th{width:32%;font-weight:700}td{color:var(--soft)}
 .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,6vw,80px);align-items:center}.split figure{margin:0}
 ol{padding-left:22px;margin:24px 0 0}li{padding:6px 0 6px 6px;color:var(--soft)}li::marker{color:var(--ember);font-weight:700}li b{color:var(--text)}
+strong{color:var(--text)}
 .ember{background:var(--ember);color:#1c0f04}.ember .lead,.ember p{color:#1c0f04}.ember a{color:#1c0f04}.ember p+p{margin-top:16px}.aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px clamp(32px,6vw,80px)}.aside .lead:first-child{margin-top:0}
 footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
 @media(max-width:760px){.hero,.split,.three,.aside{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:340px}.night{background:radial-gradient(circle at 50% 78%,#a4552a8c 0,#7a3a1a55 26%,#12100d00 60%)}th{width:38%}}
@@ -49,7 +50,7 @@ footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
     <h1>Windows Steam games, on your Mac</h1>
     <p>Lantern sets up the Windows version of Steam on a Mac with an Apple chip and starts your games from one window. No Windows licence and no subscription.</p>
     <a class="button" href="https://github.com/Sipher/Lantern/releases">Download Lantern Alpha</a>
-    <small>Version 0.1.0, free and open source. M1 or newer, macOS 14 or newer.</small>
+    <small>Version 0.1.0, free and open source. M1 or newer, macOS 14 to 27, tested on 26.2.</small>
   </div>
   <svg viewBox="-215 0 430 700" role="img" aria-label="A lit lantern">
     <defs>
@@ -127,7 +128,7 @@ footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
   <h2>What it's made of</h2>
   <div>
   <p class="lead">Lantern is built on <a href="https://github.com/gauthierpiarrette/highball">Highball</a>. <a href="https://www.winehq.org">Wine</a> runs the Windows programs, and <a href="https://github.com/3Shain/dxmt">DXMT</a> and <a href="https://github.com/doitsujin/dxvk">DXVK</a> translate their graphics. Every file Lantern downloads for its engine is locked to one version and checked before it is unpacked. Steam comes from Valve and updates itself.</p>
-  <p class="lead">It also needs Rosetta, Apple's translator for Intel programs. Apple plans to cut Rosetta back after macOS 27, so we can't promise Lantern will work on every later version.</p>
+  <p class="lead"><strong>It may stop working on macOS 28.</strong> Lantern needs Rosetta, Apple's translator for Intel programs. <a href="https://developer.apple.com/news/?id=w5ngl9k2">Apple says</a> macOS 27 is the last version with full Rosetta. After that, Apple keeps it only for older games that are no longer updated, and we don't know whether Lantern would count. Before then, macOS may show a warning about it.</p>
   </div>
 </section>
 

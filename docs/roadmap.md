@@ -40,6 +40,16 @@
 - 🚧 0.5.1: a saved PIN stays after an update (encrypted file instead of the Keychain). Proven between two builds with a made-up PIN
 - 🚧 0.5.0: smaller kit, dependency lock, a PIN try without an answer pauses the PIN, refreshes in order, Stop asks a game that is still starting twice
 
+## The main long-term risk: Rosetta
+
+The engine is an Intel program. Apple's notice of 2026-09-01 (https://developer.apple.com/news/?id=w5ngl9k2) says macOS 27 is the final release to support
+Rosetta. After it, Rosetta stays only for "older, unmaintained gaming titles that rely on Intel-based frameworks". We don't know whether Wine or the
+games in it would count, so expect that Lantern may stop working on macOS 28. From macOS 26.4 on, macOS may show a warning when a Rosetta app starts.
+Only macOS 26.2 was tested.
+
+- 📋 Study a Wine engine for Apple silicon (arm64). The kit has code for such engines, but Lantern ships none and has tried none. By the kit's comments
+  one needs FEX to run Intel games, and Highball's signed loader, which needs a restricted entitlement from Apple that this build doesn't have
+
 ## Next
 
 - 📋 Open Steam should also notice a missing window when Steam already runs or starts normally, and offer a restart

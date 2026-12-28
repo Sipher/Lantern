@@ -23,7 +23,8 @@ This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, 
 
 ## What you need
 
-- A Mac with an Apple chip (M1 or newer) and macOS 14 or newer.
+- A Mac with an Apple chip (M1 or newer) and macOS 14 to 27. Only macOS 26.2 was tested. Expect that Lantern may stop working on macOS 28
+  ([why](#limits)).
 - Rosetta 2, Apple's free translator for Intel programs. If it is missing, Lantern says so. Open Terminal and run
   `softwareupdate --install-rosetta`.
 - Room on the disk. Setup downloads about 320 MB, plus Steam itself. Games need their full Windows size:
@@ -57,7 +58,10 @@ View PIN stays.
 - Speed and stability depend on the Mac and the game. Expect frame drops in busy scenes, and stutter in the first
   minutes of a game while graphics are prepared.
 - Lantern doesn't offer Apple's D3DMetal, so games that need Direct3D 12 may not work.
-- Lantern depends on Rosetta. Apple plans to cut Rosetta back after macOS 27, so Lantern may not work on every later macOS.
+- **Lantern may stop working on macOS 28.** Its Windows engine is an Intel program and needs Rosetta.
+  [Apple says](https://developer.apple.com/news/?id=w5ngl9k2) that macOS 27 is the last version with full Rosetta. After that, Apple keeps it only for older games
+  that are no longer updated. We don't know whether Lantern would count. Before then, from macOS 26.4 on, macOS may show
+  a warning about it.
 
 ## Uninstall, and where your data is
 

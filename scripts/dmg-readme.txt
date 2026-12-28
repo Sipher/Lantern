@@ -19,7 +19,9 @@ INSTALL
 
 YOU NEED
 
-- A Mac with an Apple chip (M1 or newer) and macOS 14 or newer
+- A Mac with an Apple chip (M1 or newer) and macOS 14 to 27.
+  Only macOS 26.2 was tested. Lantern may stop working on macOS 28, because
+  Apple ends full support for Rosetta after macOS 27.
 - Rosetta, Apple's free translator for Intel programs
 - Room on the disk. Counter-Strike 2 alone takes more than 70 GB.
 
