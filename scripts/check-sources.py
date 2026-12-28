@@ -58,9 +58,17 @@ for file in [RES / "engine-manifest.json", *recipes]:
 swift = {p.relative_to(ROOT).as_posix(): p.read_text() for p in sorted((ROOT / "Sources").rglob("*.swift"))}
 for where, text in swift.items():
     mine = {pair for place, pair in locked.items() if place.split("#")[0] == where}
+    # A download that is checked file by file: the code has to name the same files with the same fingerprints.
+    parts, size = {}, set()
+    for item in LOCK["downloads"]:
+        if any(place.split("#")[0] == where for place in item["where"]): parts.update(item.get("files", {})); size.add(item["size"])
+    for name, digest in parts.items():
+        if not re.search(rf'"{re.escape(name)}": "{digest}"', text): bad.append(f"differs from the lock: {where} file {name}")
+    for number in size:
+        if not re.search(rf"\b{number}\b", text): bad.append(f"differs from the lock: size in {where}")
     urls = set(re.findall(r'https?://[^"\s]*(?:/releases/download/|\.(?:exe|msi|zip|dmg|pkg|xz|gz|tgz|7z|cab|dll|dylib)\b)[^"\s]*', text))
     for url in urls - {u for u, _ in mine}: bad.append(f"not in the lock: {where} {url}")
-    for digest in {d.lower() for d in re.findall(r"\b[0-9a-fA-F]{64}\b", text)} - {d for _, d in mine}: bad.append(f"not in the lock: {where} fingerprint {digest}")
+    for digest in {d.lower() for d in re.findall(r"\b[0-9a-fA-F]{64}\b", text)} - {d for _, d in mine} - set(parts.values()): bad.append(f"not in the lock: {where} fingerprint {digest}")
     for place, pair in locked.items():
         if place.split("#")[0] == where and pair[0] in text and pair[1] in text: found[place] = pair
 compare("download", found, locked)

@@ -110,7 +110,7 @@ case "env":
     guard words.count == 2, let id = Int(words[1]) else { die("env needs a Steam app id, such as 730", code: 2) }
     do {
         let plan = try await backend.launchPlan(appID: id)
-        print("\(plan.title) (\(plan.appID))\ngraphics: \(plan.graphics), \(plan.graphicsReason)")
+        print("\(plan.title) (\(plan.appID))\ngraphics: \(plan.graphics)\(plan.dxmt.map { ", DXMT: \($0)" } ?? ""), \(plan.graphicsReason)")
         print("program: \(plan.program)\narguments: \(plan.arguments.joined(separator: " "))")
         for (k, v) in plan.environment.sorted(by: { $0.key < $1.key }) { print("  \(k)=\(v)") }
     } catch { die(error.localizedDescription) }

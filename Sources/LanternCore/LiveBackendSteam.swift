@@ -60,10 +60,10 @@ extension LiveBackend {
             let firstStart = !FileManager.default.fileExists(atPath: client.path)
             let opening = SteamWindowStart.opening(request, signedIn: signedIn, unpacked: !firstStart, windowMode: windowMode)
             pin.arguments += opening.arguments.filter { !pin.arguments.contains($0) }
-            let start = try SteamWindowStart.make(signedIn: signedIn, windowMode: windowMode, settings: snapshot.settings, bottle: r.bottle, engine: r.engine)
+            let start = try SteamWindowStart.make(signedIn: signedIn, windowMode: windowMode, settings: snapshot.settings, bottle: r.bottle, engine: r.engine, dxmt: r.dxmt)
             pin.renderer = start.renderer
             let started = pin, extra = start.environment
-            log.info(.steam, "open.mode", ["game_mode": start.gameMode, "reason": start.reason])
+            log.info(.steam, "open.mode", ["game_mode": start.gameMode, "dxmt": start.dxmt, "reason": start.reason])
             log.info(.steam, "open.how", ["silent": !opening.afterwards.isEmpty, "reason": opening.reason])
             let began = Date()
             let outcome = launch(.steam) {

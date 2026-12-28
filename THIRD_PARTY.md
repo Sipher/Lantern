@@ -23,7 +23,7 @@ their SHA-256. "hb-engine" below is https://github.com/gauthierpiarrette/highbal
 |---|---|---|---|
 | wine | Wine 10.0, Sikarugir build | LGPL-2.1+ | hb-engine/inputs-sikarugir-v1.0 (upstream https://github.com/Sikarugir-App, https://www.winehq.org) |
 | runtime | Sikarugir Template 1.0.11 frameworks | mixed, see below | hb-engine/inputs-sikarugir-v1.0 |
-| dxmt | Direct3D 10/11 on Metal, Highball's branch | MIT | https://github.com/gauthierpiarrette/dxmt (upstream https://github.com/3Shain/dxmt) |
+| dxmt | Direct3D 10/11 on Metal, Highball's branch, commit 331c552 | LGPL-2.1+ | https://github.com/gauthierpiarrette/dxmt (upstream https://github.com/3Shain/dxmt) |
 | d3dmetal-tsshim | Direct3D 12 timestamp shim for D3DMetal; in the manifest, not downloaded | MIT | hb-engine/d3dmetal-tsshim-20260915 |
 | winetricks | listed in the engine manifest, never downloaded by Lantern (commit 5a59ea07) | LGPL-2.1 | https://github.com/Winetricks/winetricks |
 | moltenvk | Vulkan on Metal 1.4.1, patched | Apache-2.0 | https://github.com/KhronosGroup/MoltenVK, patches in Highball `spike/patches` |
@@ -32,6 +32,20 @@ their SHA-256. "hb-engine" below is https://github.com/gauthierpiarrette/highbal
 | wineserver | patched Wine server | LGPL-2.1+ | hb-engine/wine10-dep-20261003 |
 | ntdll-unix | patched Wine ntdll.so | LGPL-2.1+ | hb-engine/wine10-dep-20261003 |
 | audiobuf | Highball's audio buffer library | MIT | hb-engine/audiobuf-20261103 (source in Highball `spike/audiobuf`) |
+
+DXMT was MIT up to v0.80. Its `LICENSE` says LGPL-2.1-or-later since 2026-04-25, so that holds for the engine's DXMT and for v0.81.
+
+## Downloaded only when the player turns it on
+
+| Component | What it is | Licence | Source |
+|---|---|---|---|
+| DXMT v0.81 | the official Direct3D 10/11 on Metal, instead of the engine's own | LGPL-2.1+ | https://github.com/3Shain/dxmt/tree/v0.81 |
+
+The player's Mac fetches it from its makers' own release page. Lantern doesn't host, ship or change it, so the LGPL's duties of a distributor
+(the matching source and the licence text along with the files) are the makers'; the archive itself holds no licence text, their repository does.
+Lantern names the project, its licence and its source here. Wine loads it as separate files; nothing of it is linked into Lantern.
+Lantern uses only the locked files. Somebody who wants their own build of DXMT can change the fingerprints in `NewerDXMT.swift` and build Lantern again.
+If Lantern ever hosts or bundles these files, it has to give the matching source and the licence text with them. This is our reading, not legal advice.
 
 Inside the `runtime` Template:
 

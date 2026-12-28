@@ -190,7 +190,7 @@ extension LiveBackend {
         [("graphics", a.graphics.rawValue, b.graphics.rawValue), ("fps_cap", "\(a.fpsCap ?? 0)", "\(b.fpsCap ?? 0)"),
          ("retina", "\(a.retina)", "\(b.retina)"), ("hud", "\(a.showPerformanceHUD)", "\(b.showPerformanceHUD)"),
          ("record_frame_times", "\(a.recordFrameTimes)", "\(b.recordFrameTimes)"), ("warn_other_apps", "\(a.warnsAboutOtherApps)", "\(b.warnsAboutOtherApps)"),
-         ("game_names", "\(a.gameNames)", "\(b.gameNames)")]
+         ("game_names", "\(a.gameNames)", "\(b.gameNames)"), ("newer_dxmt", "\(a.newerDXMT)", "\(b.newerDXMT)")]
     }
 
     /// How a program Lantern started ended. One that Stop ended is not a problem.

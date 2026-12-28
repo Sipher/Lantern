@@ -49,6 +49,10 @@ enum Headless {
                 await write(FamilyViewSheet(isSaved: isSaved, reveal: { (nil, nil) }, save: { _ in nil }, startsWith: pin).background(Theme.raised).tint(Theme.ember), size: CGSize(width: 400, height: 310), to: folder.appending(path: "\(name).png"))
             }
             await write(PictureSettings(settings: .constant(.init())).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-picture.png"))
+            for (name, state) in [("downloading", StepState.running(fraction: 0.4, detail: "Downloading, 14 of 35 MB")), ("failed", .failed(message: "The internet connection dropped. Check it, then try again. The download picks up where it stopped."))] {
+                var settings = PlaySettings(); settings.newerDXMT = name == "downloading"
+                await write(PictureSettings(settings: .constant(settings), newerDXMT: state).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-picture-\(name).png"))
+            }
             await write(SpeedSettings(settings: .constant(.init())).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-speed.png"))
             await write(HelpSettings(model: await loaded(.installing)).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-help.png"))
             await write(CreditsView().tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "credits.png"))
@@ -126,7 +130,7 @@ enum Headless {
             try? await Task.sleep(for: .milliseconds(100))
             expect(model.snapshot.settings.fpsCap == 120, "quick setting changes land in order")
             var chosen = PlaySettings()
-            chosen.fpsCap = 60; chosen.retina = true; chosen.graphics = .dxvk; chosen.recordFrameTimes = true; chosen.warnsAboutOtherApps = false
+            chosen.fpsCap = 60; chosen.retina = true; chosen.graphics = .dxvk; chosen.newerDXMT = true; chosen.recordFrameTimes = true; chosen.warnsAboutOtherApps = false
             var usual = PlaySettings()
             usual.recordFrameTimes = true; usual.warnsAboutOtherApps = false
             expect(PictureSettings.recommended(chosen) == usual, "Use Recommended resets the picture and leaves the other tabs alone")

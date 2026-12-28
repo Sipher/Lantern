@@ -33,19 +33,22 @@ struct SteamWindowStart {
     let environment: [String: String]
     let gameMode: Bool
     let reason: String
+    /// Which DXMT, or nil when Steam gets another graphics method.
+    let dxmt: String?
 
     /// With somebody signed in, Steam starts exactly as Play would start it, so the first Play finds a
-    /// client it can use and Family View is unlocked once. `Restart Steam Window` asks for `windowMode`.
-    static func make(signedIn: Bool, windowMode: Bool, settings: PlaySettings, bottle: Bottle, engine: InstalledEngine) throws -> SteamWindowStart {
+    /// client it can use and Family View is unlocked once. `Restart Steam Window` asks for `windowMode`, the way out, which
+    /// always has the engine's own DXMT.
+    static func make(signedIn: Bool, windowMode: Bool, settings: PlaySettings, bottle: Bottle, engine: InstalledEngine, dxmt: DXMTChoice = .engine) throws -> SteamWindowStart {
         if signedIn, !windowMode {
-            let plan = try LaunchPlan.make(appID: 0, title: "Steam", entry: nil, settings: settings, bottle: bottle, engine: engine)
+            let plan = try LaunchPlan.make(appID: 0, title: "Steam", entry: nil, settings: settings, bottle: bottle, engine: engine, dxmt: dxmt)
             // Steam's shortcut switches sync off by itself, so the mode has to be said here.
             return .init(renderer: plan.renderer, environment: plan.launchEnvironment.merging(bottle.settings.sync.environment) { $1 }, gameMode: true,
-                         reason: "somebody is signed in, so the first Play can use this Steam")
+                         reason: "somebody is signed in, so the first Play can use this Steam", dxmt: plan.dxmt)
         }
         return .init(renderer: Renderer.dxmt.availability(in: engine) == .available ? .dxmt : nil,
                      environment: SyncMode.none.environment.merging(["MTL_HUD_ENABLED": "0"]) { $1 }, gameMode: false,
-                     reason: windowMode ? "the player restarted Steam's window" : "nobody is signed in yet, and the sign-in window can hang in game mode")
+                     reason: windowMode ? "the player restarted Steam's window" : "nobody is signed in yet, and the sign-in window can hang in game mode", dxmt: DXMTChoice.engine.name)
     }
 
     /// What steam.exe is started with, and what it is asked once it can answer. A request is in one of the two, never in both.

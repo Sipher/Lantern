@@ -34,6 +34,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, Names, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
 | `Sources/LanternCore/SteamWindow.swift` | how Steam is started for its window, and asked for it |
 | `Sources/LanternCore/DockNames.swift` | the names of Steam and games in the Dock, and the files in the engine behind them |
+| `Sources/LanternCore/{NewerDXMT,LiveBackendDXMT}.swift` | the official DXMT 0.81: fetching, checking, and which DXMT a launch gets. Off unless the player turns it on |
 | `Sources/LanternCore/FamilyView*.swift` | reading Steam's lock state, and the one try with the PIN |
 | `Sources/LanternCore/Frame*.swift` | measuring frames per second |
 | `Sources/LanternCore/{RunLog,Log*,KitLogs,Health}.swift` | logs |
@@ -49,7 +50,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 
 1. Refuse early: not set up, blocked game, nobody signed in, not installed, another game running.
 2. Repair the environment if it needs it, apply the game's recipe once, write the Retina switch.
-3. Make the launch plan. A Steam that runs in another mode is restarted, never beside a game. A Wine server with
+3. Make the launch plan, with the engine's DXMT or the newer one. Steam and its games must get the same. A Steam that runs in another mode is restarted, never beside a game. A Wine server with
    another sync mode is replaced.
 4. Correct the known settings in the game's own files that crash it here.
 5. Family View, if this Steam uses it: Steam not open means start it alone, silently, and read whether it is locked.

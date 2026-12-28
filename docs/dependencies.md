@@ -9,6 +9,7 @@ direction. `scripts/build-app.sh` runs it before it builds, and `scripts/check-a
 | Item | How |
 |---|---|
 | Engine files (Wine, libraries, DXMT, MoltenVK and the rest) | The app checks the SHA-256 before it unpacks a file, also when the file is already in its downloads folder. A file that does not match is deleted and never unpacked. |
+| DXMT v0.81, only when the player turns it on | Size and SHA-256 before it is unpacked, then only the 11 locked Intel files are taken out. At every start of Steam or a game each file is compared with the lock again; if one differs, the engine's own DXMT is used. |
 | Steam's installer | Same check before it runs. Valve can replace the file at this address; Lantern then refuses it and says so. |
 | Files in `Resources` (engine manifest, recipes, game database, `steam-pin.exe`) | Byte for byte, in the tree and in the built app. A new file is refused too. |
 | HighballKit | The commit is in the lock. `scripts/check-kit.sh` compares the code and `docs/KIT_PATCHES.md` lists our changes. |
@@ -26,6 +27,21 @@ Some kept recipes are never applied by Play either: those that need another engi
 the game as rough, and the two opt-in ones (`half-life-2`, `raceroom-racing-experience`) change nothing.
 They stay because the set of recipes is locked as a whole.
 
+## DXMT v0.81
+
+The owner approved it on 2026-12-27, 19 days after its release. The SHA-256 is the one GitHub names for the file. Nobody has read the whole diff between
+the engine's DXMT (Highball's commit `331c552`) and v0.81. The two branched apart, so v0.81 is not simply newer. Highball's seven own commits in v0.81:
+
+| Commit | What it does | In v0.81 |
+|---|---|---|
+| `0f08237` | drawing into another program's window when `DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN=1`; no crash when a window has no view | lost, both parts. Lantern never sets the variable, so only the crash guard matters |
+| `e607a45` | `SwapDeviceContextState` as a reset | replaced by a real one, the reason for this choice |
+| `dc37450` | an include for the commit above | not needed |
+| `a23da68` | textures answer `IDXGISurface`, for launchers drawn with Direct2D | has its own |
+| `5c50790` | a texture meant for sharing is made as a private one when Wine 10 can't share it | lost: making one fails (measured on 2026-12-27). Some Unreal games then don't start; Highball names ContractVille and Gold Mining Simulator 2 |
+| `a444716` | a start-up crash from memory that wasn't set | has its own |
+| `331c552` | 8x multisampling falls back to 4x, for Steep only | lost |
+
 ## The update rule
 
 Nothing in this list updates by itself. The private mirrors of the upstream repos never sync automatically.
@@ -37,7 +53,8 @@ We stay on these versions until somebody decides to move.
 3. Wait two weeks after the release. Then check that the file at the address still has the same SHA-256, and
    look for reports of trouble.
 4. Copy the files over whole. For the kit, put our changes back (`docs/KIT_PATCHES.md`). For `steam.json`, put the SHA-256 back.
-   An engine file changes only through upstream's whole new `engine-manifest.json`.
+   An engine file changes only through upstream's whole new `engine-manifest.json`. DXMT v0.81 is no engine file: it has a folder of its own
+   (`graphics/dxmt-0.81`), its address and fingerprints are in `NewerDXMT.swift`, and a new engine neither removes nor updates it.
 5. Change the version, address, SHA-256 and size in `dependencies.lock.json`. Get the SHA-256 with
    `shasum -a 256` on a file you downloaded yourself and compare it with upstream's. For the two sets of data files, `check-sources.py`
    prints the new value; look at `git diff` before you copy it.

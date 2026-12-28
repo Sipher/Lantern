@@ -11,6 +11,10 @@
 
 ## Built, not proven
 
+- 🚧 0.5.3: "Newer graphics engine (DXMT 0.81)" in Settings, off by default, meant to make Steam's overlay (Shift+Tab) show. Steam's overlay sets its
+  drawing state once and expects Direct3D to give it back; the engine's DXMT resets it. Measured without Steam on 2026-12-27, with a test program that
+  draws the same way: with the engine's DXMT its drawing was right on 1 of 120 frames, with 0.81 on all 120, also with two states, one released while in
+  use and a new window size. Not seen yet: Steam's real overlay, a real game on 0.81, the download from inside Lantern
 - 🚧 Play from a closed Steam: open it, unlock it, then the game
 - 🚧 Stop on a real game
 - 🚧 Opening a store page from search
@@ -27,7 +31,6 @@
 ## Next
 
 - 📋 Open Steam should also notice a missing window when Steam already runs or starts normally, and offer a restart
-- 📋 Steam's overlay (Shift+Tab) doesn't open in games
 - 📋 Not needing the keyboard and mouse to rest while the PIN is typed
 - 📋 Counter-Strike 2: measure a full match with nothing else open, then tune
 - 📋 Build engine parts from the frozen sources instead of trusting built files, DXMT first

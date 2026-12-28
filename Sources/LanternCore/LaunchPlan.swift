@@ -9,6 +9,8 @@ public struct LaunchPlan: Sendable {
     /// "dxmt", "dxvk" or "wined3d".
     public let graphics: String
     public let graphicsReason: String
+    /// Which DXMT: "engine" or "0.81". Nil when the game uses another graphics method.
+    public let dxmt: String?
     public let program: String
     public let arguments: [String]
     /// What Lantern sets on top of the Mac's own environment.
@@ -27,7 +29,7 @@ public struct LaunchPlan: Sendable {
     static let hiddenDisplay = ["MTL_HUD_OPACITY": "0.0"]
 
     static func make(appID: Int, title: String, entry: GameDBEntry?, settings: PlaySettings,
-                     bottle: Bottle, engine: InstalledEngine) throws -> LaunchPlan {
+                     bottle: Bottle, engine: InstalledEngine, dxmt: DXMTChoice = .engine) throws -> LaunchPlan {
         let choice = GameRules.graphics(setting: settings.graphics, entry: entry) { $0.availability(in: engine) == .available }
         var extra = bottle.settings.environment(forGame: entry?.id)
         // Launch variables, so a running Steam without them is restarted, and one with them once the switch is off.
@@ -37,8 +39,11 @@ public struct LaunchPlan: Sendable {
         }
         let first = try bottle.environment(engine: engine, renderer: choice.renderer, extra: extra)
         for key in frameCapKeys { if let v = first[key] { extra[key] = v } }
+        // A launch variable wins over the kit's own path, and a running Steam with another one is restarted.
+        if choice.renderer == .dxmt, dxmt.folder != nil { extra["WINEDLLPATH_PREPEND"] = dxmt.path(first["WINEDLLPATH_PREPEND"], engine: engine) }
         return LaunchPlan(
             appID: appID, title: title, graphics: choice.renderer.rawValue, graphicsReason: choice.reason,
+            dxmt: choice.renderer == .dxmt ? dxmt.name : nil,
             program: bottle.driveC.appending(path: WindowsEnvironment.steamPath).path,
             arguments: ["-silent", "-applaunch", String(appID)] + (entry?.effectiveLaunchArgs() ?? []),
             environment: try bottle.environment(engine: engine, renderer: choice.renderer, extra: extra),

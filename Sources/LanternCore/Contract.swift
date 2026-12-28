@@ -59,6 +59,8 @@ public struct PlaySettings: Equatable, Codable, Sendable {
     public var warnsAboutOtherApps = true
     /// Games and Steam show their own names in the Dock instead of "wine".
     public var gameNames = true
+    /// The official DXMT 0.81 instead of the engine's own, for Steam's Shift+Tab menu. For all games at once: Steam and its games share one.
+    public var newerDXMT = false
     public init() {}
 
     /// Settings saved by an older Lantern lack the newer ones, and a newer one may know values this one doesn't.
@@ -73,6 +75,7 @@ public struct PlaySettings: Equatable, Codable, Sendable {
         recordFrameTimes = read(.recordFrameTimes, false)
         warnsAboutOtherApps = read(.warnsAboutOtherApps, true)
         gameNames = read(.gameNames, true)
+        newerDXMT = read(.newerDXMT, false)
     }
 }
 
@@ -85,6 +88,8 @@ public struct BackendSnapshot: Equatable, Sendable {
     public var freeDiskBytes: Int64?
     /// The last user-facing problem, or nil.
     public var problem: String?
+    /// The download behind `PlaySettings.newerDXMT`.
+    public var newerDXMT = StepState.waiting
     public var isReady: Bool { SetupStep.allCases.allSatisfy { steps[$0] == .done } }
     public var isGameRunning: Bool { games.contains { $0.status == .running } }
     public init(steps: [SetupStep: StepState] = [:], steamRunning: Bool = false, macSteamRunning: Bool = false,

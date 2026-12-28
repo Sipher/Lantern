@@ -10,7 +10,7 @@ struct SettingsView: View {
     var body: some View {
         let settings = Binding(get: { model.snapshot.settings }, set: { model.update($0) })
         TabView {
-            PictureSettings(settings: settings)
+            PictureSettings(settings: settings, newerDXMT: model.snapshot.newerDXMT)
                 .tabItem { Label("Picture", systemImage: "display") }
             SpeedSettings(settings: settings)
                 .tabItem { Label("Speed", systemImage: "gauge.with.needle") }
@@ -28,6 +28,7 @@ private let appliesNextStart = "Changes apply the next time you start a game."
 
 struct PictureSettings: View {
     @Binding var settings: PlaySettings
+    var newerDXMT = StepState.waiting
 
     /// The displays' own rates are offered too: more frames than the display shows arrive unevenly.
     private var displays: [Int: String] {
@@ -39,7 +40,7 @@ struct PictureSettings: View {
     static func recommended(_ settings: PlaySettings) -> PlaySettings {
         var out = settings
         let usual = PlaySettings()
-        out.graphics = usual.graphics; out.fpsCap = usual.fpsCap; out.retina = usual.retina
+        out.graphics = usual.graphics; out.fpsCap = usual.fpsCap; out.retina = usual.retina; out.newerDXMT = usual.newerDXMT
         return out
     }
 
@@ -71,9 +72,22 @@ struct PictureSettings: View {
                     Text("Graphics method")
                     Text("Automatic picks the best one for each game. Change it only if a game looks wrong or won't start.")
                 }
+                Toggle(isOn: $settings.newerDXMT) {
+                    Text("Newer graphics engine (DXMT 0.81)")
+                    Text("Meant to make Steam's Shift+Tab menu work. Steam restarts at the next Play.")
+                }
+                switch newerDXMT {
+                case let .running(fraction, detail):
+                    ProgressView(value: fraction) { Text(detail).font(.callout).foregroundStyle(.secondary) }
+                case let .failed(message):
+                    Label(message, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                case .waiting, .done: EmptyView()
+                }
             }
             Section {
-                Row("Not sure?", "No limit, Retina off, automatic graphics.") {
+                Row("Not sure?", "No limit, Retina off, automatic graphics, DXMT 0.81 off.") {
                     Button("Use Recommended") { settings = Self.recommended(settings) }
                         .disabled(settings == Self.recommended(settings))
                 }

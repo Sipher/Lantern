@@ -47,13 +47,38 @@
     {
       "name": "DXMT, Highball branch",
       "version": "commit 331c5528130ac11ea72897c234235d603a9c2f44",
-      "licence": "MIT",
+      "licence": "LGPL-2.1-or-later",
       "use": "Direct3D 10 and 11",
       "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/dxmt-highball-20261017T231707Z-331c552/dxmt-highball-20261017T231707Z-331c552.tar.gz",
       "sha256": "89e731b81cc1ef741accb2e707159f121ed822a083f14f16da445cd8dbbf4703",
       "size": 18928717,
       "where": [
         "engine-manifest.json/components/dxmt"
+      ]
+    },
+    {
+      "name": "DXMT, official release",
+      "version": "v0.81, commit ca4f7fb1865e8b5bf4e09026ed1763898b2e6709",
+      "licence": "LGPL-2.1-or-later",
+      "use": "Direct3D 10 and 11 in place of the engine's own, only when the player turns it on; checked file by file at every start",
+      "url": "https://github.com/3Shain/dxmt/releases/download/v0.81/dxmt-v0.81.tar.gz",
+      "sha256": "476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3",
+      "size": 35092578,
+      "files": {
+        "i386-windows/d3d10core.dll": "766898c9b753f1a6954acbb0214b1148f22ec17e4c677864ed1e6067938d39b0",
+        "i386-windows/d3d11.dll": "fe3e53aa41229a83e3d7bbc731d1daf66567f54d9aaa0d010e42f140ece2df39",
+        "i386-windows/dxgi.dll": "d684a8a3f5f42e97a02fa20edf683b2d89cce6a51178cd9b78e127373d1238f6",
+        "i386-windows/winemetal.dll": "de86739f50bf29788bdfc276810369caf3bfe16d0453985d2191500c3e3ebc4a",
+        "x86_64-unix/winemetal.so": "e45f6c936ac61e241c40b86a49f1ac59706de68bb392b32d5be5b8e1ed585ca0",
+        "x86_64-windows/d3d10core.dll": "b1ae6d474e8dacae443d3d1ce66e8750238dcb2ff941f19876e9904f2ca63664",
+        "x86_64-windows/d3d11.dll": "f7a88e0c970063bc5919966e6831ae24a000242c0e4591a2770a07c69ae72dbe",
+        "x86_64-windows/dxgi.dll": "92ed6ac27f7c8de575aae0f947df63c7b006b8530ea6cec325f31711af5c21a2",
+        "x86_64-windows/nvapi64.dll": "f8000da59564dfba5f38e72c919728e66eeb37e8ed8482e8b4005e2e24072ef5",
+        "x86_64-windows/nvngx.dll": "fe7fbe6ce39b145039fc4da078958205d6909b2adda5cb0174bf5c8e65d4497c",
+        "x86_64-windows/winemetal.dll": "41b5e68aaed2b8625e096faefa6e10aa8a9461b31747232be9cfe968442dbb77"
+      },
+      "where": [
+        "Sources/LanternCore/NewerDXMT.swift#v0.81"
       ]
     },
     {

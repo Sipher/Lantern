@@ -13,6 +13,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     nonisolated let installer: EngineInstaller
     nonisolated let windows: WindowsEnvironment
     nonisolated let log: RunLog
+    nonisolated let newerDXMT: NewerDXMT
     private nonisolated var settingsFile: URL { paths.home.appending(path: "settings.json") }
 
     /// What the log needs to remember between two looks. See LiveBackendLog.swift.
@@ -52,6 +53,11 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     var dockNameIsTaken = false
     /// The last trouble with names, so it is logged once.
     var dockNameTrouble: String?
+    /// The download of the newer DXMT, while it runs. Until it is over the saved setting stays off. See LiveBackendDXMT.swift.
+    var dxmtFetch: Task<Void, Never>?
+    var dxmtFetchNumber = 0
+    var dxmtProgressSeen = (number: 0, order: 0)
+    var toldAboutDXMT = false
     var ownLaunchListeners: [UUID: AsyncStream<OwnLaunch>.Continuation] = [:]
 
     private(set) var database: GameDB?
@@ -65,8 +71,12 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     private var databaseLoad: Task<Void, Never>?
 
     /// Give it a `RunLog` started on the same home, or nothing to log nothing.
-    public init(home: URL? = nil, resources: URL? = nil, log: RunLog = .disabled) {
-        paths = LanternHome.paths(home: home)
+    public init(home: URL? = nil, resources: URL? = nil, log: RunLog = .disabled) { self.init(home: home, resources: resources, log: log, newerDXMT: nil) }
+
+    init(home: URL?, resources: URL?, log: RunLog, newerDXMT: NewerDXMT?) {
+        let paths = LanternHome.paths(home: home)
+        self.paths = paths
+        self.newerDXMT = newerDXMT ?? NewerDXMT(paths: paths)
         self.resources = ResourceLocator.locate(explicit: resources)
         installer = EngineInstaller(paths: paths, resources: self.resources)
         windows = WindowsEnvironment(paths: paths)
@@ -296,7 +306,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     /// `begin` for an action that goes ahead either way. True when it is now the one that others wait for.
     func claim(_ what: String, _ area: LogArea) -> Bool { operation == nil && begin(what, area) }
 
-    struct Ready: Sendable { let engine: InstalledEngine; let bottle: Bottle
+    struct Ready: Sendable { let engine: InstalledEngine; let bottle: Bottle; var dxmt = DXMTChoice.engine
         func runner(_ paths: HighballPaths) -> WineRunner { WineRunner(paths: paths, engine: engine, bottle: bottle) } }
 
     /// The engine and environment with the player's settings saved into it, or nil before setup is done.
@@ -309,7 +319,8 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
             guard (try? bottle.save()) != nil else { return nil }
             return Ready(engine: engine, bottle: bottle)
         }
-        guard let found else { throw LanternError(Messages.finishSetup) }
+        guard var found else { throw LanternError(Messages.finishSetup) }
+        found.dxmt = await chooseDXMT()
         restDockName(engineID: found.engine.id)
         let log = self.log
         await offload { windows.separateUserFolders(log: log) }
@@ -327,7 +338,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         var fresh = try Bottle.load(r.bottle.url)
         fresh.settings.retinaAt100 = wanted
         try fresh.save()
-        return Ready(engine: r.engine, bottle: fresh)
+        return Ready(engine: r.engine, bottle: fresh, dxmt: r.dxmt)
     }
 
     func fail(_ error: Error, _ what: String) {
@@ -339,8 +350,18 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
 
     public func update(settings: PlaySettings) async {
         let s = settings.normalized
-        do { try s.save(to: settingsFile); change { $0.settings = s } }
-        catch { log.error(.app, "settings.not_saved", ["error": LogError.describe(error)]); change { $0.problem = "Your settings could not be saved. Check your free disk space, then try again." } }
+        let before = snapshot.settings
+        change { $0.settings = s }
+        newerDXMTSwitched(from: before.newerDXMT, to: s.newerDXMT)
+        if !saveSettings() { change { $0.settings = before; $0.settings.newerDXMT = s.newerDXMT } }
+    }
+
+    @discardableResult
+    func saveSettings() -> Bool {
+        var s = snapshot.settings
+        if dxmtFetch != nil { s.newerDXMT = false }
+        do { try s.save(to: settingsFile); return true }
+        catch { log.error(.app, "settings.not_saved", ["error": LogError.describe(error)]); change { $0.problem = "Your settings could not be saved. Check your free disk space, then try again." }; return false }
     }
 
     public func clearProblem() async { change { $0.problem = nil } }
@@ -366,7 +387,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         snapshot.settings.apply(to: &bottle.settings)
         let entry = database?[appID]
         let title = GameRules.featured.first { $0.appID == appID }?.title ?? entry?.title ?? "App \(appID)"
-        return try LaunchPlan.make(appID: appID, title: title, entry: entry, settings: snapshot.settings, bottle: bottle, engine: engine)
+        return try LaunchPlan.make(appID: appID, title: title, entry: entry, settings: snapshot.settings, bottle: bottle, engine: engine, dxmt: await chooseDXMT())
     }
 
     /// The installed engine's id and size on disk.

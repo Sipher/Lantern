@@ -14,6 +14,8 @@ def lock(change): return "dependencies.lock.json", manifest(change)
 OTHER = "0" * 64
 DXMT = "89e731b81cc1ef741accb2e707159f121ed822a083f14f16da445cd8dbbf4703"
 STEAM = "7d3654531c32d941b8cae81c4137fc542172bfa9635f169cb392f245a0a12bcb"
+DXMT081 = "476e59eccd974c3dc74510ea8a9d8d923684414ff1a67c3c76d919cc05eccbe3"
+DXMT081_D3D11 = "f7a88e0c970063bc5919966e6831ae24a000242c0e4591a2770a07c69ae72dbe"
 EXTRA = {"type": "installer", "url": "https://example.com/a.exe", "sha256": OTHER, "arguments": [], "label": "a"}
 # What is changed, how, and the words the refusal must contain. A function edits the file; bytes replace or create it; None deletes it.
 CASES = [
@@ -40,6 +42,11 @@ CASES = [
     ("Resources/tools/steam-pin.exe", b"\xcf\xfa\xed\xfe", "a Mac program"),
     ("Sources/LanternCore/New.swift", b'let a = "https://example.com/tool.zip"', "not in the lock: Sources/LanternCore/New.swift https"),
     ("Sources/LanternCore/New.swift", f'let a = "{OTHER}"'.encode(), "not in the lock: Sources/LanternCore/New.swift fingerprint"),
+    ("Sources/LanternCore/NewerDXMT.swift", replace(DXMT081, OTHER), "not in the lock: Sources/LanternCore/NewerDXMT.swift fingerprint"),
+    ("Sources/LanternCore/NewerDXMT.swift", replace("download/v0.81/", "download/v0.82/"), "not in the lock: Sources/LanternCore/NewerDXMT.swift https"),
+    ("Sources/LanternCore/NewerDXMT.swift", replace("35092578", "35092579"), "differs from the lock: size in Sources/LanternCore/NewerDXMT.swift"),
+    ("Sources/LanternCore/NewerDXMT.swift", replace(DXMT081_D3D11, OTHER), "differs from the lock: Sources/LanternCore/NewerDXMT.swift file x86_64-windows/d3d11.dll"),
+    ("Sources/LanternCore/NewerDXMT.swift", replace('"i386-windows/dxgi.dll"', '"i386-windows/other.dll"'), "differs from the lock: Sources/LanternCore/NewerDXMT.swift file i386-windows/dxgi.dll"),
     ("Sources/LanternCore/New.swift", b"let a = WinetricksWine()", "uses WinetricksWine"),
     ("Sources/HighballKit/New.swift", b'let a = "https://example.com/tool.dmg"', "not in the lock: Sources/HighballKit/New.swift https"),
     ("helpers/tool", b"\xcf\xfa\xed\xfe0000", "program or archive helpers/tool"),

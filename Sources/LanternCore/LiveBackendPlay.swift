@@ -40,8 +40,8 @@ extension LiveBackend {
             r = try await syncRetina(r)
             if let folder = game.installFolder { _ = await offload { AppleDouble.cleanGameFolder(folder) } }
 
-            let plan = try LaunchPlan.make(appID: appID, title: game.name, entry: entry, settings: snapshot.settings, bottle: r.bottle, engine: r.engine)
-            log.info(here, "play.plan", ["graphics": plan.graphics, "reason": plan.graphicsReason, "sync": r.bottle.settings.sync.rawValue,
+            let plan = try LaunchPlan.make(appID: appID, title: game.name, entry: entry, settings: snapshot.settings, bottle: r.bottle, engine: r.engine, dxmt: r.dxmt)
+            log.info(here, "play.plan", ["graphics": plan.graphics, "dxmt": plan.dxmt, "reason": plan.graphicsReason, "sync": r.bottle.settings.sync.rawValue,
                                          "game_args": entry?.effectiveLaunchArgs() ?? [], "env": LogRedactor.environment(plan.environment)])
             let runner = r.runner(paths)
             // A Steam in the wrong mode is about to be replaced. Never quietly while it downloads.
@@ -57,7 +57,7 @@ extension LiveBackend {
             }
             if let why {
                 log.info(here, "steam.restart", ["reason": why, "downloads": downloading])
-                if let text = Messages.restarting(toPlay: game.name, downloads: downloading) { report(problem: text) }
+                if let text = Messages.restarting(toPlay: game.name, downloads: downloading) { report(problem: [snapshot.problem, text].compactMap { $0 }.joined(separator: " ")) }
             }
             switch try await runner.restartSteamIfMismatched(renderer: plan.renderer, extraEnvironment: plan.launchEnvironment) {
             case let .kept(why, live):
@@ -231,6 +231,6 @@ extension LiveBackend {
         var fresh = try Bottle.load(r.bottle.url)
         snapshot.settings.apply(to: &fresh.settings)
         try fresh.save()
-        return Ready(engine: r.engine, bottle: fresh)
+        return Ready(engine: r.engine, bottle: fresh, dxmt: r.dxmt)
     }
 }
