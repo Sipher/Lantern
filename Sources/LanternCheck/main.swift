@@ -11,6 +11,7 @@ usage: lantern-check <command> [--home <folder>] [--resources <folder>]
   stop                                    stop everything in Lantern's Windows environment
   logs [--run latest|<name>] [--area app|setup|steam|health|game-<appid>] [--act <n>] [--problems] [--lines 60]
                                           show a run's log, problems first; "logs runs" lists the runs
+  gamemode [--minutes 60]                 macOS's Game Mode now, and what macOS noted about games in that time
   fps record --label <name> [--routine] [--seconds 60] [--runs 1] [--delay 20] [--blocks a,b] [--note <text>]
                                           measure the running game, started with Record frame times on;
                                           --routine: 2:30 to warm up, then 3 runs of still, flicks, route, menu
@@ -32,7 +33,7 @@ while !rest.isEmpty {
     if word == "--help" || word == "-h" { print(usage); exit(0) }
     guard word.hasPrefix("--") else { words.append(word); continue }
     guard ["--home", "--resources", "--through", "--run", "--area", "--act", "--lines",
-           "--label", "--note", "--seconds", "--runs", "--delay", "--blocks"].contains(word) || flags.contains(word) else { die("unknown option \(word)\n\(usage)", code: 2) }
+           "--label", "--note", "--seconds", "--runs", "--delay", "--blocks", "--minutes"].contains(word) || flags.contains(word) else { die("unknown option \(word)\n\(usage)", code: 2) }
     if flags.contains(word) { options[word] = ""; continue }
     guard !rest.isEmpty else { die("\(word) needs a value", code: 2) }
     options[word] = rest.removeFirst()
@@ -60,6 +61,12 @@ if words.first == "logs" {
     guard let reader = LogReader(home: home, run: options["--run"] ?? "latest") else { die("no such run. Try: lantern-check logs runs") }
     if let area = options["--area"], !reader.areas().contains(area) { die("nothing logged for \(area). There is: \(reader.areas().joined(separator: " "))") }
     print(reader.report(area: options["--area"], problemsOnly: options["--problems"] != nil, act: number("--act"), limit: number("--lines") ?? 60))
+    exit(0)
+}
+
+if words.first == "gamemode" {
+    guard let minutes = Int(options["--minutes"] ?? "60"), (1...10_080).contains(minutes) else { die("--minutes takes 1 to 10080", code: 2) }
+    print(MacGameMode.report(minutes: minutes))
     exit(0)
 }
 

@@ -11,6 +11,7 @@ struct ActivityWatch {
     var health = HealthLog()
     var load = BackgroundLoad()
     var engineID = ""
+    var macGameMode: MacGameMode?
     var steamSince: TimeInterval?
     var runningGames: [Int: Game] = [:]
     var downloads: [Int: Download] = [:]
@@ -73,7 +74,7 @@ extension LiveBackend {
     }
 
     /// Processes that came or went, files the kit made, and the periodic sample.
-    func note(running: [WindowsEnvironment.Running], kit: KitLogs.Found, health: HealthReading?, engineID: String) {
+    func note(running: [WindowsEnvironment.Running], kit: KitLogs.Found, health: HealthReading?, engineID: String, macGameMode: MacGameMode? = nil) {
         let act = RunLog.action
         if !watch.looked, !running.isEmpty {
             log.info(.steam, "env.found_running", ["procs": running.count, "steam": running.contains(where: \.isSteam), "games": Set(running.compactMap(\.gameFolder)).sorted(),
@@ -94,6 +95,10 @@ extension LiveBackend {
         if let health {
             let apps = watch.health.write(health, games: watch.runningGames.values.map(\.title).sorted(), ownFolders: OtherPrograms.ownFolders(home: paths.home), to: log)
             if let apps, !watch.runningGames.isEmpty { note(load: watch.load.add(apps, cores: ProcessInfo.processInfo.activeProcessorCount)) }
+        }
+        if let mode = macGameMode, mode != watch.macGameMode {
+            log.write(.info, .health, "mac_game_mode", ["status": mode.word, "was": watch.macGameMode?.word, "full_screen_game": mode.hasFullScreenGame], act: nil)
+            watch.macGameMode = mode
         }
         if engineID != watch.engineID, !engineID.isEmpty {
             watch.engineID = engineID
@@ -190,7 +195,7 @@ extension LiveBackend {
         [("graphics", a.graphics.rawValue, b.graphics.rawValue), ("fps_cap", "\(a.fpsCap ?? 0)", "\(b.fpsCap ?? 0)"),
          ("retina", "\(a.retina)", "\(b.retina)"), ("hud", "\(a.showPerformanceHUD)", "\(b.showPerformanceHUD)"),
          ("record_frame_times", "\(a.recordFrameTimes)", "\(b.recordFrameTimes)"), ("warn_other_apps", "\(a.warnsAboutOtherApps)", "\(b.warnsAboutOtherApps)"),
-         ("game_names", "\(a.gameNames)", "\(b.gameNames)")]
+         ("game_names", "\(a.gameNames)", "\(b.gameNames)"), ("mac_game_mode", "\(a.macGameMode)", "\(b.macGameMode)")]
     }
 
     /// How a program Lantern started ended. One that Stop ended is not a problem.

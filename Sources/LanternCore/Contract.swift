@@ -64,6 +64,8 @@ public struct PlaySettings: Equatable, Codable, Sendable {
     public var warnsAboutOtherApps = true
     /// Games and Steam show their own names in the Dock instead of "wine".
     public var gameNames = true
+    /// macOS is told that a game is a game, so that it can switch its Game Mode on. Needs `gameNames`. Only in `settings.json`, like that one.
+    public var macGameMode = true
     public init() {}
 
     /// Settings saved by an older Lantern lack the newer ones, and a newer one may know values this one doesn't.
@@ -80,6 +82,7 @@ public struct PlaySettings: Equatable, Codable, Sendable {
         recordFrameTimes = read(.recordFrameTimes, false)
         warnsAboutOtherApps = read(.warnsAboutOtherApps, true)
         gameNames = read(.gameNames, true)
+        macGameMode = read(.macGameMode, true)
     }
 }
 

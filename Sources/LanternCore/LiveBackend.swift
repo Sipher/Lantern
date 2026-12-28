@@ -160,6 +160,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         var kit = KitLogs.Found()
         var health: HealthReading?
         var freeDisk: Int64?
+        var macGameMode: MacGameMode?
     }
 
     /// Looks again. One look at a time, in the order they were asked for: two at once could put an older state over a newer one.
@@ -191,7 +192,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
             }
             (s.activity, s.running) = windows.look()
             if sample { s.health = HealthReading.take(running: s.running, home: home, others: playing) }
-            if let logs { s.kit = KitLogs.look(in: logs, known: knownLogs) }
+            if let logs { s.kit = KitLogs.look(in: logs, known: knownLogs); s.macGameMode = .now() }
             s.macSteam = MacSteamApp.isRunning()
             guard let bottle = windows.bottle() else { return s }
             s.engineID = bottle.settings.engineID
@@ -199,7 +200,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
             if s.signature != known { s.games = SteamLibrary.games(in: bottle) }
             return s
         }
-        if log.isEnabled { note(running: scan.running, kit: scan.kit, health: scan.health, engineID: scan.engineID) }
+        if log.isEnabled { note(running: scan.running, kit: scan.kit, health: scan.health, engineID: scan.engineID, macGameMode: scan.macGameMode) }
         installSignature = scan.signature
         if let games = scan.games { installedGames = games } else if scan.signature == nil { installedGames = [] }
 

@@ -88,7 +88,7 @@ The shipped file was built before that was so: it also holds the git state it wa
 - **The engine after it is unpacked.** It is not checked again. A program that can already write to your home folder can change it.
 - **Lantern's own copies in the engine.** The Dock names a Windows program after the file that started it, so `engine/bin` gets copies of Wine's
   `wine` named after games. `wine` becomes a link to one of them and `wine.lantern` is the original. A copy is used only while it has the same bytes as
-  the original, but the original itself is not compared with the lock. `DockNames.swift` does this; with `gameNames` off `wine` is a regular file again.
+  the original, but the original itself is not compared with the lock. `DockNames.swift` does this. A game's copy lies in a small app and is signed again there, ad hoc (`GameBundle.swift`); with `gameNames` off `wine` is a regular file again.
   A new engine replaces the folder, and the names are made again.
 - **Addresses that disappear.** A deleted upstream release breaks a new setup. It cannot change one.
 - **Code that hides an address.** The check finds download addresses and fingerprints written in the Swift code.

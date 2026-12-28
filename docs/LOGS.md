@@ -15,6 +15,7 @@ For agents and people. Everything is under `~/Library/Application Support/Lanter
     lantern-check logs --act 7              # one click, across all files
     lantern-check logs --area game-730 --lines 200
     lantern-check logs runs                 # then: --run <name>
+    lantern-check gamemode --minutes 60     # macOS's Game Mode now, and macOS's own notes about games
 
 It only reads. By hand, read `summary.json`, then `problems.log`, then one area.
 
@@ -60,16 +61,35 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
   `fps.record.*`, `fps.block`, `fps.source` (only in the `-check` run of `lantern-check fps record`),
   `server.replace`, `game_file.*`, `launch.start`, `launch.end`, `play.wait`, `play.end`, `game.state`, `game.ended`, `game.crash_line`, `download.*`
-- **health**: `sample`, `thermal.change`, `memory_pressure.change`, `disk.low`,
+- **health**: `sample`, `thermal.change`, `memory_pressure.change`, `disk.low`, `mac_game_mode` (macOS's Game Mode, when a look finds it changed),
   `other_apps.heavy` (which apps, and their share of the whole Mac), `other_apps.calm`
 - **any**: `wine.log` (a Wine file of this run), `wine.exit` (its exit code), `kit.note`, `problem.shown` (what the player read), `action.refused`,
   `dxmt.fallback` (DXMT 0.81 was wanted and couldn't be used, with the reason; the engine's own was),
-  `dock_name` (the name that programs started from now on have in the Dock), `dock_name.failed` (why not, once per cause, and what `bin/wine` is now)
+  `dock_name` (the name that programs started from now on have in the Dock), `dock_name.failed` (why not, once per cause, and what `bin/wine` is now).
+  `as_game=true` in `dock_name`: macOS is told that it is a game. `mac_game_mode.no_bundle`: that failed, with the reason, and the game got its name alone
 
 `sample` comes about every 15 seconds while Steam is open, and every 20 to 25 while a game runs, because Lantern then looks less often.
 In `sample`, processor use is in percent of one core. `win_*` is everything in the Windows environment.
 While a game runs, `other_cpu_pct` and `other_top` are the player's other apps, helpers counted with their app, and `mac_idle_pct` is the
 whole Mac. Parts of macOS are left out: some can't be read (the window server), and none can be quit.
+
+## macOS's Game Mode
+
+`mac_game_mode` and, in `sample`, `mac_game_mode=` and `full_screen_game=` are macOS's own Game Mode. `game_mode` in `open.mode` is something else: msync.
+Lantern reads what macOS announces to every program, whenever it looks around anyway, so a change of a few seconds can be missed.
+
+| Value | Meaning |
+|---|---|
+| `off` (0) | macOS knows no open game |
+| `on` (1) | Game Mode is on |
+| `paused` (2) | a game is open, but not in front in full screen. Lantern itself counts as a game, so this is the usual value while it is open |
+| another number | not known; logged as it came |
+
+2 was read on macOS 26.2 while macOS's log said "paused". 0 and 1 come from the order of the words in macOS's gamepolicyd, which posts the same value
+it logs, and were not read live yet. `full_screen_game` is true while macOS has a full screen gaming session, whichever game it is.
+
+`lantern-check gamemode` also shows the lines of gamepolicyd: `Found game GameProcess(Optional("<name>"), ... labelReason=infoPlist)` means that macOS took a game
+started by Lantern for one. It takes an administrator's account, and it names games outside Lantern too.
 
 ## Frame times
 
@@ -106,6 +126,9 @@ has them, `log stream` doesn't.
 - **`family_view.front result="macOS kept another app in front"`**: nothing was typed. Test PIN names the app to the player; the log never does.
 - **A wrong name in the Dock**: `dock_name` says from when a name held. "Steam Lantern" on a game means that it was started in Steam's own window, that
   Steam wasn't ready in time (`before_play.steam signed_in=false`), or that it took more than six minutes to start. `"gameNames": false` in `settings.json` turns names off.
+- **Game Mode stays `paused` in a game**: look for `as_game=true` in `dock_name`, then for `Found game` in `lantern-check gamemode`. Both there: the game isn't in full screen
+  for macOS, so try its Fullscreen setting. A game started in Steam's own window is not marked. `"macGameMode": false` in `settings.json` turns the marking off, and so does
+  `"gameNames": false`, because the marking hangs on the file with the name.
 - **`dxmt.fallback`**: the files in `graphics/dxmt-0.81` are missing or differ from the lock, or are still downloading, and this start used the engine's DXMT.
   Lantern fetches them by itself while no game runs: after a start, an hour after a failed download (`dxmt.failed again=...`), and at once when Graphics in Settings changes to
   a choice that wants 0.81. Once they are here, the next Play restarts Steam. In Wine's file the line `# WINEDLLPATH_PREPEND=` shows the folder a program really got.

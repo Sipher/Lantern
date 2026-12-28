@@ -34,6 +34,8 @@ final class DockNamesTests: TempFolderTests {
         XCTAssertEqual(DockNameChoice.forGame("Hollow Knight", enabled: false, steamReady: true), .leave)
         XCTAssertEqual(DockNameChoice.forGame("Hollow Knight", enabled: true, steamReady: false), .leave, "Steam's own programs may still start")
         XCTAssertEqual(DockNameChoice.forGame("...", enabled: true, steamReady: true), .leave)
+        XCTAssertEqual(DockNameChoice.forGame("Hollow Knight", appID: 367520, enabled: true, steamReady: true), .game("Hollow Knight", appID: 367520))
+        for (enabled, ready) in [(false, true), (true, false)] { XCTAssertEqual(DockNameChoice.forGame("Hollow Knight", appID: 1, enabled: enabled, steamReady: ready), .leave) }
     }
 
     // MARK: The files
@@ -161,11 +163,11 @@ final class DockNamesTests: TempFolderTests {
     func testAStartKeepsItsNameUntilItIsOver() async throws {
         let engine = try engine(), log = RunLog(home: temp), backend = LiveBackend(home: temp, resources: temp, log: log), names = self.names
         await backend.restDockName(engineID: "e"); XCTAssertEqual(names.state, .named("Steam Lantern"))
-        await backend.nameNextPrograms("Hollow Knight™", steamReady: true, engineID: "e")
-        await backend.restDockName(engineID: "e"); XCTAssertEqual(names.state, .named("Hollow Knight"), "a look in between changes nothing")
+        await backend.nameNextPrograms("Hollow Knight™", appID: 367520, steamReady: true, engineID: "e")
+        await backend.restDockName(engineID: "e"); XCTAssertEqual(names.state, .game("Hollow Knight"), "a look in between changes nothing")
         await backend.end()
         await backend.restDockName(engineID: "e"); XCTAssertEqual(names.state, .named("Steam Lantern"))
-        await backend.nameNextPrograms("Hollow Knight", steamReady: false, engineID: "e"); XCTAssertEqual(names.state, .named("Steam Lantern"))
+        await backend.nameNextPrograms("Hollow Knight", appID: 367520, steamReady: false, engineID: "e"); XCTAssertEqual(names.state, .named("Steam Lantern"))
         await backend.end()
         // Trouble is logged once, and Wine's own file takes over.
         try names.restorePlain(); try program("Steam Lantern", "another program")
@@ -176,7 +178,7 @@ final class DockNamesTests: TempFolderTests {
         await backend.restDockName(engineID: "e"); XCTAssertEqual(names.state, .named("Steam Lantern"))
         var off = PlaySettings(); off.gameNames = false
         await backend.update(settings: off)
-        await backend.nameNextPrograms("Hollow Knight", steamReady: true, engineID: "e"); await backend.end()
+        await backend.nameNextPrograms("Hollow Knight", appID: 367520, steamReady: true, engineID: "e"); await backend.end()
         await backend.restDockName(engineID: "e"); XCTAssertEqual(names.state, .plain)
         await backend.restDockName(engineID: "gone")
     }
@@ -220,14 +222,14 @@ final class DockNamesTests: TempFolderTests {
             try names.point(to: DockName.rest)
             try start(steam + "steam.exe", ["Library", #"C:\library.txt"#], lab)
             var seen = try await path("steam.exe"); XCTAssertTrue(seen.hasSuffix("/engine/bin/Steam Lantern"), seen)
-            try names.point(to: "Lab Game")
+            try names.point(toGame: "Lab Game", appID: 999)
             try start(steam + #"steamapps\common\Lab Game\bin\labgame.exe"#, ["Game", #"C:\game.txt"#], lab)
-            seen = try await path("labgame.exe"); XCTAssertTrue(seen.hasSuffix("/engine/bin/Lab Game") && seen.contains("/engines/"), seen)
+            seen = try await path("labgame.exe"); XCTAssertTrue(seen.hasSuffix("/engine/bin/Lab Game.app/Contents/MacOS/Lab Game") && seen.contains("/engines/"), seen)
             XCTAssertEqual(windows.activity(), .init(steamRunning: true, gameFolders: ["lab game"]))
             try names.point(to: DockName.rest)
             try start(steam + #"bin\cef\cef.win64\steamwebhelper.exe"#, ["Steam", #"C:\pinbox.txt"#], lab)
             seen = try await path("steamwebhelper.exe"); XCTAssertTrue(seen.hasSuffix("/engine/bin/Steam Lantern"), seen)
-            seen = try await path("labgame.exe"); XCTAssertTrue(seen.hasSuffix("/engine/bin/Lab Game"), "a running one keeps its name")
+            seen = try await path("labgame.exe"); XCTAssertTrue(seen.hasSuffix("/engine/bin/Lab Game.app/Contents/MacOS/Lab Game"), "a running one keeps its name")
             try await Task.sleep(for: .seconds(2))
             _ = await backend.currentSnapshot()
             await backend.stopGame(appID: 999)

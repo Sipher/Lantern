@@ -36,6 +36,8 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, Names, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
 | `Sources/LanternCore/SteamWindow.swift` | how Steam is started for its window, and asked for it |
 | `Sources/LanternCore/DockNames.swift` | the names of Steam and games in the Dock, and the files in the engine behind them |
+| `Sources/LanternCore/GameBundle.swift` | the small app around a game's loader, so that macOS takes the game for one and can switch Game Mode on |
+| `Sources/LanternCore/MacGameMode.swift` | reading macOS's Game Mode, for the logs and `lantern-check gamemode`. Not the "game mode" of Steam's log lines, which is msync |
 | `Sources/LanternCore/{NewerDXMT,LiveBackendDXMT}.swift` | the official DXMT 0.81: fetching, checking, the games that need the engine's own instead, and which DXMT a launch gets. The default since the build once numbered 0.5.4 (now 0.1.0) |
 | `Sources/LanternCore/FamilyView*.swift` | reading Steam's lock state, and the one try with the PIN |
 | `Sources/LanternCore/Frame*.swift` | measuring frames per second |
@@ -60,7 +62,8 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
    Locked, with a saved PIN that isn't paused: one try. Otherwise the player unlocks it, and the game then starts by itself.
    Without Family View a closed Steam also starts alone first, so that it doesn't get the game's name; after 45 seconds without a sign-in the game
    starts anyway, under Steam's name.
-6. Give what starts next the game's name in the Dock (`DockNames.swift`). Trouble with it never stops the launch.
+6. Give what starts next the game's name in the Dock (`DockNames.swift`), through a bundle that marks it as a game for macOS (`GameBundle.swift`).
+   Without the bundle it gets the name alone. Trouble with either never stops the launch.
 7. Start the game through Steam and wait until it runs. The regular look notes when it ends and sets the name back to "Steam Lantern".
 
 ## What happens on Open Steam

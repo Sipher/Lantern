@@ -26,7 +26,7 @@ The slowest 30 seconds of the long session averaged 51 fps.
 
 ## Not tried yet
 
-Real fullscreen (macOS Game Mode), `fps_max 82` for steadier frames, a mouse at 500 Hz, a newer engine in a separate home folder.
+macOS's Game Mode, which needs the game in full screen: what it gives in frames is not measured. `fps_max 82` for steadier frames, a mouse at 500 Hz, a newer engine in a separate home folder.
 
 ## How to measure
 

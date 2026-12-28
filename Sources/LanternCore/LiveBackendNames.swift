@@ -16,9 +16,10 @@ extension LiveBackend {
             case .leave: return
             case .plain: try names.restorePlain()
             case let .name(name): try names.point(to: name)
+            case let .game(name, appID): try point(names, to: name, appID: appID)
             }
             dockNameTrouble = nil
-            if names.state != before { log.info(area, "dock_name", ["next_programs": choice.logged]) }
+            if names.state != before { log.info(area, "dock_name", ["next_programs": choice.logged, "as_game": names.state.isGame ? true : nil]) }
         } catch {
             var kept = "as it was"
             // The rest name has to work before anything else does. Without it, Wine's own file.
@@ -30,15 +31,23 @@ extension LiveBackend {
         }
     }
 
+    /// Without its bundle the game starts all the same, under its name, only without Game Mode.
+    private func point(_ names: LoaderNames, to name: String, appID: Int) throws {
+        do { try names.point(toGame: name, appID: appID) } catch {
+            log.warn(area, "mac_game_mode.no_bundle", ["wanted": name, "error": LogError.describe(error), "what": "the game starts without it, so macOS won't switch Game Mode on"])
+            try names.point(to: name)
+        }
+    }
+
     /// Steam's name again, or none when the setting is off. Not while a game runs or starts.
     func restDockName(engineID: String) {
         apply(.atRest(enabled: snapshot.settings.gameNames, gameRuns: snapshot.isGameRunning || !watchedGameFolders.isEmpty, starting: dockNameIsTaken), engineID: engineID)
     }
 
     /// The game's name for what Steam starts next. Nothing may wait between this and the launch.
-    func nameNextPrograms(_ title: String, steamReady: Bool, engineID: String) {
+    func nameNextPrograms(_ title: String, appID: Int, steamReady: Bool, engineID: String) {
         dockNameIsTaken = true   // until `end`
-        apply(.forGame(title, enabled: snapshot.settings.gameNames, steamReady: steamReady), engineID: engineID)
+        apply(.forGame(title, appID: snapshot.settings.macGameMode ? appID : nil, enabled: snapshot.settings.gameNames, steamReady: steamReady), engineID: engineID)
     }
 
     /// Steam that isn't open yet starts alone, so that its own windows don't get the game's name. Only for the name, so not when there will be none.
@@ -78,7 +87,12 @@ private extension DockNameChoice {
         switch self {
         case .leave: "unchanged"
         case .plain: "wine"
-        case let .name(name): name
+        case let .name(name), let .game(name, _): name
         }
     }
+}
+
+private extension LoaderNames.State {
+    /// Whether macOS is told that what starts next is a game.
+    var isGame: Bool { if case .game = self { true } else { false } }
 }

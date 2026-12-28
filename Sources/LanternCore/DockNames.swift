@@ -41,6 +41,8 @@ enum DockNameChoice: Equatable {
     /// Wine's own file, without any naming.
     case plain
     case name(String)
+    /// The name, and a bundle that makes macOS take the program for a game.
+    case game(String, appID: Int)
 
     /// Between games. A game that runs or is being started keeps its name: its launcher may start it again.
     static func atRest(enabled: Bool, gameRuns: Bool, starting: Bool) -> DockNameChoice {
@@ -49,14 +51,16 @@ enum DockNameChoice: Equatable {
     }
 
     /// Right before Steam is asked to start a game. A Steam that isn't ready may still start its own programs, and those must not get the game's name.
-    static func forGame(_ title: String, enabled: Bool, steamReady: Bool) -> DockNameChoice {
+    /// With an `appID` macOS shall take it for a game.
+    static func forGame(_ title: String, appID: Int? = nil, enabled: Bool, steamReady: Bool) -> DockNameChoice {
         guard enabled, steamReady, let name = DockName.clean(title) else { return .leave }
-        return .name(name)
+        return appID.map { .game(name, appID: $0) } ?? .name(name)
     }
 }
 
 /// The files behind it, in the engine's own `bin`. Wine starts every program through `bin/wine` there:
 /// - `wine` is a link to a copy with the wanted name, or Wine's own file while nothing is named
+/// - for a game that copy lies in a `GameBundle`
 /// - `wine.lantern` is Wine's own file, the measure for every copy and the way back
 ///
 /// `wine` is there at every moment, because files are finished under another name and then renamed over it. One gap is
@@ -66,6 +70,8 @@ enum DockNameChoice: Equatable {
 struct LoaderNames: Sendable {
     enum State: Equatable {
         case plain, named(String)
+        /// The link leads into this game's bundle.
+        case game(String)
         /// A link Lantern didn't make, as the kit makes one for arm64 engines. Left alone.
         case foreign
         /// `wine` is gone, or its link leads nowhere.
@@ -79,6 +85,9 @@ struct LoaderNames: Sendable {
 
     var state: State {
         if let target = try? FileManager.default.destinationOfSymbolicLink(atPath: wine.path) {
+            if let game = GameBundle.name(ofLink: target) {
+                return Self.isProgram(bin.appending(path: target)) && GameBundle.hasLibraries(game, in: bin) ? .game(game) : .broken
+            }
             guard !target.contains("/") else { return .foreign }
             return Self.isProgram(bin.appending(path: target)) ? .named(target) : .broken
         }
@@ -91,20 +100,53 @@ struct LoaderNames: Sendable {
         let turn = try takeTurn()
         defer { close(turn) }
         switch state {
-        case .foreign: throw Failure.foreign
-        case .broken: throw Failure.noOriginal
         case .named(name): return
-        case .named: break
-        case .plain: try keepOriginal()
+        default: try beReady()
         }
-        guard Self.isProgram(original) else { throw Failure.noOriginal }
         let target = bin.appending(path: name)
         if Self.exists(target) {
             guard Self.isProgram(target), same(target, original) else { throw Failure.taken }
         } else {
             try place(target) { try FileManager.default.copyItem(at: original, to: $0) }
         }
-        try place(wine) { try FileManager.default.createSymbolicLink(atPath: $0.path, withDestinationPath: name) }
+        try link(to: name)
+    }
+
+    /// The same through the game's bundle. On any error `wine` is as it was, and the plain name still works.
+    func point(toGame name: String, appID: Int) throws {
+        guard DockName.isUsable(name) else { throw Failure.badName }
+        let turn = try takeTurn()
+        defer { close(turn) }
+        try beReady()
+        try GameBundle(bin: bin, name: name, appID: appID).prepare(loader: original)
+        if state != .game(name) { try link(to: GameBundle.program(name)) }
+        removeOld(keeping: name)
+    }
+
+    private func beReady() throws {
+        switch state {
+        case .foreign: throw Failure.foreign
+        case .broken: throw Failure.noOriginal
+        case .named, .game: break
+        case .plain: try keepOriginal()
+        }
+        guard Self.isProgram(original) else { throw Failure.noOriginal }
+    }
+
+    private func link(to target: String) throws {
+        try place(wine) { try FileManager.default.createSymbolicLink(atPath: $0.path, withDestinationPath: target) }
+    }
+
+    /// Other games' bundles and copies, and drafts of a Lantern that was killed. Nothing that runs, and nothing Lantern didn't make.
+    private func removeOld(keeping name: String) {
+        let running = GameBundle.running(in: bin)
+        for entry in (try? FileManager.default.contentsOfDirectory(atPath: bin.path)) ?? [] {
+            let file = bin.appending(path: entry), lower = entry.lowercased()
+            guard !lower.hasPrefix("wine"), lower != name.lowercased() + ".app", lower != DockName.rest.lowercased(),
+                  !running.contains(where: { GameBundle.uses($0, entry) }) else { continue }
+            let ours = entry.hasPrefix(".lantern-") || (entry.hasSuffix(".app") ? GameBundle.isOurs(file) : Self.isProgram(file) && same(file, original))
+            if ours { try? FileManager.default.removeItem(at: file) }
+        }
     }
 
     /// Makes `wine` a regular file again.
@@ -113,7 +155,7 @@ struct LoaderNames: Sendable {
         defer { close(turn) }
         switch state {
         case .plain, .foreign: return
-        case .named, .broken: try putBack()
+        case .named, .game, .broken: try putBack()
         }
     }
 

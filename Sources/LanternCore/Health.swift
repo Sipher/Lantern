@@ -10,6 +10,7 @@ struct HealthReading: Sendable {
     let pressure: String
     let swapBytes: UInt64
     let thermal: String
+    let macGameMode: MacGameMode
     /// Only read while a game runs.
     var others: OtherPrograms?
 
@@ -39,7 +40,7 @@ struct HealthReading: Sendable {
             at: ProcessInfo.processInfo.systemUptime, lantern: use(of: getpid()) ?? Use(cpuSeconds: 0, bytes: 0),
             programs: running.compactMap { p in use(of: p.pid).map { (p, $0) } },
             freeDisk: Int64(disk.f_bavail) * Int64(disk.f_bsize), pressure: known ? ([1: "normal", 2: "warning", 4: "critical"][level] ?? "\(level)") : "unknown",
-            swapBytes: swap.xsu_used, thermal: name(ProcessInfo.processInfo.thermalState),
+            swapBytes: swap.xsu_used, thermal: name(ProcessInfo.processInfo.thermalState), macGameMode: .now(),
             others: others ? OtherPrograms.take(leavingOut: Set(running.map(\.pid))) : nil)
     }
 
@@ -93,7 +94,8 @@ struct HealthLog {
                 "win_mb": mb(programs.reduce(0) { $0 + $1.use.bytes }), "win_procs": programs.count, "top": busiest.isEmpty ? nil : busiest,
                 "other_cpu_pct": otherCPU, "other_top": otherTop.isEmpty ? nil : otherTop, "mac_idle_pct": macIdle,
                 "game": games.isEmpty ? nil : games, "free_gb": now.freeDisk.map { Double($0) / 1e9 }, "mem_pressure": now.pressure,
-                "swap_mb": mb(now.swapBytes), "thermal": now.thermal, "log_cpu_ms": logCPU,
+                "swap_mb": mb(now.swapBytes), "thermal": now.thermal,
+                "mac_game_mode": now.macGameMode.word, "full_screen_game": now.macGameMode.hasFullScreenGame, "log_cpu_ms": logCPU,
             ], act: nil)
         }
         if let last, last.thermal != now.thermal {

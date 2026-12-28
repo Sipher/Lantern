@@ -89,7 +89,7 @@ extension LiveBackend {
             let steamRoot = URL(fileURLWithPath: plan.program).deletingLastPathComponent()
             let (console, parental) = await offload { (SteamConsole(steamRoot: steamRoot), SteamParentalLog(steamRoot: steamRoot)) }
             guard stops == stopCount else { return }
-            nameNextPrograms(game.name, steamReady: steamReady, engineID: r.engine.id)
+            nameNextPrograms(game.name, appID: appID, steamReady: steamReady, engineID: r.engine.id)
             let began = Date()
             let outcome = launch(here) {
                 (try await runner.start(URL(fileURLWithPath: plan.program), arguments: plan.arguments, renderer: plan.renderer, extraEnvironment: plan.launchEnvironment, onOutput: $0), false)

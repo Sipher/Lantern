@@ -21,6 +21,11 @@
 
 ## Built, not proven
 
+- 🚧 macOS's Game Mode for every game started with Play. The game's loader lies in a small app in the games category. Proven on macOS 26.2 on 2026-12-28 with
+  the real loader in a copied engine: Windows programs run in it, macOS's log names the game (`Found game`, `labelReason=infoPlist`) also when another Windows
+  program starts it, and that other program, standing in for Steam, is not taken for a game. Not seen: Game Mode switching on for a real game, whether Wine's full
+  screen or a borderless window counts for macOS, the name in the Dock (macOS names the same file as before, but no window was opened), macOS 14 and 15, and any
+  gain in frames
 - 🚧 0.1.0: the disk image. It was mounted without a window, its app and signature were checked, and the file that places the icons was read back.
   Not seen: how it looks in Finder, macOS blocking it and Open Anyway, and any of it on another Mac
 - 🚧 0.5.4: DXMT 0.81 is the default, with one Graphics choice in Settings. It comes with setup, or in the background after an update; five games
