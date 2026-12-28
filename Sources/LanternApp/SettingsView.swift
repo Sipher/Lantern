@@ -244,7 +244,7 @@ struct CreditsView: View {
                     }
                 }
             } header: {
-                FormNote("Lantern is free software under GPL-3.0. It stands on the projects below, and isn't affiliated with or endorsed by Valve, Apple or CodeWeavers.")
+                FormNote("\(AppVersion.name) is free software under GPL-3.0. It stands on the projects below, and isn't affiliated with or endorsed by Valve, Apple or CodeWeavers.")
             }
         }
         .formStyle(.grouped)

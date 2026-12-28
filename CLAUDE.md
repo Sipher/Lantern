@@ -12,13 +12,15 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | Command | What it does |
 |---|---|
 | `scripts/check.sh` | the gate before every commit: private details, dependency lock and its self-test, kit against upstream, tests, the app's headless checks |
-| `scripts/build-app.sh` | builds `.build-pack/app/Lantern.app`; the version is in `VERSION` |
-| `scripts/check-app.sh` | checks that bundle |
+| `scripts/build-app.sh` | builds `.build-pack/app/Lantern.app`; the version is in `VERSION`, the stage ("Alpha") in the script. With `--dmg`: in `.build-pack/dmg`, packed as `local/for-friends/Lantern-<version>-alpha.dmg` |
+| `scripts/make-dmg.sh` | packs and checks that disk image, without a window. `dmg-layout.py` places its icons, `dmg-readme.txt` is the text inside |
+| `scripts/check-app.sh` | checks that bundle, or the one you name |
 | `scripts/check-pin-update.sh` | tells whether a saved PIN survives the next build, with a made-up PIN |
 | `scripts/check-kit.sh` | compares `Sources/HighballKit` with Highball and `docs/KIT_PATCHES.md`; part of `check.sh` |
 | `scripts/check-sources.py` | compares every third-party file with `dependencies.lock.json`; part of `check.sh`, `build-app.sh` and `check-app.sh` |
 | `scripts/install.sh` | copies it to /Applications; refuses while Lantern runs. Only when the owner asks |
 | `.build-core/debug/Lantern --render <folder>` | draws every screen to pictures, without a window |
+| `.build-core/debug/Lantern --help` | the options of the app itself |
 | `.build-core/debug/lantern-check` | the backend from a terminal; run it alone for its commands |
 
 `check.sh` needs a clone of Highball at `../Lantern-upstream/highball.git`, or its place in `HIGHBALL_CLONE`.
@@ -34,13 +36,14 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, Names, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
 | `Sources/LanternCore/SteamWindow.swift` | how Steam is started for its window, and asked for it |
 | `Sources/LanternCore/DockNames.swift` | the names of Steam and games in the Dock, and the files in the engine behind them |
-| `Sources/LanternCore/{NewerDXMT,LiveBackendDXMT}.swift` | the official DXMT 0.81: fetching, checking, the games that need the engine's own instead, and which DXMT a launch gets. The default since 0.5.4 |
+| `Sources/LanternCore/{NewerDXMT,LiveBackendDXMT}.swift` | the official DXMT 0.81: fetching, checking, the games that need the engine's own instead, and which DXMT a launch gets. The default since the build once numbered 0.5.4 (now 0.1.0) |
 | `Sources/LanternCore/FamilyView*.swift` | reading Steam's lock state, and the one try with the PIN |
 | `Sources/LanternCore/Frame*.swift` | measuring frames per second |
 | `Sources/LanternCore/{RunLog,Log*,KitLogs,Health}.swift` | logs |
 | `Sources/LanternCheck` | the command line tool |
 | `Sources/HighballKit` | Highball v0.10.32, locked (RULES.md 3) |
 | `Resources` | engine manifest, game recipes and database from upstream, unedited; `tools/steam-pin.exe` |
+| `site` | the website: one page, no scripts, nothing from other servers. Its pictures show no game artwork. Nothing publishes it yet |
 | `helpers/steam-pin` | Go source of that program, which types the PIN inside Windows |
 | `helpers/side-button` | optional: a mouse side button opens Mission Control, except in games |
 

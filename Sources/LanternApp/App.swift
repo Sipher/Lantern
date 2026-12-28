@@ -6,7 +6,9 @@ import SwiftUI
 enum Entry {
     static func main() {
         let arguments = CommandLine.arguments
-        if let folder = Headless.value(after: "--render", in: arguments) {
+        if arguments.contains("--help") || arguments.contains("-h") {
+            print(Headless.usage)
+        } else if let folder = Headless.value(after: "--render", in: arguments) {
             Headless.render(to: URL(fileURLWithPath: folder, isDirectory: true))
         } else if arguments.contains("--check") {
             Headless.check()

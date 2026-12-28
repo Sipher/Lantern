@@ -1,69 +1,101 @@
-# Lantern
+# Lantern Alpha
 
-A small macOS app that runs Windows Steam, and Windows games, on Apple silicon Macs. It is a free
-front end over Wine: it sets up a Windows environment, installs Steam into it and launches games.
-The engine work comes from [Highball](https://github.com/gauthierpiarrette/highball) (HighballKit);
-graphics go through DXMT and DXVK. Lantern does not use or offer Apple's D3DMetal.
+Lantern runs the Windows version of Steam, and Windows games, on Macs with an Apple chip. It sets up Windows Steam
+for you and starts your games from one window. It is free and open source, and you need no Windows licence.
 
-Lantern is not affiliated with Highball, CodeWeavers (CrossOver), Valve or Apple.
+![Lantern's library with example games, Counter-Strike 2 selected and a Play button](site/img/library.jpg)
 
-## Requirements
+*An example library. The app shows each game's own artwork.*
 
-- An Apple silicon Mac with macOS 14 or later, and Rosetta 2 (the engine is x86_64).
-- Xcode or the Command Line Tools with Swift 5.10 or later, to build.
-- Room on disk: setup downloads about 320 MB (the engine, and DXMT 0.81), plus Steam itself, and games need their full Windows size
-  (Counter-Strike 2 and Deadlock are each tens of gigabytes).
+## Status
 
-## Safety of what it downloads
+This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, with an M4 Pro and macOS 26.2.
 
-Every third-party file is locked to one version and one SHA-256 in `dependencies.lock.json`. Nothing updates by
-itself, and a file that differs is refused before it is unpacked or run. `docs/dependencies.md` has the update rule
-and says what this does not cover.
+| What | How far it is |
+|---|---|
+| Deadlock | Played for four hours in one session. 83 frames a second on average at 1440p with low settings; the slowest 30 seconds averaged 51 |
+| Counter-Strike 2 | Starts and can be played. No full match tested yet |
+| Steam's Shift+Tab menu | Works in Deadlock. Not confirmed in other games |
+| Other games | Not tested by us. The ratings in the app come from community reports and are no guarantee |
+| Setup on a new Mac | The parts were tested. A whole setup of this version from nothing, or on another Mac, was not |
 
-## Build
+[docs/roadmap.md](docs/roadmap.md) has the full list of what is proven and what isn't.
 
-    scripts/check.sh          # every check: private details, dependencies, tests
-    scripts/build-app.sh      # builds .build-pack/app/Lantern.app
-    scripts/check-app.sh      # headless checks of that bundle
+## What you need
 
-`CLAUDE.md` is the map of the code, for people and agents.
-
-The icon is drawn in code; after changing it, run `swift scripts/make-icon.swift Resources`.
+- A Mac with an Apple chip (M1 or newer) and macOS 14 or newer.
+- Rosetta 2, Apple's free translator for Intel programs. If it is missing, Lantern says so. Open Terminal and run
+  `softwareupdate --install-rosetta`.
+- Room on the disk. Setup downloads about 320 MB, plus Steam itself. Games need their full Windows size:
+  Counter-Strike 2 takes more than 70 GB, Deadlock about 40 GB.
+- A Steam account.
 
 ## Install
 
-    scripts/install.sh        # copies .build-pack/app/Lantern.app to /Applications/Lantern.app
+1. Get `Lantern-0.1.0-alpha.dmg` from the [releases page](https://github.com/Sipher/Lantern/releases).
+2. Open it and drag Lantern onto Applications.
+3. Open Lantern. macOS blocks it the first time, because the app is not registered with Apple (not notarized).
+   Click **Done**, not Move to Trash.
+4. Open **System Settings > Privacy & Security**, scroll down to the line about Lantern, click **Open Anyway** and confirm.
+   On macOS 14, Control-click Lantern in Applications and choose **Open** instead.
+5. Click **Set up**. Allow about half an hour, most of it for Steam's first start. Then sign in to Steam.
 
-It refuses to replace an app at that path that is not Lantern. The app is not
-notarized, so it is meant for the Mac that built it. It is signed ad hoc, and that signature changes
-with every build: after an update macOS may ask again for microphone or network permission. A saved
-Family View PIN stays (`scripts/check-pin-update.sh`).
+After an update macOS may block the app once more, and may ask again for the microphone or the network. A saved Family
+View PIN stays.
 
-## Uninstall
+## Before you play online
 
-1. Quit Lantern.
-2. Move `/Applications/Lantern.app` to the Trash.
-3. To remove the Windows environment, Steam and every installed game, move
-   `~/Library/Application Support/Lantern` to the Trash. This cannot be undone once the Trash is
-   emptied; game saves that are not in Steam Cloud go with it.
-4. Optionally delete `~/Library/Preferences/local.lantern.app.plist`.
-
-## Data
-
-Everything Lantern downloads or creates lives in `~/Library/Application Support/Lantern`: engines,
-the Windows environment, games and logs. It is separate from CrossOver, Highball and Steam for Mac.
+- **Valve doesn't support playing Counter-Strike 2 or Deadlock this way.** We found no report of a VAC ban caused by
+  Wine, but nobody can promise it won't happen. One player on a similar setup
+  [reported two competitive cooldowns](https://github.com/Sikarugir-App/Sikarugir/issues/301) in Counter-Strike 2; the
+  cause is unknown. You play at your own risk, so don't use an account you can't afford to lose.
+- **Kernel anti-cheat does not work.** Valorant, Fortnite and other games that need it won't start or won't let you play online.
+  No setting changes that. Lantern does not hide from anti-cheat or get around it.
 
 ## Limits
 
-- **Kernel-level anti-cheat does not work.** Games that need such a driver (for example many
-  competitive shooters) will not start or will not let you play online. No setting changes that.
-- **VAC games are not officially supported this way.** Counter-Strike 2 and Deadlock are Valve games
-  played here through Wine, which Valve does not support on macOS. Community reports say they run,
-  but Valve can change that at any time, and you play online at your own risk.
-- Performance and stability depend on the Mac and the game; expect frame drops in busy scenes.
-  The compatibility ratings in the app are community reports, not a guarantee.
+- Speed and stability depend on the Mac and the game. Expect frame drops in busy scenes, and stutter in the first
+  minutes of a game while graphics are prepared.
+- Lantern doesn't offer Apple's D3DMetal, so games that need Direct3D 12 may not work.
+- Lantern depends on Rosetta. Apple plans to cut Rosetta back after macOS 27, so Lantern may not work on every later macOS.
 
-## Licence
+## Uninstall, and where your data is
 
-Lantern as a whole is GPL-3.0 (see `LICENSE`) because it includes HighballKit. Other components and
-their licences are listed in `THIRD_PARTY.md`.
+Everything Lantern downloads or creates is in `~/Library/Application Support/Lantern`: the engine, the Windows
+environment, Steam, your games and the logs. It is separate from CrossOver, Highball and Steam for Mac.
+
+1. Quit your game and Steam, then Lantern.
+2. Move Lantern from Applications to the Trash.
+3. To remove Steam and every game too, move `~/Library/Application Support/Lantern` to the Trash. Game saves that are
+   not in Steam Cloud go with it, and emptying the Trash can't be undone.
+4. If you like, also delete `~/Library/Preferences/local.lantern.app.plist`.
+
+## For developers
+
+You need Xcode or the Command Line Tools with Swift 5.10 or newer.
+
+    scripts/build-app.sh          # builds .build-pack/app/Lantern.app
+    scripts/check-app.sh          # checks that bundle, without opening it
+    scripts/install.sh            # copies it to /Applications; refuses while Lantern runs, and to replace another app
+    scripts/build-app.sh --dmg    # builds the disk image, into local/for-friends
+    scripts/check.sh              # every check before a commit: private details, dependencies, tests
+
+`check.sh` compares the code with upstream and needs a clone of Highball; [CLAUDE.md](CLAUDE.md) says where. That file is
+also the map of the code, for people and agents. The app is signed ad hoc. The icon is drawn in code: after a change,
+run `swift scripts/make-icon.swift Resources`. The website is one page without scripts, `site/index.html`.
+
+**Dependencies are locked.** Every third-party file has one version and one SHA-256 in `dependencies.lock.json`. Lantern
+updates none of them by itself, and refuses a file that differs before it unpacks or runs it. Steam and the games
+update themselves, from Valve. [docs/dependencies.md](docs/dependencies.md) has the update rule and what this does not cover.
+
+## Credits and licence
+
+Lantern stands on [Highball](https://github.com/gauthierpiarrette/highball), whose HighballKit does the engine work,
+on [Wine](https://www.winehq.org), and on [DXMT](https://github.com/3Shain/dxmt) and
+[DXVK](https://github.com/doitsujin/dxvk) for graphics. The game ratings come from
+[highball-db](https://github.com/gauthierpiarrette/highball-db).
+
+Lantern as a whole is GPL-3.0 (see [LICENSE](LICENSE)) because it includes HighballKit. [THIRD_PARTY.md](THIRD_PARTY.md)
+lists the other components and their licences.
+
+Lantern is not affiliated with or endorsed by Highball, CodeWeavers (CrossOver), Valve or Apple.

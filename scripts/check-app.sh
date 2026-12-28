@@ -46,6 +46,7 @@ check_paths() {
   local hits
   hits=$(grep -rlI -e "$ROOT" -e '/private/tmp/claude' -e '/scratchpad/' -e '\.build-' "$RES" 2>/dev/null)
   [[ -z $hits ]] || fail "build-machine paths in: $hits"
+  ! LC_ALL=C grep -qaF "$HOME/" "$APP/Contents/MacOS/Lantern" || fail "the program names this Mac's home folder"
   [[ -z "$(find "$APP" -type l)" ]] || fail "bundle contains symlinks"
   return $rc
 }

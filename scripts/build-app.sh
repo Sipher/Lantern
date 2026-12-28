@@ -1,15 +1,17 @@
 #!/bin/zsh
 # Builds the release Lantern product and assembles .build-pack/app/Lantern.app, signed ad hoc.
-# Usage: scripts/build-app.sh [--for-friend]     (the only thing it ever deletes is the app it makes, and never while it runs)
-# --for-friend: in .build-pack/friend, and zipped into local/for-friends.
+# Usage: scripts/build-app.sh [--dmg]     (the only things it ever deletes are the app and the disk image it makes, never while the app runs)
+# --dmg: in .build-pack/dmg, and as a disk image in local/for-friends.
 set -euo pipefail
 cd "${0:A:h}/.."
 
-VERSION=$(<VERSION)
+VERSION=$(<VERSION) STAGE=Alpha
+# Counts up with every commit, so macOS never takes an older copy (0.5.4 came before 0.1.0) for the newer one.
+BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 BUNDLE_ID=local.lantern.app
 SCRATCH=.build-pack
-APP=.build-pack/app/Lantern.app FRIEND=0
-[[ ${1:-} == --for-friend ]] && APP=.build-pack/friend/Lantern.app FRIEND=1
+APP=.build-pack/app/Lantern.app DMG=
+[[ ${1:-} == --dmg ]] && APP=.build-pack/dmg/Lantern.app DMG="local/for-friends/Lantern-$VERSION-${STAGE:l}.dmg"
 
 for f in Resources/AppIcon.icns Resources/engine-manifest.json Resources/tools/steam-pin.exe LICENSE THIRD_PARTY.md; do
   [[ -f $f ]] || { echo "error: missing $f" >&2; exit 1; }
@@ -29,6 +31,8 @@ if pgrep -f "^${PWD}/$APP/Contents/MacOS/Lantern" >/dev/null; then echo "error: 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -X "$BIN_DIR/Lantern" "$APP/Contents/MacOS/Lantern"
+# Debug symbols name the folders of the Mac that built it. check-app.sh refuses an app that still does.
+strip -S -x "$APP/Contents/MacOS/Lantern"
 # No extended attributes or resource forks: codesign rejects them.
 ditto --norsrc --noextattr --noqtn Resources "$APP/Contents/Resources"
 find "$APP" -name .DS_Store -delete
@@ -51,7 +55,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-  <key>CFBundleVersion</key><string>${VERSION}</string>
+  <key>CFBundleVersion</key><string>${BUILD}</string>
+  <key>LanternStage</key><string>${STAGE}</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
@@ -73,7 +78,4 @@ codesign --force --sign - "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 plutil -lint "$APP/Contents/Info.plist"
 echo "built $APP ($VERSION, $(du -sh "$APP" | cut -f1 | tr -d ' '))"
-if [[ $FRIEND == 1 ]]; then
-  ZIP="local/for-friends/Lantern-$VERSION.zip"
-  mkdir -p "${ZIP:h}"; ditto -c -k --norsrc --keepParent "$APP" "$ZIP"; echo "zipped $ZIP"
-fi
+[[ -z $DMG ]] || scripts/make-dmg.sh "$APP" "$DMG" "Lantern $STAGE"

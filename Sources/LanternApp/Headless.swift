@@ -5,6 +5,17 @@ import SwiftUI
 /// Work that must never show a window: `--render <folder>` writes every screen to PNG,
 /// `--check` drives the model against scripted data.
 enum Headless {
+    static let usage = """
+        \(AppVersion.name)
+        Without an option it opens the app.
+
+          --render <folder>   draw every screen to pictures, without a window
+          --check             drive the app against made-up data, without a window
+          --preview <scene>   open the app with made-up data; nothing real is touched
+                              \(PreviewScene.allCases.map(\.rawValue).joined(separator: " "))
+          --help              this text
+        """
+
     static func value(after flag: String, in arguments: [String]) -> String? {
         guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
         return arguments[index + 1]

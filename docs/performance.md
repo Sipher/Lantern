@@ -1,14 +1,17 @@
 # Performance
 
-Measured on one Mac (M4 Pro, macOS 26.2, 1440p at 165 Hz) on 2026-12-26, with `lantern-check fps`. One match each, so
-these are hints, not proof.
+Measured on one Mac (M4 Pro, macOS 26.2, 1440p at 165 Hz) on 2026-12-26 and 27, with `lantern-check fps`. One match each, except the
+long session, so these are hints, not proof.
 
 | Real play | Average fps | 1% low | Frames over 25 ms a minute |
 |---|---|---|---|
 | Deadlock, lowest settings, render scale 50%, League of Legends open | 92 | not split out | 14 |
 | The same, League closed | 95 | 37 | 11 |
 | Deadlock, render scale 100%, League closed | 83 | 26 | 37 |
+| Deadlock, low settings, render scale 100%, DXMT 0.81, one session of about 4 hours (2026-12-27) | 83 | 41 | 40 |
 | Counter-Strike 2, MSAA 2x, HDR quality, two other games open | 80 in the best minute | not known | not known |
+
+The slowest 30 seconds of the long session averaged 51 fps.
 
 ## What we know
 
@@ -17,6 +20,8 @@ these are hints, not proof.
 - Render scale 50% gave the most in Deadlock. Closing other games helps the spikes more than the average.
 - The first minutes of a game stutter while shaders are built. They are kept, so it gets better with play.
 - Deadlock's Vulkan mode crashed after about half a minute; Lantern sets it to `-dx11`.
+- DXMT 0.81 did not change the average in Deadlock (83 and 83). The 1% low was 41 against 26, with about as many frames over 25 ms (40 against 37
+  a minute). These were different matches, so this doesn't prove that DXMT 0.81 is steadier.
 - Quiet places like the hideout say nothing about a match. Compare match with match.
 
 ## Not tried yet
