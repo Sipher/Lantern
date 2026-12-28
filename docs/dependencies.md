@@ -29,7 +29,7 @@ They stay because the set of recipes is locked as a whole.
 
 ## DXMT v0.81
 
-The owner approved it on 2026-12-27, 19 days after its release, and made it the default the same day, after Steam's Shift+Tab menu showed in Deadlock.
+It became the default on 2026-12-27, 19 days after its release, because Steam's Shift+Tab menu shows with it in Deadlock.
 The engine's DXMT stays a choice in Settings, and Lantern falls back to it whenever these files are missing or differ. The SHA-256 is the one GitHub names for the file. Nobody has read the whole diff between
 the engine's DXMT (Highball's commit `331c552`) and v0.81. The two branched apart, so v0.81 is not simply newer. Highball's seven own commits in v0.81:
 
@@ -51,10 +51,10 @@ here with either DXMT. A game started in Steam's own window gets the DXMT Steam 
 
 ## The update rule
 
-Nothing in this list updates by itself. The private mirrors of the upstream repos never sync automatically.
+Nothing in this list updates by itself. We keep copies of the upstream repos, and they never sync automatically.
 We stay on these versions until somebody decides to move.
 
-1. Fetch the new version into the mirror by hand. Choose one release or commit and write it down.
+1. Fetch the new version into our copy by hand. Choose one release or commit and write it down.
 2. Read the whole upstream diff from the locked commit to the new one. For an engine file, also read its release
    notes and the build script or patch behind it. Look for new addresses, new programs and changed fingerprints.
 3. Wait two weeks after the release. Then check that the file at the address still has the same SHA-256, and
@@ -72,11 +72,11 @@ We stay on these versions until somebody decides to move.
 
 ## Rebuilding steam-pin.exe
 
-`helpers/steam-pin/build.sh <output.exe>` gives the same bytes every time from the same source and Go version.
-The shipped file was built before that was so: it also holds the git state it was built from, and it was linked without
-`-H windowsgui`, which the script had then. Go 1.24.5 with
-`-trimpath -ldflags "-s -w"`, on commit `795b2b1` with today's `main.go` not yet committed, gives exactly the shipped file
-(checked on 2026-12-27).
+`helpers/steam-pin/build.sh <output.exe>` gives exactly the shipped file, from the source beside it and Go 1.24.5. Another Go version is refused.
+`scripts/check.sh` rebuilds it and compares the bytes. Without that Go version it says that it skipped this.
+
+The file was last rebuilt on 2026-12-28. The source did not change, but the one before also held the git state of the Mac that built it.
+The rebuilt file has not typed a PIN in a real Steam yet; the one before had.
 
 ## What this does not cover
 

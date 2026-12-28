@@ -19,6 +19,13 @@ check_author() {
 }
 check_sources() { python3 -I scripts/check-sources.py Resources; }
 check_refusals() { python3 -I scripts/check-sources-test.py | tail -1; }
+check_helper() {   # steam-pin.exe is what its source gives. Only the locked Go makes the same bytes
+  local want have; want=go$(plutil -extract toolchain.go.version raw -o - dependencies.lock.json)
+  have=$(GOTOOLCHAIN=local go env GOVERSION 2>/dev/null)
+  [[ $have == $want ]] || { echo "  steam-pin.exe was not rebuilt: that needs $want, and this Mac has ${have:-no Go}"; return 3; }
+  helpers/steam-pin/build.sh "$TMP/steam-pin.exe" || return 1
+  cmp "$TMP/steam-pin.exe" Resources/tools/steam-pin.exe && echo "  steam-pin.exe rebuilt with $want: the same bytes"
+}
 check_kit() { scripts/check-kit.sh; }
 check_tests() {
   swift build --build-tests -j 6 --scratch-path .build-core 2>&1 | grep -E 'error:|warning: unre|Compiling|Build complete' | tail -15
@@ -29,12 +36,17 @@ check_tests() {
   return $pipestatus[1]
 }
 
-checks=(private author sources refusals kit tests) pids=() all=0 i=0
+checks=(private author sources refusals helper kit tests) pids=() skipped=() all=0 i=0
 for c in $checks; do check_$c >"$TMP/$c" 2>&1 & pids+=($!); done
 for c in $checks; do
   (( i++ ))
-  if wait $pids[i]; then echo "PASS $c"; else echo "FAIL $c"; all=1; fi
+  wait $pids[i]
+  case $c:$? in
+    *:0) echo "PASS $c" ;;
+    helper:3) echo "SKIPPED $c"; skipped+=($c) ;;
+    *) echo "FAIL $c"; all=1 ;;
+  esac
   cat "$TMP/$c"
 done
-echo "$([[ $all == 0 ]] && echo 'all passed' || echo FAILED) in ${SECONDS}s"
+echo "$([[ $all == 0 ]] && echo 'all passed' || echo FAILED)${skipped:+, skipped: $skipped} in ${SECONDS}s"
 exit $all

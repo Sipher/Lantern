@@ -227,12 +227,12 @@
     {
       "path": "tools/steam-pin.exe",
       "name": "Family View helper",
-      "version": "source in helpers/steam-pin, built with Go 1.24.5",
+      "version": "helpers/steam-pin/build.sh with Go 1.24.5 gives exactly this file",
       "licence": "GPL-3.0; the Go runtime in it is BSD-3-Clause",
       "origin": "built here from helpers/steam-pin",
       "use": "types the Family View PIN",
-      "sha256": "0d87a3f2c78441851494c0c919719d0771e992503162617ba18ccfa52d6d32e9",
-      "size": 1354240
+      "sha256": "4a9a1c91bdbce09868b770090ce6f95363143eadc75577187af63187480e0c60",
+      "size": 1353728
     }
   ],
   "dataSets": [
