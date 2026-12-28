@@ -9,8 +9,9 @@ public struct MacGameMode: Equatable, Sendable {
     /// The number macOS gives a session with a game in full screen, 0 without one.
     let fullScreenSession: UInt64?
 
-    /// What the numbers mean on macOS 26.2 (2026-12-28): the log said "paused" while 2 was read. macOS's gamepolicyd posts the same
-    /// value that it writes to the log as a word, and lists the words in the order off, on, paused. 0 and 1 were not read live yet.
+    /// What the numbers mean on macOS 26.2 (2026-12-28): the log said "on" while 1 was read and "paused" while 2 was.
+    /// macOS's gamepolicyd posts the same value that it writes to the log as a word, and lists the words in the order off, on, paused.
+    /// 0 was not read live yet.
     var word: String {
         switch status { case 0: "off"; case 1: "on"; case 2: "paused"; case nil: "unknown"; case let other?: String(other) }
     }

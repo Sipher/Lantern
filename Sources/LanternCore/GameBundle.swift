@@ -6,6 +6,7 @@ import Security
 
 /// A small app around a copy of Wine's loader, so that macOS takes what runs in it for a game and can switch Game Mode on.
 /// macOS reads the `Info.plist` around the program file of a process; a bare file has none (gamepolicyd's log, 2026-12-27 and 28).
+/// Seen with Deadlock on macOS 26.2 (2026-12-28): Game Mode went on, in a borderless window that covers the screen.
 /// It lies in the engine's `bin` as `<Game>.app/Contents/MacOS/<Game>`, and `bin/wine` links into it.
 struct GameBundle {
     enum Failure: Error, Equatable { case taken, inUse, signature(Int32), noLibraries, system(String, Int32) }

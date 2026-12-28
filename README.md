@@ -16,6 +16,7 @@ This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, 
 | Deadlock | Played for four hours in one session. 83 frames a second on average at 1440p with low settings; the slowest 30 seconds averaged 51 |
 | Counter-Strike 2 | Starts and can be played. No full match tested yet |
 | Steam's Shift+Tab menu | Works in Deadlock. Not confirmed in other games |
+| macOS Game Mode | Turns on by itself when a game you start with Play fills the screen. Seen in Deadlock on macOS 26.2, not yet in other games. We haven't measured a speed gain |
 | Other games | Not tested by us. The ratings in the app come from community reports and are no guarantee |
 | Setup on a new Mac | The parts were tested. A whole setup of this version from nothing, or on another Mac, was not |
 

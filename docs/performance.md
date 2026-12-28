@@ -1,6 +1,6 @@
 # Performance
 
-Measured on one Mac (M4 Pro, macOS 26.2, 1440p at 165 Hz) on 2026-12-26 and 27, with `lantern-check fps`. One match each, except the
+Measured on one Mac (M4 Pro, macOS 26.2, 1440p at 165 Hz) from 2026-12-26 to 28, with `lantern-check fps`. One match each, except the
 long session, so these are hints, not proof.
 
 | Real play | Average fps | 1% low | Frames over 25 ms a minute |
@@ -22,11 +22,14 @@ The slowest 30 seconds of the long session averaged 51 fps.
 - Deadlock's Vulkan mode crashed after about half a minute; Lantern sets it to `-dx11`.
 - DXMT 0.81 did not change the average in Deadlock (83 and 83). The 1% low was 41 against 26, with about as many frames over 25 ms (40 against 37
   a minute). These were different matches, so this doesn't prove that DXMT 0.81 is steadier.
+- macOS's Game Mode: no difference measured, and this was not a proper test. Deadlock on 2026-12-28, borderless, one session. On, 2 minutes: 91 fps on
+  average, 1% low 27, 20 frames over 25 ms a minute. Paused, 1 min 40 s: 93, 23 and 21. The scenes differed, paused is not the same as switched off, and
+  other apps took two to three cores.
 - Quiet places like the hideout say nothing about a match. Compare match with match.
 
 ## Not tried yet
 
-macOS's Game Mode, which needs the game in full screen: what it gives in frames is not measured. `fps_max 82` for steadier frames, a mouse at 500 Hz, a newer engine in a separate home folder.
+A proper test of macOS's Game Mode: the same scene with it on and switched off, and nothing else open. `fps_max 82` for steadier frames, a mouse at 500 Hz, a newer engine in a separate home folder.
 
 ## How to measure
 

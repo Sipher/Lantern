@@ -39,7 +39,7 @@ find "$APP" -name .DS_Store -delete
 # Under Resources, not Contents: stray files at the bundle's top level break the signature.
 cp -X LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
 
-# LSApplicationCategoryType games: lets macOS Game Mode apply to the Wine processes the app starts.
+# LSApplicationCategoryType games: Lantern itself counts as a game for macOS. The games it starts have a bundle of their own (GameBundle.swift).
 # NSMicrophoneUsageDescription / NSLocalNetworkUsageDescription: Wine is a child of this app, so
 # macOS attributes its microphone (voice chat) and LAN use (Steam, game discovery) to Lantern, and
 # without the text the microphone is denied silently.

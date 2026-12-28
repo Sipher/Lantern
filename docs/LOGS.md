@@ -81,12 +81,12 @@ Lantern reads what macOS announces to every program, whenever it looks around an
 | Value | Meaning |
 |---|---|
 | `off` (0) | macOS knows no open game |
-| `on` (1) | Game Mode is on |
+| `on` (1) | Game Mode is on: a game is in front and covers the screen, borderless is enough |
 | `paused` (2) | a game is open, but not in front in full screen. Lantern itself counts as a game, so this is the usual value while it is open |
 | another number | not known; logged as it came |
 
-2 was read on macOS 26.2 while macOS's log said "paused". 0 and 1 come from the order of the words in macOS's gamepolicyd, which posts the same value
-it logs, and were not read live yet. `full_screen_game` is true while macOS has a full screen gaming session, whichever game it is.
+1 and 2 were read on macOS 26.2 while macOS's log said "on" and "paused" (2026-12-28). 0 comes from the order of the words in macOS's gamepolicyd, which
+posts the same value it logs, and was not read live yet. `full_screen_game` is true while macOS has a full screen gaming session, whichever game it is.
 
 `lantern-check gamemode` also shows the lines of gamepolicyd: `Found game GameProcess(Optional("<name>"), ... labelReason=infoPlist)` means that macOS took a game
 started by Lantern for one. It takes an administrator's account, and it names games outside Lantern too.
@@ -126,8 +126,8 @@ has them, `log stream` doesn't.
 - **`family_view.front result="macOS kept another app in front"`**: nothing was typed. Test PIN names the app to the player; the log never does.
 - **A wrong name in the Dock**: `dock_name` says from when a name held. "Steam Lantern" on a game means that it was started in Steam's own window, that
   Steam wasn't ready in time (`before_play.steam signed_in=false`), or that it took more than six minutes to start. `"gameNames": false` in `settings.json` turns names off.
-- **Game Mode stays `paused` in a game**: look for `as_game=true` in `dock_name`, then for `Found game` in `lantern-check gamemode`. Both there: the game isn't in full screen
-  for macOS, so try its Fullscreen setting. A game started in Steam's own window is not marked. `"macGameMode": false` in `settings.json` turns the marking off, and so does
+- **Game Mode stays `paused` in a game**: look for `as_game=true` in `dock_name`, then for `Found game` in `lantern-check gamemode`. Both there: the game doesn't cover the
+  screen or isn't in front. Borderless at the screen's full size was enough for Deadlock; else try its Fullscreen setting. A game started in Steam's own window is not marked. `"macGameMode": false` in `settings.json` turns the marking off, and so does
   `"gameNames": false`, because the marking hangs on the file with the name.
 - **`dxmt.fallback`**: the files in `graphics/dxmt-0.81` are missing or differ from the lock, or are still downloading, and this start used the engine's DXMT.
   Lantern fetches them by itself while no game runs: after a start, an hour after a failed download (`dxmt.failed again=...`), and at once when Graphics in Settings changes to
