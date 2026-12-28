@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lantern for Mac</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lantern runs the Windows version of Steam and its games on Macs with an Apple chip. Free and open source. An early alpha.">
+<link rel="icon" href="img/icon.png">
+<style>
+:root{color-scheme:dark;--ground:#12100d;--raised:#211c17;--text:#f6eee3;--soft:#c9bdad;--ember:#f39a4b;--line:#f6eee324}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--ground);color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.logo{font-stretch:125%;font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,64px)}h2{font-size:clamp(27px,3.2vw,40px)}h3{font-size:18px;line-height:1.3}
+p{margin:0;max-width:62ch}a{color:var(--ember);text-underline-offset:3px}a:focus-visible{outline:3px solid var(--text);outline-offset:3px;border-radius:6px}
+.band{padding:clamp(48px,7vw,104px) max(6vw,20px,calc(50vw - 580px))}
+header.band{padding-block:22px 0;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;position:relative;z-index:1}
+.logo{font-size:20px;margin-right:auto;color:var(--text);text-decoration:none}.logo span{font-size:14px;font-weight:600;color:var(--ember);margin-left:6px}
+nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{color:var(--soft);text-decoration:none;padding:10px 0}nav a:hover{color:var(--text)}
+.night{background:radial-gradient(circle at 76% 58%,#a4552a8c 0,#7a3a1a55 24%,#3a1f1040 44%,#12100d00 68%)}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center;padding-top:40px}
+.hero p{color:var(--soft);font-size:19px;margin:22px 0 32px;max-width:46ch}.hero svg{width:100%;max-height:600px;display:block}
+.button{display:inline-block;background:var(--ember);color:#1c0f04;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:10px}.button:hover{filter:brightness(1.08)}
+.hero small{display:block;margin-top:16px;color:var(--soft);font-size:15px}
+.raised{background:var(--raised);overflow:clip}
+figure{margin:40px 0 0}figure img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 70px #0009}
+figcaption{color:var(--soft);font-size:14px;margin-top:14px}
+.lead{color:var(--soft);margin-top:16px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:44px}.three p{color:var(--soft);margin-top:8px}
+code{font:.9em ui-monospace,Menlo,monospace;color:var(--text);display:inline-block}
+table{width:100%;border-collapse:collapse;margin-top:32px}th,td{text-align:left;vertical-align:top;padding:16px 20px 16px 0;border-top:1px solid var(--line)}th{width:32%;font-weight:700}td{color:var(--soft)}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,6vw,80px);align-items:center}.split figure{margin:0}
+ol{padding-left:22px;margin:24px 0 0}li{padding:6px 0 6px 6px;color:var(--soft)}li::marker{color:var(--ember);font-weight:700}li b{color:var(--text)}
+strong{color:var(--text)}
+.ember{background:var(--ember);color:#1c0f04}.ember .lead,.ember p{color:#1c0f04}.ember a{color:#1c0f04}.ember p+p{margin-top:16px}.aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px clamp(32px,6vw,80px)}.aside .lead:first-child{margin-top:0}
+footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
+@media(max-width:760px){.hero,.split,.three,.aside{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:340px}.night{background:radial-gradient(circle at 50% 78%,#a4552a8c 0,#7a3a1a55 26%,#12100d00 60%)}th{width:38%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="night">
+<header class="band">
+  <a class="logo" href="#top">Lantern<span>Alpha</span></a>
+  <nav><a href="#works">What works</a><a href="#install">Install</a><a href="#risk">Online play</a><a href="https://github.com/Sipher/Lantern">GitHub</a></nav>
+</header>
+<main id="top" class="band hero">
+  <div>
+    <h1>Windows Steam games, on your Mac</h1>
+    <p>Lantern sets up the Windows version of Steam on a Mac with an Apple chip and starts your games from one window. No Windows licence and no subscription.</p>
+    <a class="button" href="https://github.com/Sipher/Lantern/releases">Download Lantern Alpha</a>
+    <small>Version 0.1.0, free and open source. M1 or newer, macOS 14 to 27, tested on 26.2.</small>
+  </div>
+  <svg viewBox="-215 0 430 700" role="img" aria-label="A lit lantern">
+    <defs>
+      <linearGradient id="m"><stop stop-color="#2b211b"/><stop offset=".5" stop-color="#6b5445"/><stop offset="1" stop-color="#2b211b"/></linearGradient>
+      <linearGradient id="b"><stop stop-color="#1c1512"/><stop offset=".5" stop-color="#4a392f"/><stop offset="1" stop-color="#1c1512"/></linearGradient>
+      <linearGradient id="u" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="#f39a4b" stop-opacity="0"/><stop offset="1" stop-color="#f39a4b" stop-opacity=".45"/></linearGradient>
+      <radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="420" r="225"><stop stop-color="#ffe3a6"/><stop offset=".3" stop-color="#ffb04f"/><stop offset=".62" stop-color="#eb7420" stop-opacity=".95"/><stop offset="1" stop-color="#9c3a12" stop-opacity=".9"/></radialGradient>
+      <radialGradient id="f" gradientUnits="userSpaceOnUse" cx="0" cy="450" r="80"><stop stop-color="#ffd684"/><stop offset="1" stop-color="#fff4d6"/></radialGradient>
+      <radialGradient id="p"><stop stop-color="#f39a4b" stop-opacity=".55"/><stop offset=".5" stop-color="#f39a4b" stop-opacity=".14"/><stop offset="1" stop-color="#f39a4b" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cy="642" rx="215" ry="50" fill="url(#p)"/>
+    <path d="M-100 142C-98 62-56 18 0 18S98 62 100 142" fill="none" stroke="url(#m)" stroke-width="32"/>
+    <path d="M-152 248C-184 350-176 450-124 540H124C176 450 184 350 152 248Z" fill="#1d130b"/>
+    <path d="M-152 248C-184 350-176 450-124 540H124C176 450 184 350 152 248Z" fill="url(#g)"/>
+    <path d="M16 286C26 346 68 368 68 424 68 466 38 494 0 494S-68 466-68 424C-68 364 4 362 16 286Z" fill="url(#f)"/>
+    <path d="M-104 248C-126 350-126 446-92 540M104 248C126 350 126 446 92 540" fill="none" stroke="#3a2113" stroke-width="16"/>
+    <path id="c" d="M-84 98Q0 72 84 98C116 150 150 170 198 190Q202 210 184 210H-184Q-202 210-198 190C-150 170-116 150-84 98Z" fill="url(#m)"/>
+    <path d="M-84 98Q0 72 84 98C116 150 150 170 198 190Q202 210 184 210H-184Q-202 210-198 190C-150 170-116 150-84 98Z" fill="url(#u)"/>
+    <path d="M-146 208H146V220H-146Z" fill="#24150c"/>
+    <rect x="-166" y="218" width="332" height="34" rx="16" fill="url(#m)"/><rect x="-138" y="246" width="276" height="5" rx="2.5" fill="#ffc27a" opacity=".8"/>
+    <path d="M-110 574H110L142 628Q146 644 130 644H-130Q-146 644-142 628Z" fill="url(#b)"/>
+    <rect x="-149" y="538" width="298" height="42" rx="20" fill="url(#m)"/><rect x="-116" y="539" width="232" height="5" rx="2.5" fill="#ffc27a" opacity=".8"/>
+  </svg>
+</main>
+</div>
+
+<section class="band raised">
+  <h2>Pick a game, press Play</h2>
+  <p class="lead">Lantern chooses how a game's graphics are translated and starts it through Steam. You don't have to configure Wine yourself.</p>
+  <figure><img src="img/library.jpg" width="2200" height="1440" alt="Lantern's library, with Counter-Strike 2 selected and a Play button" loading="lazy"><figcaption>Lantern with an example library. The app shows each game's own artwork.</figcaption></figure>
+  <div class="three">
+    <div><h3>Your Steam library</h3><p>Sign in to Steam as usual. Search your games and the Steam store in Lantern. To install or buy one, it takes you to Steam.</p></div>
+    <div><h3>Advice for each game</h3><p>Ratings and advice from a community list of more than 1,100 games. Lantern tells you when a game is known not to work.</p></div>
+    <div><h3>Kept to itself</h3><p>Steam and your games live in one folder on your Mac. Delete the folder and they are gone.</p></div>
+  </div>
+</section>
+
+<section class="band" id="works">
+  <h2>What works today</h2>
+  <p class="lead">This is an alpha, tested so far on one Mac with an M4 Pro. Other Macs and games may behave differently.</p>
+  <table>
+    <tr><th>Deadlock</th><td>Played for four hours in one session: 83 frames a second on average at 1440p with low settings. The slowest 30 seconds averaged 51.</td></tr>
+    <tr><th>Counter-Strike 2</th><td>Starts and can be played, but we haven't tested a full match yet. Expect stutter in the first minutes while graphics are prepared.</td></tr>
+    <tr><th>Steam's Shift+Tab menu</th><td>Works in Deadlock. Not confirmed in other games yet.</td></tr>
+    <tr><th>macOS Game Mode</th><td>Turns on by itself when a game fills the screen. Seen in Deadlock on macOS 26.2. We haven't measured a speed gain.</td></tr>
+    <tr><th>Other games</th><td>Not tested by us. The ratings in the app come from reports by others.</td></tr>
+    <tr><th>Kernel anti-cheat</th><td>Does not work, and no setting changes that. This rules out games such as Valorant and Fortnite.</td></tr>
+  </table>
+</section>
+
+<section class="band raised" id="install">
+  <div class="split">
+    <div>
+      <h2>Install it</h2>
+      <ol>
+        <li><b>Open the .dmg</b> and drag Lantern onto Applications.</li>
+        <li><b>Open Lantern.</b> macOS blocks it the first time, because the app isn't registered with Apple. Click Done.</li>
+        <li><b>Allow it</b> in System Settings, under Privacy &amp; Security, with Open Anyway, and confirm. On macOS 14, Control-click the app and choose Open.</li>
+        <li><b>Click Set up,</b> then sign in to Steam. Allow about half an hour. If Lantern says Rosetta is missing, run <code>softwareupdate --install-rosetta</code> in Terminal and try again.</li>
+      </ol>
+      <p class="lead">Setup downloads about 320 MB, plus Steam. Games need their full size: Counter-Strike 2 takes more than 70 GB.</p>
+    </div>
+    <figure><img src="img/setup.jpg" width="2200" height="1440" alt="Lantern setting up: Rosetta, compatibility engine, Windows environment, Steam" loading="lazy"></figure>
+  </div>
+</section>
+
+<section class="band ember aside" id="risk">
+  <h2>Before you play online</h2>
+  <div>
+  <p>Valve doesn't support playing Counter-Strike 2 or Deadlock this way. We found no report of a VAC ban caused by Wine, but nobody can promise it won't happen. One player on a similar setup reported two competitive cooldowns in Counter-Strike 2, and the cause is unknown. Don't use an account you can't afford to lose.</p>
+  <p>Lantern does not hide from anti-cheat or get around it.</p>
+  </div>
+</section>
+
+<section class="band aside">
+  <h2>What it's made of</h2>
+  <div>
+  <p class="lead">Lantern is built on <a href="https://github.com/gauthierpiarrette/highball">Highball</a>. <a href="https://www.winehq.org">Wine</a> runs the Windows programs, and <a href="https://github.com/3Shain/dxmt">DXMT</a> and <a href="https://github.com/doitsujin/dxvk">DXVK</a> translate their graphics. Every file Lantern downloads for its engine is locked to one version and checked before it is unpacked. Steam comes from Valve and updates itself.</p>
+  <p class="lead"><strong>It may stop working on macOS 28.</strong> Lantern needs Rosetta, Apple's translator for Intel programs. <a href="https://developer.apple.com/news/?id=w5ngl9k2">Apple says</a> macOS 27 is the last version with full Rosetta. After that, Apple keeps it only for older games that are no longer updated, and we don't know whether Lantern would count. Before then, macOS may show a warning about it.</p>
+  </div>
+</section>
+
+<footer class="band raised">
+  <p>Lantern is free software under GPL-3.0. <a href="https://github.com/Sipher/Lantern">Source code</a> · <a href="https://github.com/Sipher/Lantern/issues">Report a problem</a></p>
+  <p>Not affiliated with or endorsed by Valve, Apple, CodeWeavers or Highball. Steam, Counter-Strike and Deadlock are trademarks of Valve.</p>
+</footer>
+</body>
+</html>
