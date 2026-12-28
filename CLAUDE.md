@@ -11,7 +11,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 
 | Command | What it does |
 |---|---|
-| `scripts/check.sh` | the gate before every commit: private details, dependency lock and its self-test, kit against upstream, tests, the app's headless checks |
+| `scripts/check.sh` | the gate before every commit: private details, dependency lock and its self-test, `steam-pin.exe` rebuilt from its source (skipped without the locked Go), kit against upstream, tests, the app's headless checks |
 | `scripts/build-app.sh` | builds `.build-pack/app/Lantern.app`; the version is in `VERSION`, the stage ("Alpha") in the script. With `--dmg`: in `.build-pack/dmg`, packed as `local/for-friends/Lantern-<version>-alpha.dmg` |
 | `scripts/make-dmg.sh` | packs and checks that disk image, without a window. `dmg-layout.py` places its icons, `dmg-readme.txt` is the text inside |
 | `scripts/check-app.sh` | checks that bundle, or the one you name |
@@ -38,7 +38,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternCore/DockNames.swift` | the names of Steam and games in the Dock, and the files in the engine behind them |
 | `Sources/LanternCore/GameBundle.swift` | the small app around a game's loader, so that macOS takes the game for one and can switch Game Mode on |
 | `Sources/LanternCore/MacGameMode.swift` | reading macOS's Game Mode, for the logs and `lantern-check gamemode`. Not the "game mode" of Steam's log lines, which is msync |
-| `Sources/LanternCore/{NewerDXMT,LiveBackendDXMT}.swift` | the official DXMT 0.81: fetching, checking, the games that need the engine's own instead, and which DXMT a launch gets. The default since the build once numbered 0.5.4 (now 0.1.0) |
+| `Sources/LanternCore/{NewerDXMT,LiveBackendDXMT}.swift` | the official DXMT 0.81: fetching, checking, the games that need the engine's own instead, and which DXMT a launch gets. The default |
 | `Sources/LanternCore/FamilyView*.swift` | reading Steam's lock state, and the one try with the PIN |
 | `Sources/LanternCore/Frame*.swift` | measuring frames per second |
 | `Sources/LanternCore/{RunLog,Log*,KitLogs,Health}.swift` | logs |
@@ -47,7 +47,6 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Resources` | engine manifest, game recipes and database from upstream, unedited; `tools/steam-pin.exe` |
 | `site` | the website: one page, no scripts, nothing from other servers. Its pictures show no game artwork. Nothing publishes it yet |
 | `helpers/steam-pin` | Go source of that program, which types the PIN inside Windows |
-| `helpers/side-button` | optional: a mouse side button opens Mission Control, except in games |
 
 ## What happens on Play
 
@@ -82,6 +81,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 |---|---|
 | `docs/roadmap.md` | what works, what is only compiled, what is next |
 | `docs/dependencies.md` | the lock, the update rule, what it doesn't cover |
+| `docs/verify.md` | every network call and what looks suspicious, for visitors; the folder and tools for release builds |
 | `docs/KIT_PATCHES.md` | every difference from Highball |
 | `docs/LOGS.md` | finding out what happened on a player's Mac |
 | `docs/performance.md` | what was measured, and what didn't help |

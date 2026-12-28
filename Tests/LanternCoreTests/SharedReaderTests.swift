@@ -70,7 +70,7 @@ final class SharedReaderTests: TempFolderTests {
         let doomed = ["2026-01-01T000000Z-Games-steam.exe.log", "2026-01-02T000000Z-Games-deadlock.exe.log"]
         for name in doomed { try make(name, old) }
         let kit = "2026-01-03T000000Z-Games-x.exe.log"
-        let others = ["lantern.log", "side-button.log", "README.txt", "2026-01-03T000000Z-Other-x.exe.log", "runs/2026-01-01_00-00-00/steam.log", "runs/\(kit)", "fps/2026-01-01.json", "fps/\(kit)"]
+        let others = ["lantern.log", "other.log", "README.txt", "2026-01-03T000000Z-Other-x.exe.log", "runs/2026-01-01_00-00-00/steam.log", "runs/\(kit)", "fps/2026-01-01.json", "fps/\(kit)"]
         for name in others { try make(name, old) }
         // A folder and a link that are only named like the kit's files.
         try make("2026-01-04T000000Z-Games-folder.log/inside.txt", old)

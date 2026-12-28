@@ -47,7 +47,7 @@ public struct GameInfo: Identifiable, Equatable, Sendable {
 }
 
 public struct PlaySettings: Equatable, Codable, Sendable {
-    /// `dxmt` was 0.5.3's word for either DXMT, so neither uses it. `init(from:)` still reads it.
+    /// `dxmt` was an older version's word for either DXMT, so neither uses it. `init(from:)` still reads it.
     public enum Graphics: String, Codable, CaseIterable, Sendable {
         case automatic, newerDXMT = "dxmt-0.81", engineDXMT = "dxmt-engine", dxvk
         /// Whether the official DXMT 0.81 has to be here for it.
@@ -73,8 +73,7 @@ public struct PlaySettings: Equatable, Codable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func read<T: Decodable>(_ key: CodingKeys, _ usual: T) -> T { ((try? c.decodeIfPresent(T.self, forKey: key)) ?? nil) ?? usual }
-        // An older Lantern wrote "dxmt" and, for under an hour, a switch for 0.81 beside it. Nobody turned that switch off on
-        // purpose, so "dxmt" means DXMT rather than DXVK, and that is 0.81 now.
+        // An older version wrote "dxmt" for DXMT rather than DXVK, and that is 0.81 now.
         graphics = read(.graphics, "") == "dxmt" ? .newerDXMT : read(.graphics, .automatic)
         showPerformanceHUD = read(.showPerformanceHUD, false)
         fpsCap = read(.fpsCap, nil)

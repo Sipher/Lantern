@@ -297,7 +297,7 @@ final class FrameTests: TempFolderTests {
         let marks = GameEnd.marks(in: logs)
         try (hud(1) + "secret\n" + hud(2)).write(to: logs.appending(path: name), atomically: true, encoding: .utf8)
         try hud(3).write(to: logs.appending(path: "2026-12-26T170300Z-Games-steam.exe.log"), atomically: true, encoding: .utf8)
-        try hud(4).write(to: logs.appending(path: "side-button.log"), atomically: true, encoding: .utf8)
+        try hud(4).write(to: logs.appending(path: "other.log"), atomically: true, encoding: .utf8)
         let found = FrameCommand.output(in: logs, since: marks, pids: [7])
         XCTAssertEqual(found.lines.map(\.firstFrame), [2, 3])
         let system = HUDText.Found(lines: [line(9, end: 0, [], whole: false)])

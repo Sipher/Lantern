@@ -5,9 +5,9 @@ long session, so these are hints, not proof.
 
 | Real play | Average fps | 1% low | Frames over 25 ms a minute |
 |---|---|---|---|
-| Deadlock, lowest settings, render scale 50%, League of Legends open | 92 | not split out | 14 |
-| The same, League closed | 95 | 37 | 11 |
-| Deadlock, render scale 100%, League closed | 83 | 26 | 37 |
+| Deadlock, lowest settings, render scale 50%, another game open | 92 | not split out | 14 |
+| The same, the other game closed | 95 | 37 | 11 |
+| Deadlock, render scale 100%, no other game open | 83 | 26 | 37 |
 | Deadlock, low settings, render scale 100%, DXMT 0.81, one session of about 4 hours (2026-12-27) | 83 | 41 | 40 |
 | Counter-Strike 2, MSAA 2x, HDR quality, two other games open | 80 in the best minute | not known | not known |
 
