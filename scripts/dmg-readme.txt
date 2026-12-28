@@ -1,6 +1,7 @@
 LANTERN ALPHA
 
-This is an early test version. Things will break. Tell me what does.
+This is an early test version. Things will break. Tell us what does:
+https://github.com/Sipher/Lantern/issues
 
 
 INSTALL

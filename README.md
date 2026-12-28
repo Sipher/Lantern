@@ -66,14 +66,41 @@ View PIN stays.
 
 ## Uninstall, and where your data is
 
-Everything Lantern downloads or creates is in `~/Library/Application Support/Lantern`: the engine, the Windows
-environment, Steam, your games and the logs. It is separate from CrossOver, Highball and Steam for Mac.
+The engine, the Windows environment, Steam, your games, the logs and a saved PIN are in `~/Library/Application Support/Lantern`.
+It is separate from CrossOver, Highball and Steam for Mac. Outside that folder Lantern keeps three small things, named in step 4.
 
 1. Quit your game and Steam, then Lantern.
 2. Move Lantern from Applications to the Trash.
 3. To remove Steam and every game too, move `~/Library/Application Support/Lantern` to the Trash. Game saves that are
    not in Steam Cloud go with it, and emptying the Trash can't be undone.
-4. If you like, also delete `~/Library/Preferences/local.lantern.app.plist`.
+4. For the rest, move these to the Trash too. In Finder, **Go > Go to Folder** takes you to each:
+   - `~/Library/Caches/Lantern` (game pictures, up to 300 MB)
+   - `~/Library/HTTPStorages/local.lantern.app` (macOS's notes on the picture servers)
+   - `~/Library/Preferences/local.lantern.app.plist` (the game you last selected, the messages you hid)
+
+macOS and the games also keep caches in the system's own temporary folders, which Lantern doesn't manage.
+
+## Check it yourself
+
+You don't have to trust us. [docs/verify.md](docs/verify.md) has the details and the commands.
+
+**What it connects to.** Lantern has no telemetry, no account and no update check. It opens these connections and no others:
+
+- **GitHub**, for the engine and DXMT 0.81, at setup or after an update. Every file is checked against a locked SHA-256.
+- **Valve**, for Steam's installer (checked the same way), for the pictures of your games, and for the store search: it sends the words you type and your
+  two-letter region.
+
+Steam, the games and links you click are not covered by this. They connect where they want.
+
+**What may look suspicious, and why it is there:**
+
+- `steam-pin.exe` types your Family View PIN into Steam's window, only if you save one. Its source is in `helpers/steam-pin`.
+- Copies of `wine` are named after your games and signed on your Mac, so that the Dock shows the game's name and Game Mode can turn on.
+- During a game Lantern reads the names and processor use of your other apps, to tell you what slows it. That stays on your Mac.
+- The app is not notarized, and it is stripped: the debug symbols are out, because they name folders of the Mac that built it.
+- A saved PIN is in an encrypted file, with a key that only your Mac's security chip can use. Other programs in your account could ask the chip too.
+
+**Build it and compare.** The same source and tools give the same bytes, for the app and for `steam-pin.exe`.
 
 ## For developers
 
@@ -83,7 +110,7 @@ You need Xcode or the Command Line Tools with Swift 5.10 or newer.
     scripts/check-app.sh          # checks that bundle, without opening it
     scripts/install.sh            # copies it to /Applications; refuses while Lantern runs, and to replace another app
     scripts/build-app.sh --dmg    # builds the disk image, into local/for-friends
-    scripts/check.sh              # every check before a commit: private details, dependencies, tests
+    scripts/check.sh              # every check before a commit: private details, dependencies, steam-pin.exe, tests
 
 `check.sh` compares the code with upstream and needs a clone of Highball; [CLAUDE.md](CLAUDE.md) says where. That file is
 also the map of the code, for people and agents. The app is signed ad hoc. The icon is drawn in code: after a change,
@@ -104,3 +131,4 @@ Lantern as a whole is GPL-3.0 (see [LICENSE](LICENSE)) because it includes Highb
 lists the other components and their licences.
 
 Lantern is not affiliated with or endorsed by Highball, CodeWeavers (CrossOver), Valve or Apple.
+Steam, Counter-Strike and Deadlock are trademarks of Valve.

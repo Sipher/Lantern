@@ -22,9 +22,10 @@ python3 -I scripts/check-sources.py Resources
 
 # The SDK version is passed to the linker by hand, as Highball does: some SwiftPM versions otherwise
 # record the deployment target (14.0) as the SDK and macOS 26+ draws the app in its compatibility look.
+# -reproducible keeps the time of the build out of the program, so that anyone can rebuild a release and compare (docs/verify.md).
 SDK_VERSION=$(xcrun --sdk macosx --show-sdk-version)
 taskpolicy -b swift build -c release -j 3 --scratch-path $SCRATCH --product Lantern \
-  -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
+  -Xlinker -reproducible -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
 BIN_DIR=$(swift build -c release --scratch-path $SCRATCH --show-bin-path)
 
 if pgrep -f "^${PWD}/$APP/Contents/MacOS/Lantern" >/dev/null; then echo "error: that build is running; quit it first" >&2; exit 1; fi
