@@ -19,6 +19,12 @@ check_author() {
 }
 check_sources() { python3 -I scripts/check-sources.py Resources; }
 check_refusals() { python3 -I scripts/check-sources-test.py | tail -1; }
+check_changelog() {   # this version is in both changelogs, and their bullets are the same
+  local v; v=$(<VERSION)
+  grep -qxF "## $v" CHANGELOG.md || { echo "  CHANGELOG.md has no entry for $v"; return 1; }
+  grep -qF "<h2 id=\"$v\">" site/changelog.html || { echo "  site/changelog.html has no entry for $v"; return 1; }
+  diff <(sed -n 's/^- //p' CHANGELOG.md) <(sed -n 's/^ *<li>\(.*\)<\/li>$/\1/p' site/changelog.html)
+}
 check_helper() {   # steam-pin.exe is what its source gives. Only the locked Go makes the same bytes
   local want have; want=go$(plutil -extract toolchain.go.version raw -o - dependencies.lock.json)
   have=$(GOTOOLCHAIN=local go env GOVERSION 2>/dev/null)
@@ -36,7 +42,7 @@ check_tests() {
   return $pipestatus[1]
 }
 
-checks=(private author sources refusals helper kit tests) pids=() skipped=() all=0 i=0
+checks=(private author sources refusals changelog helper kit tests) pids=() skipped=() all=0 i=0
 for c in $checks; do check_$c >"$TMP/$c" 2>&1 & pids+=($!); done
 for c in $checks; do
   (( i++ ))

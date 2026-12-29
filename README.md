@@ -24,7 +24,7 @@ This is **0.1.1, an early alpha**. Things will break. It was tested on one Mac, 
 | What is new in 0.1.1 | Tested with made-up data and pictures. Not yet seen with a real Steam |
 | Setup on a new Mac | The parts were tested. A whole setup of this version from nothing, or on another Mac, was not |
 
-[docs/roadmap.md](docs/roadmap.md) has the full list of what is proven and what isn't.
+[CHANGELOG.md](CHANGELOG.md) says what changed in each version. [docs/roadmap.md](docs/roadmap.md) has the full list of what is proven and what isn't.
 
 ## What you need
 
@@ -135,7 +135,7 @@ You need Xcode or the Command Line Tools with Swift 5.10 or newer.
 
 `check.sh` compares the code with upstream and needs a clone of Highball; [CLAUDE.md](CLAUDE.md) says where. That file is
 also the map of the code, for people and agents. The app is signed ad hoc. The icon is drawn in code: after a change,
-run `swift scripts/make-icon.swift Resources`. The website is one page without scripts, `site/index.html`;
+run `swift scripts/make-icon.swift Resources`. The website is two pages without scripts, `site/index.html` and `site/changelog.html`;
 `swift scripts/make-card.swift` draws the picture that links to it show.
 
 **Dependencies are locked.** Every third-party file has one version and one SHA-256 in `dependencies.lock.json`. Lantern
