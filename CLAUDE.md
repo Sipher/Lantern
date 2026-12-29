@@ -52,7 +52,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternCheck` | the command line tool |
 | `Sources/HighballKit` | Highball v0.10.32, locked (RULES.md 3) |
 | `Resources` | engine manifest, game recipes and database from upstream, unedited; `tools/steam-pin.exe` |
-| `site` | the website: one page, no scripts, nothing from other servers. Its pictures show no game artwork. Nothing publishes it yet |
+| `site` | the website: one page, no scripts, nothing from other servers. Its pictures show no game artwork. `scripts/make-card.swift` draws `img/card.png`, the preview of a link. Published by hand from a branch of its own, at https://sipher.github.io/Lantern/ |
 | `helpers/steam-pin` | Go source of that program, which types the PIN inside Windows |
 
 ## Before the first game

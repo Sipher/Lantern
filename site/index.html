@@ -2,9 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Lantern for Mac</title>
+<title>Play Windows Steam Games on Mac | Lantern</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Lantern runs the Windows version of Steam and its games on Macs with an Apple chip. Free and open source. An early alpha.">
+<meta name="description" content="Lantern is a free, open source app that runs Windows Steam games on Apple silicon Macs. No Windows needed. Games come from your own Steam account.">
+<link rel="canonical" href="https://sipher.github.io/Lantern/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lantern">
+<meta property="og:url" content="https://sipher.github.io/Lantern/">
+<meta property="og:title" content="Play Windows Steam Games on Mac | Lantern">
+<meta property="og:description" content="Lantern is a free, open source app that runs Windows Steam games on Apple silicon Macs. No Windows needed. Games come from your own Steam account.">
+<meta property="og:image" content="https://sipher.github.io/Lantern/img/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A lit lantern beside the words: Play Windows Steam games on your Mac">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Play Windows Steam Games on Mac | Lantern">
+<meta name="twitter:description" content="Lantern is a free, open source app that runs Windows Steam games on Apple silicon Macs. No Windows needed. Games come from your own Steam account.">
+<meta name="twitter:image" content="https://sipher.github.io/Lantern/img/card.png">
 <link rel="icon" href="img/icon.png">
 <style>
 :root{color-scheme:dark;--ground:#12100d;--raised:#211c17;--text:#f6eee3;--soft:#c9bdad;--ember:#f39a4b;--line:#f6eee324}
@@ -23,6 +37,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{color:var(--soft);text-decorati
 .hero p{color:var(--soft);font-size:19px;margin:22px 0 32px;max-width:46ch}.hero svg{width:100%;max-height:600px;display:block}
 .button{display:inline-block;background:var(--ember);color:#1c0f04;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:10px}.button:hover{filter:brightness(1.08)}
 .hero small{display:block;margin-top:16px;color:var(--soft);font-size:15px}
+.hero small+small{margin-top:4px}
 .raised{background:var(--raised);overflow:clip}
 figure{margin:40px 0 0}figure img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 70px #0009}
 figcaption{color:var(--soft);font-size:14px;margin-top:14px}
@@ -30,6 +45,7 @@ figcaption{color:var(--soft);font-size:14px;margin-top:14px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:44px}.three p{color:var(--soft);margin-top:8px}
 code{font:.9em ui-monospace,Menlo,monospace;color:var(--text);display:inline-block}
 table{width:100%;border-collapse:collapse;margin-top:32px}th,td{text-align:left;vertical-align:top;padding:16px 20px 16px 0;border-top:1px solid var(--line)}th{width:32%;font-weight:700}td{color:var(--soft)}
+.questions{display:grid;gap:32px;margin-top:40px}.questions p{color:var(--soft);margin-top:8px}
 .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,6vw,80px);align-items:center}.split figure{margin:0}
 ol{padding-left:22px;margin:24px 0 0}li{padding:6px 0 6px 6px;color:var(--soft)}li::marker{color:var(--ember);font-weight:700}li b{color:var(--text)}
 strong{color:var(--text)}
@@ -38,18 +54,22 @@ footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
 @media(max-width:760px){.hero,.split,.three,.aside{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:340px}.night{background:radial-gradient(circle at 50% 78%,#a4552a8c 0,#7a3a1a55 26%,#12100d00 60%)}th{width:38%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lantern","url":"https://sipher.github.io/Lantern/","description":"Lantern is a free, open source app that runs Windows Steam games on Apple silicon Macs. No Windows needed. Games come from your own Steam account.","image":"https://sipher.github.io/Lantern/img/card.png","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS","license":"https://www.gnu.org/licenses/gpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
 </head>
 <body>
 <div class="night">
 <header class="band">
   <a class="logo" href="#top">Lantern<span>Alpha</span></a>
-  <nav><a href="#works">What works</a><a href="#install">Install</a><a href="#risk">Online play</a><a href="https://github.com/Sipher/Lantern">GitHub</a></nav>
+  <nav><a href="#works">What works</a><a href="#install">Install</a><a href="#risk">Online play</a><a href="#questions">Questions</a><a href="https://github.com/Sipher/Lantern">GitHub</a></nav>
 </header>
 <main id="top" class="band hero">
   <div>
-    <h1>Windows Steam games, on your Mac</h1>
+    <h1>Play Windows Steam games on your Mac</h1>
     <p>Lantern sets up the Windows version of Steam on a Mac with an Apple chip and starts your games from one window. No Windows licence and no subscription.</p>
     <a class="button" href="https://github.com/Sipher/Lantern/releases">Download Lantern Alpha</a>
+    <small>The app is free. Paid games are bought on Steam, as usual.</small>
     <small>Version 0.1.0, free and open source. M1 or newer, macOS 14 to 27, tested on 26.2.</small>
   </div>
   <svg viewBox="-215 0 430 700" role="img" aria-label="A lit lantern">
@@ -122,6 +142,17 @@ footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
   <div>
   <p>Valve doesn't support playing Counter-Strike 2 or Deadlock this way. We found no report of a VAC ban caused by Wine, but nobody can promise it won't happen. One player on a similar setup reported two competitive cooldowns in Counter-Strike 2, and the cause is unknown. Don't use an account you can't afford to lose.</p>
   <p>Lantern does not hide from anti-cheat or get around it.</p>
+  </div>
+</section>
+
+<section class="band raised" id="questions">
+  <h2>Questions</h2>
+  <div class="questions">
+    <div><h3>Can I play Deadlock on a Mac?</h3><p>Yes, we did, on the one Mac we tested, with an M4 Pro. One session lasted four hours, at 83 frames a second on average at 1440p with low settings. The slowest 30 seconds averaged 51. Other Macs may do worse, and Valve doesn't support playing this way: read <a href="#risk">Before you play online</a>.</p></div>
+    <div><h3>Can I play Counter-Strike 2 on a Mac?</h3><p>It starts and can be played on our test Mac, but we haven't tested a full match yet. Expect stutter in the first minutes while graphics are prepared. Valve doesn't support playing this way, and nobody can promise that your account is safe: read <a href="#risk">Before you play online</a> first.</p></div>
+    <div><h3>Is there a free alternative to CrossOver?</h3><p>Lantern is free and open source, but it is an early alpha and made only for Steam and its games. <a href="https://www.codeweavers.com/crossover">CrossOver</a>, from CodeWeavers, is a paid app with a free trial. It runs many other Windows programs, other game stores and some DirectX 12 games, and it comes with email and phone support. Lantern is not affiliated with CodeWeavers, whose work on Wine it benefits from too.</p></div>
+    <div><h3>Does Lantern see my Steam password?</h3><p>No. You sign in inside Steam's own window, and Lantern never asks for your password. Its code never reads Steam's sign-in files; it only checks whether one of them, <code>loginusers.vdf</code>, exists. If you use Steam's Family View, you can choose to save its PIN in Lantern, in an encrypted file on your Mac.</p></div>
+    <div><h3>Does it work with Epic, GOG or Battle.net?</h3><p>No, only with Steam today. Lantern doesn't set up other stores or their launchers, and we haven't tested them.</p></div>
   </div>
 </section>
 

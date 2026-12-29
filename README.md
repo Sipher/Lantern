@@ -1,7 +1,7 @@
 # Lantern Alpha
 
-Lantern runs the Windows version of Steam, and Windows games, on Macs with an Apple chip. It sets up Windows Steam
-for you and starts your games from one window. It is free and open source, and you need no Windows licence.
+Play Windows Steam games on your Mac. Lantern is a free, open source app for Macs with an Apple chip. It sets up Windows
+Steam for you and starts your games from one window. You need no Windows licence. Games come from your own Steam account.
 
 ![Lantern's library with example games, Counter-Strike 2 selected and a Play button](site/img/library.jpg)
 
@@ -125,7 +125,8 @@ You need Xcode or the Command Line Tools with Swift 5.10 or newer.
 
 `check.sh` compares the code with upstream and needs a clone of Highball; [CLAUDE.md](CLAUDE.md) says where. That file is
 also the map of the code, for people and agents. The app is signed ad hoc. The icon is drawn in code: after a change,
-run `swift scripts/make-icon.swift Resources`. The website is one page without scripts, `site/index.html`.
+run `swift scripts/make-icon.swift Resources`. The website is one page without scripts, `site/index.html`;
+`swift scripts/make-card.swift` draws the picture that links to it show.
 
 **Dependencies are locked.** Every third-party file has one version and one SHA-256 in `dependencies.lock.json`. Lantern
 updates none of them by itself, and refuses a file that differs before it unpacks or runs it. Steam and the games
