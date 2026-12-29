@@ -26,33 +26,41 @@ final class SteamParentalLog: @unchecked Sendable {
         return unlocked.map { $0 >= Date(timeIntervalSince1970: since.timeIntervalSince1970.rounded(.down)) } ?? false
     }
 
-    /// Whether the account Steam switched Family View on for last was not unlocked since. Steam does that at every start.
-    static func isLocked(steamRoot: URL) -> Bool {
-        isLocked(in: recentText(steamRoot))
+    enum Lock: String, Sendable {
+        case locked, open
+        /// This Steam was unlocked, and then only wrote "Enabling" again. It does that when its connection comes back. On 2026-12-28 a game
+        /// started in such a Steam without another unlock. Seen once, so it is no proof that Steam is open: starting the game tells.
+        case unclear
     }
-    /// The end of Steam's file. It holds account ids: answer yes or no, never pass it on.
+
+    /// What Steam said about the lock at `since` or later, or nil when it said nothing. Give it the start of the Steam that runs: an unlock
+    /// in an earlier one says nothing, because every new one is locked. Steam's times have whole seconds.
+    static func lock(in text: String, since: Date) -> Lock? {
+        let from = Date(timeIntervalSince1970: since.timeIntervalSince1970.rounded(.down))
+        var lock: Lock?, account: Substring?, unlocked: Set<Substring> = []
+        for line in text.split(whereSeparator: \.isNewline) {
+            guard let m = line.firstMatch(of: #/^\[[^\]]*\] (Enabling parental settings for|Disabling parental settings for|Locked account ID|Unlocked account ID) (\d+)/#),
+                  let at = SteamConsole.time(of: String(line)), at >= from else { continue }
+            switch m.1.prefix(while: { $0 != " " }) {
+            case "Enabling": (lock, account) = (unlocked.contains(m.2) ? .unclear : .locked, m.2)
+            case "Locked": (lock, account) = (.locked, m.2); unlocked.remove(m.2)
+            case let word:
+                if account == nil || account == m.2 { lock = .open }
+                if word == "Unlocked", at > from { unlocked.insert(m.2) }   // one in the very second Steam started was in the Steam before
+            }
+        }
+        return lock
+    }
+    static func lock(steamRoot: URL, since: Date) -> Lock? { lock(in: recentText(steamRoot), since: since) }
+
+    /// After Steam refused a game over Family View it counts as locked, whatever its log said before, until it notes an unlock.
+    static func isLocked(steamRoot: URL, afterRefusal at: Date) -> Bool { [nil, .locked].contains(lock(steamRoot: steamRoot, since: at)) }
+
+    /// The end of Steam's file. It holds account ids: answer with a word, never pass it on.
     private static func recentText(_ steamRoot: URL) -> String { FileTail.text(steamRoot.appending(path: "logs/parental_log.txt"), last: 262_144) }
 
-    /// What Steam said about the lock at `since` or later: locked, open, or nothing yet. Steam's times have whole seconds.
-    static func state(in text: String, since: Date) -> Bool? {
-        let from = Date(timeIntervalSince1970: since.timeIntervalSince1970.rounded(.down))
-        let fresh = text.split(whereSeparator: \.isNewline).map(String.init).filter { line in
-            line.firstMatch(of: #/^\[[^\]]*\] (?:Enabling|Disabling|Locked account|Unlocked account)/#) != nil && (SteamConsole.time(of: line).map { $0 >= from } ?? false)
-        }
-        return fresh.isEmpty ? nil : isLocked(in: fresh.joined(separator: "\n"))
-    }
-    static func state(steamRoot: URL, since: Date) -> Bool? { state(in: recentText(steamRoot), since: since) }
     /// Whether this Steam has used Family View lately. Without it there is no lock to wait for.
     static func isUsed(steamRoot: URL) -> Bool { recentText(steamRoot).contains("] Enabling parental settings for") }
-
-    static func isLocked(in text: String) -> Bool {
-        var locked: Substring?
-        for line in text.split(whereSeparator: \.isNewline) {
-            if let m = line.firstMatch(of: #/^\[[^\]]*\] (?:Enabling parental settings for|Locked account ID) (\d+)/#) { locked = m.1 }
-            else if let m = line.firstMatch(of: #/^\[[^\]]*\] (?:Disabling parental settings for|Unlocked account ID) (\d+)/#), m.1 == locked { locked = nil }
-        }
-        return locked != nil
-    }
 }
 
 /// A game that Steam refused over Family View, waiting for the player to unlock it.

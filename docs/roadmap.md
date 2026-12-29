@@ -24,8 +24,8 @@
 - 🚧 What Play says until the game is there (0.1.1): unlocking, waiting for the PIN, for Steam, opening, running only with a window, didn't start. The rules are
   tested, with the times of a real Deadlock start; the pictures were looked at. On macOS 26.2 a running game's full-screen window was in macOS's list, on layer 26.
   Not seen: any stage in a real start, Show Steam during one, and the list on a Mac where the app that asks has no Screen Recording permission
-- 🚧 One restart of a Steam that already ran and shows no sign of its PIN box (0.1.1). When it may happen is tested; the restart itself is only compiled.
-  Whether the box opens without a line in Steam's log, or not at all, is not known
+- 🚧 A Steam that was unlocked and lost its connection is no longer taken for a locked one (0.1.1): the game is started, and the PIN is needed only if Steam
+  refuses it. Tested with the lines of one real day. Not seen: Lantern doing it, and a refusal after it
 - 🚧 `steam-pin.exe`, rebuilt from the same source so that anyone can check it: it has not typed a PIN in a real Steam yet
 - 🚧 macOS's Game Mode in other games than Deadlock: Counter-Strike 2, a game in exclusive full screen, macOS 14 and 15, the name in the Dock with the
   new bundle, and any gain in frames (a first short look showed none, `docs/performance.md`)

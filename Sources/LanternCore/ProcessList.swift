@@ -17,6 +17,16 @@ enum ProcessList {
         return proc_pidpath(pid, &path, UInt32(path.count)) > 0 ? String(cString: path) : nil
     }
 
+    /// When the first of them started. For Steam's: a messenger that hands it a request is a steam.exe too, and always a later one.
+    static func firstStart(of pids: Set<pid_t>) -> Date? {
+        pids.compactMap { pid -> Date? in
+            var info = proc_bsdinfo()
+            let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+            guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+            return Date(timeIntervalSince1970: Double(info.pbi_start_tvsec) + Double(info.pbi_start_tvusec) / 1e6)
+        }.min()
+    }
+
     /// Processes whose program file is inside `folder`, a real path that ends in a slash. One buffer
     /// and no strings: this looks at every process every few seconds, during a game too.
     static func inside(_ folder: String) -> [pid_t] {

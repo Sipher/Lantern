@@ -56,10 +56,10 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `env.stop_skipped`, `env.stop_failed`, `env.found_running`, `steam.state`, `mac_steam.state`, `family_view.test.*` (Test PIN), `family_view.front`, `family_view.typed`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.*`, `first_start.hung`
 - **game**: `play.start`, `play.found`, `recipe`, `recipe.*` (`skipped` says why), `retina.write`, `play.plan` (graphics and why, also why a game gets the engine's DXMT; `dxmt` is `engine` or `0.81`), `steam.restart`, `steam.restarted`, `steam.reused`, `steam.none`,
   `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
-  `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Steam alone before the game: its sign-in, or its Family View lock), `play.ask_again` (Steam wasn't ready and never mentioned the game),
+  `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Steam before the game: its sign-in, or its Family View lock, `locked`, `open` or `unclear`), `play.ask_again` (Steam wasn't ready and never mentioned the game),
   `family_view.wait`, `family_view.unlocked`, `family_view.wait_over` (with the reason), `family_view.not_started`,
   `play.stage` (what the player reads during a start, once per change: `stage`, `was`, `after` the click, and `reason` when it didn't work out),
-  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `family_view.steam_restart` (no sign of the PIN box in a Steam that already ran), `family_view.steam_kept` (why it was not restarted), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
+  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
   `fps.record.*`, `fps.block`, `fps.source` (only in the `-check` run of `lantern-check fps record`),
   `server.replace`, `game_file.*`, `launch.start`, `launch.end`, `play.wait`, `play.end`, `game.state`, `game.ended`, `game.crash_line`, `download.*`
 - **health**: `sample`, `thermal.change`, `memory_pressure.change`, `disk.low`, `mac_game_mode` (macOS's Game Mode, when a look finds it changed),
@@ -137,9 +137,11 @@ A window on another desktop (Space) isn't on screen, so it counts only once the 
   `parental_log.txt` says it was unlocked, starts the game once (`family_view.unlocked`, then `play.start by_itself=true` with the same `act`).
   `family_view.wait_over reason=...` says why it did not: Stop, another action, Steam exited, a game already runs, started in Steam, or five minutes.
   With a saved PIN, Lantern enters it once by itself (`family_view.pin.*`). It never logs the PIN or any text from that file.
-- **`family_view.pin.end reason="no sign of Steam's PIN box in its log"`**: Steam's `webhelper_js.txt` got no new line about a password field. That doesn't tell whether the
-  box was missing or was there without a line. It happened on 2026-12-28 in a Steam that had run for six hours; the unlocks before were on a fresh one. Nothing was typed.
-  In a Steam that already ran, `family_view.steam_restart` follows, or `family_view.steam_kept` with the reason.
+- **`before_play.steam family_view=unclear`**: since this Steam started, its `parental_log.txt` notes an unlock and after it only `Enabling parental settings` again. Steam wrote
+  that each time its connection came back (2026-12-28, twice). It was still open: a game started in it hours later without another unlock and without `AppError_45`.
+  Observed once, not proven. So Lantern types nothing and starts the game; a refusal is handled as above. Lantern up to the first 0.1.1 builds took it for a lock, found no
+  sign of a PIN box and asked the player for the PIN.
+- **`family_view.pin.end reason="no sign of Steam's PIN box in its log"`**: Steam's `webhelper_js.txt` got no line about a password field within 45 seconds. Nothing was typed.
 - **Steam's window is frozen**: with somebody signed in, Lantern starts Steam in game mode (`open.mode game_mode=true`), so Play needs no restart. The kit
   warns that the window can hang that way. Steam > Restart Steam Window starts it with sync off. Open Steam keeps such a client; the next Play replaces it.
 - **`open.end result="no window"`**: a silent Steam was asked for its window (`open.ask`) and none came. `signed_in=false` there means Steam's

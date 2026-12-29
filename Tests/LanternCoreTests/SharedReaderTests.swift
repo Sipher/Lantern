@@ -45,7 +45,7 @@ final class SharedReaderTests: TempFolderTests {
         XCTAssertGreaterThan(filler.utf8.count, 262_144)
         func check(_ text: String?, locked: Bool, used: Bool, _ why: String) throws {
             if let text { try Data(text.utf8).write(to: file) }
-            XCTAssertEqual(SteamParentalLog.isLocked(steamRoot: temp), locked, why)
+            XCTAssertEqual(SteamParentalLog.lock(steamRoot: temp, since: .distantPast) == .locked, locked, why)
             XCTAssertEqual(SteamParentalLog.isUsed(steamRoot: temp), used, why)
         }
         try check(nil, locked: false, used: false, "no file")

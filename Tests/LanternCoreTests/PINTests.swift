@@ -122,22 +122,70 @@ final class PINTests: TempFolderTests {
     // MARK: Steam's logs
 
     func testLockIsReadFromSteamsLog() {
+        func lock(_ text: String) -> SteamParentalLog.Lock? { SteamParentalLog.lock(in: text, since: .distantPast) }
         let on = "[2026-12-26 16:43:28] Enabling parental settings for 11, account flags are 0\r\n"
-        XCTAssertFalse(SteamParentalLog.isLocked(in: ""))
-        XCTAssertTrue(SteamParentalLog.isLocked(in: on))
-        XCTAssertFalse(SteamParentalLog.isLocked(in: on + "[2026-12-26 16:43:38] Unlocked account ID 11\r\n"))
-        XCTAssertTrue(SteamParentalLog.isLocked(in: on + "[2026-12-26 16:43:38] Unlocked account ID 12\r\n"), "another account")
-        XCTAssertTrue(SteamParentalLog.isLocked(in: on + "[2026-12-26 16:43:38] Unlocked account ID 11\r\n[2026-12-26 16:44:38] Locked account ID 11\r\n"))
-        XCTAssertFalse(SteamParentalLog.isLocked(in: on + "[2026-12-26 16:43:38] Disabling parental settings for 11, account flags are 0\r\n"))
+        XCTAssertNil(lock(""))
+        XCTAssertEqual(lock(on), .locked)
+        XCTAssertEqual(lock(on + "[2026-12-26 16:43:38] Unlocked account ID 11\r\n"), .open)
+        XCTAssertEqual(lock(on + "[2026-12-26 16:43:38] Unlocked account ID 12\r\n"), .locked, "another account")
+        XCTAssertEqual(lock(on + "[2026-12-26 16:43:38] Unlocked account ID 11\r\n[2026-12-26 16:44:38] Locked account ID 11\r\n"), .locked)
+        XCTAssertEqual(lock(on + "[2026-12-26 16:43:38] Disabling parental settings for 11, account flags are 0\r\n"), .open)
+    }
+
+    private func lines(_ lines: (String, String)...) -> String {
+        lines.map { "[2026-12-28 \($0)] \($1)" + ($1.hasSuffix("for 11") ? ", account flags are 0" : "") + "\r\n" }.joined()
+    }
+    private func time(_ clock: String) -> Date { SteamConsole.time(of: "[2026-12-28 \(clock)] x")! }
+
+    /// Observed once, on 2026-12-28: after the two last lines a game still started, without an unlock and without a refusal.
+    func testEnablingAgainAfterAnUnlockIsNoLock() {
+        let day = lines(("13:54:57", "Enabling parental settings for 11"), ("13:55:15", "Unlocked account ID 11"), ("14:50:33", "Enabling parental settings for 11"), ("14:56:15", "Enabling parental settings for 11"))
+        XCTAssertEqual(SteamParentalLog.lock(in: day, since: time("13:54:56").addingTimeInterval(0.4)), .unclear)
+        XCTAssertEqual(SteamParentalLog.lock(in: day + lines(("15:00:00", "Unlocked account ID 11")), since: time("13:54:56")), .open)
+        XCTAssertEqual(SteamParentalLog.lock(in: day + lines(("15:00:00", "Locked account ID 11")), since: time("13:54:56")), .locked, "Steam says so")
+        XCTAssertEqual(SteamParentalLog.lock(in: day + lines(("15:00:00", "Locked account ID 11"), ("15:01:00", "Enabling parental settings for 11")), since: time("13:54:56")), .locked, "and it stays so")
+        XCTAssertEqual(SteamParentalLog.lock(in: day + lines(("15:00:00", "Enabling parental settings for 12")), since: time("13:54:56")), .locked, "another account was not unlocked")
+    }
+
+    func testAnUnlockInAnEarlierSteamNeverCounts() {
+        let day = lines(("13:54:57", "Enabling parental settings for 11"), ("13:55:15", "Unlocked account ID 11"), ("14:50:33", "Enabling parental settings for 11"))
+        XCTAssertEqual(SteamParentalLog.lock(in: day, since: time("14:50:32")), .locked, "the last line is a new Steam's first")
+        XCTAssertNil(SteamParentalLog.lock(in: day, since: time("15:00:00")), "a Steam that said nothing yet")
+        XCTAssertEqual(SteamParentalLog.lock(in: day, since: time("13:55:15").addingTimeInterval(0.9)), .locked, "the unlock was in the second the new Steam started")
+    }
+
+    /// The log stays unclear, Steam refuses the game: from then on it is locked, and only a new unlock ends that.
+    func testAnUnclearSteamThatRefusesGetsTheOneTry() async throws {
+        let file = steam.appending(path: "logs/parental_log.txt"), refused = Date(), root = steam
+        @Sendable func note(_ text: String, _ ago: TimeInterval = 0) throws { try append("[\(stamp(refused.addingTimeInterval(-ago)))] \(text)\r\n", to: file) }
+        try note("Enabling parental settings for 11, account flags are 0", 600); try note("Unlocked account ID 11", 580); try note("Enabling parental settings for 11, account flags are 0", 60)
+        XCTAssertEqual(SteamParentalLog.lock(steamRoot: steam, since: refused.addingTimeInterval(-601)), .unclear)
+        XCTAssertTrue(SteamParentalLog.isLocked(steamRoot: steam, afterRefusal: refused))
+        for unlocks in [false, true] {
+            let parental = SteamParentalLog(steamRoot: steam), keys = Box(0)
+            var a = FamilyViewAttempt(isLocked: { SteamParentalLog.isLocked(steamRoot: root, afterRefusal: refused) }, gameRuns: { false }, askForBox: {}, boxOpened: { _ in Date() },
+                                      stopped: { false }, bringForward: { .came },
+                                      type: { keys.value += 1; if unlocks { try? note("Unlocked account ID 11") }; return .typed }, isUnlocked: { _ in parental.isUnlocked(since: refused) })
+            a.answerLimit = 0.1; a.interval = 0.02; a.settle = 0.02
+            let result = await a.run()
+            XCTAssertEqual(result, unlocks ? .unlocked : .noUnlock, "the unlock from before proves nothing"); XCTAssertEqual(keys.value, 1)
+        }
+        XCTAssertFalse(SteamParentalLog.isLocked(steamRoot: steam, afterRefusal: refused))
+    }
+
+    func testTheStartOfAProcessIsKnown() throws {
+        let began = try XCTUnwrap(ProcessList.firstStart(of: [getpid(), getppid()])), own = try XCTUnwrap(ProcessList.firstStart(of: [getpid()]))
+        XCTAssertLessThanOrEqual(began, own); XCTAssertLessThan(own, Date()); XCTAssertGreaterThan(own, Date().addingTimeInterval(-86_400))
+        XCTAssertNil(ProcessList.firstStart(of: []))
     }
 
     func testLockStateCountsOnlySinceSteamStarted() throws {
         let old = "[2026-12-26 16:43:28] Enabling parental settings for 11, account flags are 0\r\n[2026-12-26 16:43:38] Unlocked account ID 11\r\n"
         let start = try XCTUnwrap(SteamConsole.time(of: "[2026-12-26 19:22:19] x")).addingTimeInterval(0.6)
-        XCTAssertNil(SteamParentalLog.state(in: old, since: start), "an earlier Steam says nothing about this one")
-        XCTAssertNil(SteamParentalLog.state(in: old + "[2026-12-26 19:22:25] Settings dump:\r\n", since: start))
-        XCTAssertEqual(SteamParentalLog.state(in: old + "[2026-12-26 19:22:25] Enabling parental settings for 11, account flags are 0\r\n", since: start), true)
-        XCTAssertEqual(SteamParentalLog.state(in: old + "[2026-12-26 19:22:25] Enabling parental settings for 11, account flags are 0\r\n[2026-12-26 19:22:50] Unlocked account ID 11\r\n", since: start), false)
+        XCTAssertNil(SteamParentalLog.lock(in: old, since: start), "an earlier Steam says nothing about this one")
+        XCTAssertNil(SteamParentalLog.lock(in: old + "[2026-12-26 19:22:25] Settings dump:\r\n", since: start))
+        XCTAssertEqual(SteamParentalLog.lock(in: old + "[2026-12-26 19:22:25] Enabling parental settings for 11, account flags are 0\r\n", since: start), .locked)
+        XCTAssertEqual(SteamParentalLog.lock(in: old + "[2026-12-26 19:22:25] Enabling parental settings for 11, account flags are 0\r\n[2026-12-26 19:22:50] Unlocked account ID 11\r\n", since: start), .open)
     }
 
     func testPINBoxIsReadFromSteamsLog() throws {
@@ -174,7 +222,7 @@ final class PINTests: TempFolderTests {
         r = await attempt(front: .noWindow); XCTAssertEqual(r.0, .notTyped("Steam has no window to bring forward")); XCTAssertEqual(r.typed, 0)
         r = await attempt(locked: false); XCTAssertEqual(r.asked + r.typed, 0)
         r = await attempt(game: true); XCTAssertEqual(r.asked + r.typed, 0)
-        r = await attempt(box: false); XCTAssertEqual(r.0, .noBox); XCTAssertEqual(r.typed, 0)
+        r = await attempt(box: false); XCTAssertEqual(r.0, .notTyped("no sign of Steam's PIN box in its log")); XCTAssertEqual(r.typed, 0)
         r = await attempt(box: false, askAgain: 0.03, limit: 1); XCTAssertGreaterThan(r.asked, 1, "a Steam that wasn't ready is asked again"); XCTAssertEqual(r.typed, 0)
         r = await attempt(stops: true); XCTAssertEqual(r.typed, 0)
         r = await attempt(gameAfterBox: true); XCTAssertEqual(r.0, .notTyped("a game runs")); XCTAssertEqual(r.typed, 0)
@@ -206,9 +254,6 @@ final class PINTests: TempFolderTests {
         may = await next(after: .refused("no window")); XCTAssertTrue(may == (true, true, false), "\(may)")
         may = await next(after: .typed, front: .keptBehind(nil)); XCTAssertTrue(may == (true, true, false), "\(may)")
         XCTAssertNotNil(store.saved.value, "it stays saved")
-        let backend = LiveBackend(home: home, resources: home)
-        await backend.use(store, FakeUnlocker()); await backend.tried([1]); await backend.settle(.noBox)
-        let fresh = await backend.mayEnterPIN(clients: [2]); XCTAssertTrue(fresh, "no box, no key: the restarted Steam gets the try")
     }
 
     /// The player may type it while Lantern still looks for the box.

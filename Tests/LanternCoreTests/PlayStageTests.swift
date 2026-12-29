@@ -161,16 +161,4 @@ final class PlayStageTests: TempFolderTests {
         let s = await backend.currentSnapshot()
         XCTAssertEqual(s.launch?.stage, .failed(Messages.finishSetup)); XCTAssertEqual(s.problem, Messages.finishSetup)
     }
-
-    // MARK: A PIN box that doesn't show up
-
-    func testSteamIsRestartedOnlyWhenNothingCanBeLost() {
-        func keeps(_ result: FamilyViewAttempt.Result = .noBox, alreadyRan: Bool = true, locked: Bool = true, game: Bool = false, downloads: Bool = false, stopped: Bool = false) -> Bool {
-            FamilyViewAttempt.reasonToKeepSteam(after: result, alreadyRan: alreadyRan, stillLocked: locked, gameRuns: game, downloads: downloads, stopped: stopped) != nil
-        }
-        XCTAssertFalse(keeps())
-        XCTAssertTrue(keeps(alreadyRan: false), "the second time, or a Steam that Play started")
-        XCTAssertTrue(keeps(locked: false)); XCTAssertTrue(keeps(game: true)); XCTAssertTrue(keeps(downloads: true)); XCTAssertTrue(keeps(stopped: true))
-        for result in [.unlocked, .interrupted, .noUnlock, .unclear("x"), .notTyped("x"), .keptBehind(nil)] as [FamilyViewAttempt.Result] { XCTAssertTrue(keeps(result), "\(result)") }
-    }
 }

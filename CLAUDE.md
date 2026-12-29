@@ -59,9 +59,9 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
    another sync mode is replaced.
 4. Correct the known settings in the game's own files that crash it here.
 5. Family View, if this Steam uses it: Steam not open means start it alone, silently, and read whether it is locked.
-   Locked, with a saved PIN that isn't paused: one try. No sign of the PIN box after 15 seconds in a Steam that already ran: nothing was typed, so Steam is restarted
-   once and the fresh one gets the try, with 45 seconds. Not when a game runs, something downloads, or Stop was pressed.
-   Otherwise the player unlocks it, and the game then starts by itself.
+   Locked, with a saved PIN that isn't paused: one try. Otherwise the player unlocks it, and the game then starts by itself.
+   Unclear, because this Steam was unlocked and then only noted Family View again (`SteamParentalLog.Lock`): nothing is typed and the game is started.
+   If Steam refuses it, that Steam counts as locked and gets the one try, or the player is asked.
    Without Family View a closed Steam also starts alone first, so that it doesn't get the game's name; after 45 seconds without a sign-in the game
    starts anyway, under Steam's name.
 6. Give what starts next the game's name in the Dock (`DockNames.swift`), through a bundle that marks it as a game for macOS (`GameBundle.swift`).
