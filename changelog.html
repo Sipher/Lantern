@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Changelog | Lantern</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="What's new and what was fixed in each version of Lantern, the free, open source app that runs Windows Steam games on Apple silicon Macs.">
+<link rel="canonical" href="https://sipher.github.io/Lantern/changelog.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lantern">
+<meta property="og:url" content="https://sipher.github.io/Lantern/changelog.html">
+<meta property="og:title" content="Changelog | Lantern">
+<meta property="og:description" content="What's new and what was fixed in each version of Lantern, the free, open source app that runs Windows Steam games on Apple silicon Macs.">
+<meta property="og:image" content="https://sipher.github.io/Lantern/img/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A lit lantern beside the words: Play Windows Steam games on your Mac">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Changelog | Lantern">
+<meta name="twitter:description" content="What's new and what was fixed in each version of Lantern, the free, open source app that runs Windows Steam games on Apple silicon Macs.">
+<meta name="twitter:image" content="https://sipher.github.io/Lantern/img/card.png">
+<link rel="icon" href="img/icon.png">
+<style>
+:root{color-scheme:dark;--ground:#12100d;--raised:#211c17;--text:#f6eee3;--soft:#c9bdad;--ember:#f39a4b;--line:#f6eee324}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.logo{font-stretch:125%;font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,64px)}h2{font-size:clamp(27px,3.2vw,40px)}h3{font-size:18px;line-height:1.3}
+p{margin:0;max-width:62ch}a{color:var(--ember);text-underline-offset:3px}a:focus-visible{outline:3px solid var(--text);outline-offset:3px;border-radius:6px}
+.band{padding:clamp(48px,6vw,80px) max(6vw,20px,calc(50vw - 580px))}
+header.band{padding-block:22px 0;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
+.logo{font-size:20px;margin-right:auto;color:var(--text);text-decoration:none}.logo span{font-size:14px;font-weight:600;color:var(--ember);margin-left:6px}
+nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{color:var(--soft);text-decoration:none;padding:10px 0}nav a:hover{color:var(--text)}
+.button{display:inline-block;background:var(--ember);color:#1c0f04;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:10px}.button:hover{filter:brightness(1.08)}
+.top{display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:space-between;margin-bottom:clamp(40px,5vw,64px)}
+.version{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:24px 40px;padding:40px 0;border-top:1px solid var(--line)}.version:last-child{padding-bottom:0}
+.version p{color:var(--soft);font-size:15px;margin-top:8px}
+ul{padding-left:20px;margin:14px 0 0;max-width:62ch}ul+h3{margin-top:32px}li{padding:0 0 10px 4px}li::marker{color:var(--ember)}
+footer.band{padding-block:32px}footer{color:var(--soft);font-size:15px}footer p{max-width:none}footer p+p{margin-top:12px}
+.raised{background:var(--raised)}
+@media(max-width:760px){.version{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band">
+  <a class="logo" href="./">Lantern<span>Alpha</span></a>
+  <nav><a href="./">Home</a><a href="https://github.com/Sipher/Lantern">GitHub</a></nav>
+</header>
+<main class="band">
+  <div class="top">
+    <h1>Changelog</h1>
+    <a class="button" href="https://github.com/Sipher/Lantern/releases">Download Lantern Alpha</a>
+  </div>
+
+  <section class="version">
+    <div>
+      <h2 id="0.1.1">0.1.1</h2>
+      <p>29 December 2026</p>
+    </div>
+    <div>
+      <h3>What's new</h3>
+      <ul>
+        <li>A guided first start: download Steam, sign in inside Steam's own window, and pick your first game.</li>
+        <li>Play shows what is happening until your game's window is there.</li>
+        <li>An Update button appears when a new version is out.</li>
+        <li>You can uninstall Lantern, with its Steam and games, from Settings.</li>
+        <li>The buttons along the top have new icons.</li>
+      </ul>
+      <h3>Bug fixes</h3>
+      <ul>
+        <li>Opening Steam twice no longer starts a second Steam.</li>
+        <li>Play no longer thinks Steam is locked by Family View after its connection drops and comes back.</li>
+        <li>Lantern no longer says a game is starting when Steam is waiting for you, or running before its window is there.</li>
+        <li>If Steam freezes, Lantern now tells you and offers to restart it.</li>
+        <li>Your game now comes to the front when it starts.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="version">
+    <div>
+      <h2 id="0.1.0">0.1.0</h2>
+      <p>28 December 2026</p>
+      <p>The first release.</p>
+    </div>
+    <div>
+      <h3>What's new</h3>
+      <ul>
+        <li>Lantern sets up Windows Steam on your Mac, and you need no Windows licence.</li>
+        <li>Your Steam games are in one window, and Play starts them.</li>
+        <li>One search looks through your games and the Steam store.</li>
+        <li>Ratings from a community list tell you when a game is known not to work.</li>
+        <li>You can save your Family View PIN, so that Lantern enters it for you.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="band raised">
+  <p><a href="https://github.com/Sipher/Lantern">Source code</a> · <a href="./">Home</a> · <a href="https://github.com/Sipher/Lantern/issues">Report a problem</a> · <a href="https://github.com/Sipher/Lantern/blob/main/LICENSE">GPL-3.0</a></p>
+  <p>Not affiliated with or endorsed by Valve, Apple, CodeWeavers or Highball. Steam, Counter-Strike and Deadlock are trademarks of Valve.</p>
+</footer>
+</body>
+</html>
