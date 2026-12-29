@@ -46,12 +46,7 @@ enum Headless {
                     await write(RootView(model: model).overlay(alignment: .topLeading) { MockWindowButtons() }, size: size, to: folder.appending(path: "stage-\(name)-\(Int(size.width)).png"))
                 }
             }
-            let outdated = await loaded(.library, updates: await newerVersion())
-            for size in sizes {
-                await write(RootView(model: outdated).overlay(alignment: .topLeading) { MockWindowButtons() }, size: size, to: folder.appending(path: "update-\(Int(size.width)).png"))
-            }
-            if let version = outdated.updates.offered { await write(UpdateSteps(version: version), size: CGSize(width: 320, height: 240), to: folder.appending(path: "update-steps.png")) }
-            await write(HelpSettings(model: outdated).tint(Theme.ember), size: CGSize(width: SettingsView.size.width, height: 640), to: folder.appending(path: "settings-help-update.png"))
+            await renderUpdate(to: folder, sizes: sizes)
             for (name, words) in [("search", ""), ("search-store", "divine cyber")] {
                 let model = await loaded(.library)
                 model.isSearching = true; model.searchWords = words
@@ -384,7 +379,7 @@ final class MemoryDefaults: UserDefaults {
 }
 
 /// Stands in for the real window buttons, so renders show what the art has to share space with.
-private struct MockWindowButtons: View {
+struct MockWindowButtons: View {
     var body: some View {
         HStack(spacing: 8) {
             ForEach([0xFF5F57, 0xFEBC2E, 0x28C840] as [UInt32], id: \.self) { Circle().fill(Color(hex: $0)).frame(width: 12, height: 12) }

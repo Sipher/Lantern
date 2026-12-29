@@ -53,28 +53,6 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
-/// The small buttons along the top, readable over any art.
-struct BarButtonStyle: ButtonStyle {
-    var isSquare = false
-    /// Colours the text and the outline, for the one button that should be noticed.
-    var accent: Color?
-    @State private var isHovering = false
-    @Environment(\.isEnabled) private var isEnabled
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .medium))
-            .labelStyle(.titleAndIcon)
-            .foregroundStyle(accent ?? (isEnabled ? Theme.text : Theme.secondary.opacity(0.7)))
-            .padding(.horizontal, isSquare ? 0 : 13)
-            .frame(minWidth: 32, minHeight: 32)
-            .background(isHovering && isEnabled ? Color(hex: configuration.isPressed ? 0x4A443D : 0x3A342E) : Theme.raised.opacity(0.94), in: .rect(cornerRadius: 8))
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(accent ?? Theme.hairline) }
-            .contentShape(.rect)
-            .fixedSize()
-            .onHover { isHovering = $0 }
-    }
-}
-
 struct ProgressTrack: View {
     let fraction: Double
     var body: some View {

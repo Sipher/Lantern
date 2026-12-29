@@ -141,4 +141,4 @@ Lantern as a whole is GPL-3.0 (see [LICENSE](LICENSE)) because it includes Highb
 lists the other components and their licences.
 
 Lantern is not affiliated with or endorsed by Highball, CodeWeavers (CrossOver), Valve or Apple.
-Steam, Counter-Strike and Deadlock are trademarks of Valve.
+Steam, its logo, Counter-Strike and Deadlock are trademarks of Valve.

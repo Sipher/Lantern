@@ -30,6 +30,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | Path | What it is |
 |---|---|
 | `Sources/LanternApp` | the interface. `Model.swift` holds its state and views call it directly, `LibraryView.swift` is the main screen, `PreviewBackend.swift` made-up data for pictures |
+| `Sources/LanternApp/BarButton.swift` | the buttons along the top: one style and one label for all, placed by what is drawn, and Steam's mark |
 | `Sources/LanternCore/Contract.swift` | everything the interface may ask of the backend. Start here |
 | `Sources/LanternApp/ModelMessages.swift` | the model's messages behind the bell, and game notes |
 | `Sources/LanternCore/GameNote.swift` | what a player should know about a game, and when it opens by itself |

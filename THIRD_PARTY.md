@@ -77,6 +77,11 @@ Lantern does not download them.
 Highball's name, icon and artwork, its update framework, `EpicGamesLauncher.exe` and
 `highball-discord-bridge.exe`. Steam is downloaded from Valve and is under Valve's own terms.
 
+## Trademarks
+
+Steam and the Steam logo are trademarks of Valve. Lantern draws the logo itself (`SteamMark` in `BarButton.swift`), only to label the button that opens Steam, and
+ships no file of Valve's for it. Lantern is not affiliated with or endorsed by Valve.
+
 ## Go's licence
 
 For the parts of Go inside `tools/steam-pin.exe`:

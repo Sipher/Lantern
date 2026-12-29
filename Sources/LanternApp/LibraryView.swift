@@ -98,24 +98,21 @@ struct LibraryView: View {
             }
             Spacer(minLength: 12)
             Button { model.openSteam() } label: {
-                HStack(spacing: 7) {
-                    if steam.kind == .opening { ProgressView().controlSize(.mini) }
-                    Text(steam.label)
-                }
+                BarLabel(steam.label, steam.kind == .opening ? .spinner : .steam)
             }
             .buttonStyle(BarButtonStyle())
             .disabled(!steam.isEnabled || isPlaying)
             .help(isPlaying ? "Steam's window can't open beside a running game" : steam.kind == .view ? "Bring Steam's window to the front" : "Start Steam and show its window")
             if model.offersPIN {
                 Button { model.addingPIN = true } label: {
-                    Label(model.hasPIN ? "Family View" : "Add Family View PIN", systemImage: model.hasPIN ? "lock.open.fill" : "lock.fill")
+                    BarLabel(model.hasPIN ? "Family View" : "Add Family View PIN", .symbol(model.hasPIN ? "lock.open.fill" : "lock.fill"))
                 }
                 .buttonStyle(BarButtonStyle())
                 .help(model.hasPIN ? "Change or remove the saved PIN" : "Save your PIN, so games start without asking")
             }
-            if let version = model.updates.offered { UpdateButton(version: version) }
+            if let version = model.updates.offered { UpdateButton(version: version).zIndex(-1) }   // its glow stays behind the others
             BellButton(notices: model.notices, unread: model.unread, isOpen: $model.showingNotices, dismiss: { model.dismiss($0) }, silence: { model.silence($0) })
-            SettingsLink { Image(systemName: "gearshape").accessibilityLabel("Settings") }
+            SettingsLink { Image(systemName: "gearshape.fill").accessibilityLabel("Settings") }
                 .buttonStyle(BarButtonStyle(isSquare: true))
                 .help("Settings")
         }

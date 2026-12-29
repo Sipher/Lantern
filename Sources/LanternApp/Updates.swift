@@ -23,10 +23,10 @@ struct UpdateButton: View {
     @State private var showingSteps = false
 
     var body: some View {
-        Button("Update") {
+        Button {
             showingSteps = true
             NSWorkspace.shared.open(UpdateCheck.website)
-        }
+        } label: { BarLabel("Update", .symbol("arrow.down.circle.fill")) }
         .buttonStyle(BarButtonStyle(accent: Theme.ember))
         .help("Lantern \(version) is available")
         .accessibilityLabel("Lantern \(version) is available")

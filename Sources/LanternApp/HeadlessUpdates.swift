@@ -10,19 +10,35 @@ extension Headless {
         return updates
     }
 
+    /// The Update button over bright and dark art, and beside the longest words the bar can hold.
+    @MainActor static func renderUpdate(to folder: URL, sizes: [CGSize]) async {
+        for (name, scene) in [("update", PreviewScene.library), ("update-deadlock", .deadlock), ("update-opening", .firstStart)] {
+            let model = await loaded(scene, updates: await newerVersion())
+            model.selectedID = scene.selectedID
+            if scene == .firstStart { model.openSteam() }
+            for size in sizes {
+                await write(RootView(model: model).overlay(alignment: .topLeading) { MockWindowButtons() }, size: size, to: folder.appending(path: "\(name)-\(Int(size.width)).png"))
+            }
+            guard scene == .library, let version = model.updates.offered else { continue }
+            await write(UpdateSteps(version: version), size: CGSize(width: 320, height: 240), to: folder.appending(path: "update-steps.png"))
+            await write(HelpSettings(model: model).tint(Theme.ember), size: CGSize(width: SettingsView.size.width, height: 640), to: folder.appending(path: "settings-help-update.png"))
+        }
+    }
+
     @MainActor static func checkUpdateButton(_ expect: @MainActor (Bool, String) -> Void) async {
         var model = await loaded(.library)
         expect(model.updates.running == nil && model.updates.offered == nil, "pictures and checks never look for a new version")
         model = await loaded(.library, updates: await newerVersion())
         expect(model.updates.offered?.description == "0.1.2" && model.notices.isEmpty && model.isQuiet, "a newer version is offered, and not behind the bell")
         guard let version = model.updates.offered else { return }
-        // Its backing over pure white art, as the bar's other buttons have.
-        let size = CGSize(width: 100, height: 40)
-        let ratio = bitmap(of: ZStack { Color.white; UpdateButton(version: version) }, size: size).flatMap { image -> Double? in
-            guard let behind = luminance(image.colorAt(x: 100, y: 16)), let text = luminance(NSColor(Theme.ember)) else { return nil }
-            return (text + 0.05) / (behind + 0.05)
-        } ?? 0
-        expect(ratio >= 4.5, "the Update button over pure white art: \(ratio.formatted(.number.precision(.fractionLength(1)))):1")
+        let waiting = Button {} label: { BarLabel("Opening Steam", .steam) }.buttonStyle(BarButtonStyle()).disabled(true)
+        for (name, button, color, strength) in [("Update", AnyView(UpdateButton(version: version)), Theme.ember, 1), ("Opening Steam", AnyView(waiting), Theme.secondary, 0.7)] as [(String, AnyView, Color, CGFloat)] {
+            // The button's own backing over pure white art, above its words.
+            let backing = bitmap(of: ZStack { Color.white; button }, size: CGSize(width: 160, height: 40))?.colorAt(x: 160, y: 16)?.usingColorSpace(.sRGB)
+            let words = NSColor(color).usingColorSpace(.sRGB).flatMap { backing?.blended(withFraction: strength, of: $0) }
+            let ratio = luminance(words).flatMap { text in luminance(backing).map { (text + 0.05) / ($0 + 0.05) } } ?? 0
+            expect(ratio >= 4.5, "\(name) over pure white art: \(ratio.formatted(.number.precision(.fractionLength(1)))):1")
+        }
         model.updates.isOn = false
         expect(model.updates.offered == nil, "and hidden when the check is switched off")
         for scene in [PreviewScene.running, .welcome] { expect(await !loaded(scene).isQuiet, "no check during \(scene.rawValue)") }
