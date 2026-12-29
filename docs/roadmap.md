@@ -2,7 +2,7 @@
 
 ✅ seen working on a real Steam. 🚧 built and tested, not yet seen with a real game. 📋 planned.
 
-**0.1.1, Lantern Alpha**, is the current release. 0.1.0 was the first. What is new in 0.1.1 is marked (0.1.1) below: built and tested, most of it not yet seen with a real Steam.
+**0.1.1, Lantern Alpha**, is the current release. 0.1.0 was the first. What is new in 0.1.1 is marked (0.1.1) below: built and tested, part of it not yet seen with a real Steam.
 Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
 
 ## Works
@@ -18,8 +18,10 @@ Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
 - ✅ macOS's Game Mode in Deadlock, started with Play. The game's loader lies in a small app in the games
   category. macOS's log named the game (`Found game`, `labelReason=infoPlist`) and switched Game Mode on two seconds later. A borderless window that covers
   the screen is enough. It pauses when another app comes in front, and came back by itself each time
-- ✅ Steam's window closed with the red X comes back with View Steam's request (0.1.1), also with a store page. Seen on a Steam started minutes before; the X was a
-  close message from a test program
+- ✅ Steam's window closed with the red X comes back with View Steam's request (0.1.1), also with a store page. Seen on a Steam started minutes before, with a
+  test program's close message and then by hand with the button in Lantern, about two seconds each time
+- ✅ Deadlock came to the front by itself after Play (0.1.1): 7 seconds after the click, a quarter of a second after its window, on screen, and Game Mode went on.
+  The stages went from asking Steam to its process to its window
 - ✅ Library, search, notices, settings, frame recording
 
 ## Built, not proven
@@ -29,11 +31,10 @@ Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
   step moving on after a real sign-in, and that the search field stays without the focus in a real window
 - 🚧 What Play says until the game is there (0.1.1): unlocking, waiting for the PIN, for Steam, opening, running once there is a window, didn't start. The rules are
   tested, with the times of a real Deadlock start; the pictures were looked at. On macOS 26.2 a running game's full-screen window was in macOS's list, on layer 26.
-  Not seen: any stage in a real start, View Steam during one, and the list on a Mac where the app that asks has no Screen Recording permission
+  Seen in real starts of Deadlock and Counter-Strike 2: asking Steam, opening, running. Not seen: the other stages, View Steam during a start, and the list on a Mac where the app that asks has no Screen Recording permission
 - 🚧 The game comes to the front when it starts (0.1.1). Counter-Strike 2 stayed behind Lantern and hid its window (2026-12-29), most likely because macOS lets a program
-  take the front only when the app in front agrees. Lantern now agrees and asks for the game, once, and leaves a player alone who went elsewhere. The rules are tested with
-  made-up programs, and a running Counter-Strike 2 was recognised. Not seen: a real game coming forward this way, whether that is soon enough for its full-screen window,
-  Steam giving up the front after a PIN, and a launcher followed by its game
+  take the front only when the app in front agrees. Lantern now agrees and asks for the game, once, and leaves a player alone who went elsewhere. Seen with Deadlock.
+  Not seen: Counter-Strike 2 again with this, other games, Steam giving up the front after a PIN, and a launcher followed by its game
 - 🚧 Uninstall Lantern… in Settings (0.1.1): everything to the Trash, nothing deleted. The list of paths, the refusals, links out of the folder, failures halfway
   and that no log, setting or folder comes back are tested on a made-up home with a stand-in for the Trash; the question was looked at as a picture.
   Not seen: macOS's own Trash taking the folder and the running app, a real Steam closed for it, the windows, and whether macOS writes the settings file again
@@ -57,8 +58,8 @@ Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
 - 🚧 One Dock icon for Steam. Starting it with `-silent` and asking for its window later gave one icon, by hand. That Lantern
   does it, knows when Steam is ready and notices a missing window was tested without Steam only
 - 🚧 One Steam button: Open Steam, Opening Steam, View Steam (0.1.1). It never starts a second Steam: a window is brought to the front, a Steam without
-  one is asked once, one that is opening is waited for. The rules were tested without Steam and the pictures looked at. The code behind it opened a closed Steam
-  and brought its window back, from a terminal. Not seen: the button itself doing it in Lantern's window
+  one is asked once, one that is opening is waited for. View Steam was seen in Lantern's window, with Steam's window
+  open and closed. Not seen: Open Steam from off, and a click while it is opening
 - 🚧 Restart Steam in the message when Steam hangs (0.1.1). A Steam that had run for 22 hours hung by itself, hours before its window was closed, and took no
   request any more, not even the one to close. Lantern now tells that from Steam's log; the check gave the right answer on the log of that hang. Why Steam hung isn't
   known. Not seen: the message and its button with a Steam that hangs, and what the restart does with one
