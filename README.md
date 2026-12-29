@@ -56,8 +56,10 @@ View PIN stays.
   Wine, but nobody can promise it won't happen. One player on a similar setup
   [reported two competitive cooldowns](https://github.com/Sikarugir-App/Sikarugir/issues/301) in Counter-Strike 2; the
   cause is unknown. You play at your own risk, so don't use an account you can't afford to lose.
-- **Kernel anti-cheat does not work.** Valorant, Fortnite and other games that need it won't start or won't let you play online.
+- **Kernel anti-cheat does not work.** Battlefield 6, Battlefield 2042 and other games that need it won't start or won't let you play online.
   No setting changes that. Lantern does not hide from anti-cheat or get around it.
+- **You sign in inside Steam's own window.** Lantern never asks for your Steam name or password and never reads Steam's sign-in files; it only
+  checks whether one of them, `loginusers.vdf`, exists. If you use Family View, you can choose to save its PIN in Lantern, in an encrypted file on your Mac.
 
 ## Limits
 

@@ -39,11 +39,10 @@ nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{color:var(--soft);text-decorati
 .hero small{display:block;margin-top:16px;color:var(--soft);font-size:15px}
 .hero small+small{margin-top:4px}
 .raised{background:var(--raised);overflow:clip}
-.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,6vw,80px);align-items:center}.top{align-items:start}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,6vw,80px);align-items:center}
 .split img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 70px #0009}
-ol{padding-left:22px;margin:28px 0 0}li{padding:0 0 18px 6px}li::marker{color:var(--ember);font-weight:700}li p,.note,details p{color:var(--soft)}.note{margin-top:20px}ol+.note{margin-top:8px}
-strong{color:var(--text)}
-details{border-bottom:1px solid var(--line)}summary{padding:15px 0;cursor:pointer}summary::marker{color:var(--ember)}summary h3{display:inline}summary:hover h3{color:var(--ember)}summary:focus-visible{outline:3px solid var(--text);outline-offset:3px;border-radius:6px}details p{padding:0 0 18px 18px}
+ol{padding-left:22px;margin:28px 0 0}li{padding:0 0 18px 6px}li::marker{color:var(--ember);font-weight:700}li p,.note{color:var(--soft)}.note{margin-top:20px}ol+.note{margin-top:8px}
+.close{text-align:center}.close h2{margin-bottom:28px}.close .note{margin:24px auto 0;font-size:15px;text-wrap:balance}.close span{white-space:nowrap}
 footer.band{padding-block:32px}footer{color:var(--soft);font-size:15px}footer p{max-width:none}footer p+p{margin-top:12px}
 @media(max-width:760px){.hero,.split{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:340px}.night{background:radial-gradient(circle at 50% 78%,#a4552a8c 0,#7a3a1a55 26%,#12100d00 60%)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -53,7 +52,7 @@ footer.band{padding-block:32px}footer{color:var(--soft);font-size:15px}footer p{
 <div class="night">
 <header class="band">
   <a class="logo" href="#top">Lantern<span>Alpha</span></a>
-  <nav><a href="#questions">Questions</a><a href="https://github.com/Sipher/Lantern">GitHub</a></nav>
+  <nav><a href="https://github.com/Sipher/Lantern">GitHub</a></nav>
 </header>
 <main id="top" class="band hero">
   <div>
@@ -61,7 +60,7 @@ footer.band{padding-block:32px}footer{color:var(--soft);font-size:15px}footer p{
     <p>Lantern sets up Windows Steam for you and starts your games from one window.</p>
     <a class="button" href="https://github.com/Sipher/Lantern/releases">Download Lantern Alpha</a>
     <small>The app is free. Paid games are bought on Steam, as usual.</small>
-    <small>Early alpha. M1 or newer, macOS 14 to 27.</small>
+    <small>Early alpha, tested on one Mac. M1 or newer, macOS 14 to 27.</small>
   </div>
   <svg viewBox="-215 0 430 700" role="img" aria-label="A lit lantern">
     <defs>
@@ -101,20 +100,10 @@ footer.band{padding-block:32px}footer{color:var(--soft);font-size:15px}footer p{
   <img src="img/start.jpg" width="2200" height="1440" alt="Lantern's first screen: Download Steam, Sign in to Steam, Pick your first game" loading="lazy">
 </section>
 
-<section class="band split top" id="questions">
-  <div>
-    <h2>Good to know</h2>
-    <p class="note"><strong>Some games don't work,</strong> mostly because of anti-cheat.</p>
-    <p class="note"><strong>Valve doesn't support playing this way.</strong> Nobody can promise your account is safe, so don't use one you can't afford to lose.</p>
-  </div>
-  <div>
-    <details><summary><h3>Can I play Deadlock on a Mac?</h3></summary><p>Yes. On our one test Mac, with an M4 Pro, it ran for four hours at 83 frames a second on average, at 1440p with low settings.</p></details>
-    <details><summary><h3>Can I play Counter-Strike 2 on a Mac?</h3></summary><p>It starts and can be played, but we haven't tested a full match yet. Expect stutter in the first minutes.</p></details>
-    <details><summary><h3>Is there a free alternative to CrossOver?</h3></summary><p>Lantern is free, but it is an early alpha and only for Steam. <a href="https://www.codeweavers.com/crossover">CrossOver</a>, from CodeWeavers, is a paid app that runs many more Windows programs and comes with support.</p></details>
-    <details><summary><h3>Does Lantern see my Steam password?</h3></summary><p>No, you type it in Steam's own window, and Lantern never reads Steam's sign-in files. If you use Family View, you can choose to save its PIN in Lantern, encrypted on your Mac.</p></details>
-    <details><summary><h3>Does it work with Epic, GOG or Battle.net?</h3></summary><p>No, only with Steam today.</p></details>
-    <details><summary><h3>Will it keep working?</h3></summary><p>We don't know: Lantern needs Rosetta, and Apple says macOS 27 is the last version with full Rosetta. It <a href="https://github.com/Sipher/Lantern#limits">may stop working on macOS 28</a>.</p></details>
-  </div>
+<section class="band close">
+  <h2>Try it with your own Steam games</h2>
+  <a class="button" href="https://github.com/Sipher/Lantern/releases">Download Lantern Alpha</a>
+  <p class="note">Early alpha. Some games don't work, mostly because of <span>anti-cheat</span>, and online play is at your own risk. <a href="https://github.com/Sipher/Lantern#before-you-play-online">Read the details</a></p>
 </section>
 
 <footer class="band raised">

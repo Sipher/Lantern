@@ -36,7 +36,7 @@ One player on a similar setup reported two competitive cooldowns in
 Counter-Strike 2; the cause is unknown. Don't use an account you can't afford
 to lose.
 
-Games with kernel anti-cheat, such as Valorant and Fortnite, do not work.
+Games with kernel anti-cheat, such as Battlefield 6, do not work.
 
 
 REMOVE
