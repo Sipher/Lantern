@@ -2,7 +2,7 @@
 
 ✅ seen working on a real Steam. 🚧 built and tested, not yet seen with a real game. 📋 planned.
 
-**0.1.1, Lantern Alpha**, is the current release. 0.1.0 was the first. What is new in 0.1.1 is marked (0.1.1) below: built and tested, not yet seen with a real Steam.
+**0.1.1, Lantern Alpha**, is the current release. 0.1.0 was the first. What is new in 0.1.1 is marked (0.1.1) below: built and tested, most of it not yet seen with a real Steam.
 Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
 
 ## Works

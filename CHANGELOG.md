@@ -17,7 +17,7 @@
 - Opening Steam twice no longer starts a second Steam.
 - Play no longer thinks Steam is locked by Family View after its connection drops and comes back.
 - Lantern no longer says a game is starting when Steam is waiting for you, or running before its window is there.
-- View Steam works again after you close Steam's window with the red X.
+- If Steam freezes, Lantern now tells you and offers to restart it.
 
 ## 0.1.0
 

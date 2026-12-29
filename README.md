@@ -21,7 +21,7 @@ This is **0.1.1, an early alpha**. Things will break. It was tested on one Mac, 
 | Steam's Shift+Tab menu | Works in Deadlock. Not confirmed in other games |
 | macOS Game Mode | Turns on by itself when a game you start with Play fills the screen. Seen in Deadlock on macOS 26.2, not yet in other games. We haven't measured a speed gain |
 | Other games | Not tested by us. The ratings in the app come from community reports and are no guarantee |
-| What is new in 0.1.1 | Tested with made-up data and pictures. Not yet seen with a real Steam |
+| What is new in 0.1.1 | Mostly tested with made-up data. With a real Steam, only bringing its window back was seen |
 | Setup on a new Mac | The parts were tested. A whole setup of this version from nothing, or on another Mac, was not |
 
 [CHANGELOG.md](CHANGELOG.md) says what changed in each version. [docs/roadmap.md](docs/roadmap.md) has the full list of what is proven and what isn't.
