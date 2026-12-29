@@ -2,7 +2,8 @@
 
 ✅ seen working on a real Steam. 🚧 built and tested, not yet seen with a real game. 📋 planned.
 
-**0.1.0, Lantern Alpha**, is the first public version. The code here is **0.1.1**, not released yet. Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
+**0.1.1, Lantern Alpha**, is the current release. 0.1.0 was the first. What is new in 0.1.1 is marked (0.1.1) below: built and tested, not yet seen with a real Steam.
+Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
 
 ## Works
 
@@ -57,7 +58,8 @@
 - 🚧 A game's note opens by itself once, and from the info button beside Play. The rule is tested, the popover was not yet seen in a window
 - 🚧 A saved PIN stays after an update. Proven between two builds with a made-up PIN
 - 🚧 A PIN try without an answer pauses the PIN
-- 🚧 The automatic checks on GitHub (`.github/workflows/check.yml`): written, never run
+- 🚧 The automatic checks on GitHub (`.github/workflows/check.yml`): written, never run to the end. The one
+  time they were started, GitHub had no free Mac for them
 
 ## The main long-term risk: Rosetta
 

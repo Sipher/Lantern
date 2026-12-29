@@ -64,7 +64,7 @@ does a folder whose path has another length. Clone the whole history, because th
 Then compare it with the app in the disk image:
 
     mkdir /tmp/lantern-dmg
-    hdiutil attach -readonly -nobrowse -mountpoint /tmp/lantern-dmg ~/Downloads/Lantern-0.1.0-alpha.dmg
+    hdiutil attach -readonly -nobrowse -mountpoint /tmp/lantern-dmg ~/Downloads/Lantern-0.1.1-alpha.dmg
     diff -r .build-pack/app/Lantern.app /tmp/lantern-dmg/Lantern.app
     hdiutil detach /tmp/lantern-dmg
 

@@ -12,7 +12,7 @@ buy a game, it takes you to Steam. Ratings and advice come from a community list
 
 ## Status
 
-This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, with an M4 Pro and macOS 26.2.
+This is **0.1.1, an early alpha**. Things will break. It was tested on one Mac, with an M4 Pro and macOS 26.2.
 
 | What | How far it is |
 |---|---|
@@ -21,6 +21,7 @@ This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, 
 | Steam's Shift+Tab menu | Works in Deadlock. Not confirmed in other games |
 | macOS Game Mode | Turns on by itself when a game you start with Play fills the screen. Seen in Deadlock on macOS 26.2, not yet in other games. We haven't measured a speed gain |
 | Other games | Not tested by us. The ratings in the app come from community reports and are no guarantee |
+| What is new in 0.1.1 | Tested with made-up data and pictures. Not yet seen with a real Steam |
 | Setup on a new Mac | The parts were tested. A whole setup of this version from nothing, or on another Mac, was not |
 
 [docs/roadmap.md](docs/roadmap.md) has the full list of what is proven and what isn't.
@@ -37,16 +38,17 @@ This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, 
 
 ## Install
 
-1. Get `Lantern-0.1.0-alpha.dmg` from the [releases page](https://github.com/Sipher/Lantern/releases).
+1. Get `Lantern-0.1.1-alpha.dmg` from the [releases page](https://github.com/Sipher/Lantern/releases).
 2. Open it and drag Lantern onto Applications.
 3. Open Lantern. macOS blocks it the first time, because the app is not registered with Apple (not notarized).
    Click **Done**, not Move to Trash.
 4. Open **System Settings > Privacy & Security**, scroll down to the line about Lantern, click **Open Anyway** and confirm.
    On macOS 14, Control-click Lantern in Applications and choose **Open** instead.
-5. Click **Download Steam** (**Set up** in 0.1.0). Allow about half an hour, most of it for Steam's first start.
+5. Click **Download Steam**. Allow about half an hour, most of it for Steam's first start.
 6. Click **Open Steam** and sign in, in Steam's own window. Lantern never asks for your Steam name or password.
 
-When a newer version is out, an orange **Update** button appears at the top of the window (from 0.1.1 on). It opens Lantern's website and shows the steps.
+When a newer version is out, an orange **Update** button appears at the top of the window. It opens Lantern's website and shows the steps.
+Lantern 0.1.0 has no such button: get the new version by hand once, quit Lantern, drag the new one onto Applications and choose **Replace**.
 Lantern never downloads or installs an update itself. After an update macOS may block the app once more, and may ask again for the microphone or the network. A saved Family
 View PIN stays.
 
@@ -105,7 +107,7 @@ You don't have to trust us. [docs/verify.md](docs/verify.md) has the details and
 
 - **GitHub**, for the engine and DXMT 0.81, at setup or after an update. Every file is checked against a locked SHA-256.
 - **GitHub** again, once a day at most while Lantern is open, for the list of Lantern's own releases, to tell you about a newer version. It sends nothing about you or
-  your Mac; GitHub sees your IP address, like any website. Turn it off with **Settings > Help > Check for new versions**. New in 0.1.1.
+  your Mac; GitHub sees your IP address, like any website. Turn it off with **Settings > Help > Check for new versions**.
 - **Valve**, for Steam's installer (checked the same way), for the pictures of your games, and for the store search: it sends the words you type and your
   two-letter region.
 
