@@ -14,7 +14,7 @@ struct Shelf: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(games) { game in
-                        ShelfItem(game: game, isSelected: game.appID == selectedID, showsFocus: isFocused) { model.select(game.appID) }
+                        ShelfItem(game: game, isOpening: model.launch(of: game)?.stage.isOpening == true, isSelected: game.appID == selectedID, showsFocus: isFocused) { model.select(game.appID) }
                             .id(game.appID)
                     }
                     Button { model.isSearching = true } label: {
@@ -55,6 +55,8 @@ struct Shelf: View {
 
 private struct ShelfItem: View {
     let game: GameInfo
+    /// Its process runs, but no window was seen yet.
+    let isOpening: Bool
     let isSelected: Bool
     let showsFocus: Bool
     let select: () -> Void
@@ -84,7 +86,7 @@ private struct ShelfItem: View {
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
         .help(game.title)
-        .accessibilityLabel("\(game.title), \(game.statusWords), \(game.rating.words)")
+        .accessibilityLabel("\(game.title), \(isOpening ? "opening" : game.statusWords), \(game.rating.words)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -95,7 +97,7 @@ private struct ShelfItem: View {
                 .padding(8)
                 .background(LinearGradient(colors: [.clear, Theme.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom))
         case .running:
-            Text("Running")
+            Text(isOpening ? "Opening" : "Running")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.onEmber)
                 .frame(maxWidth: .infinity)

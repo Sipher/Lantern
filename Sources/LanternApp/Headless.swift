@@ -39,6 +39,13 @@ enum Headless {
                                 size: size, to: folder.appending(path: "\(scene.rawValue)-\(Int(size.width)).png"))
                 }
             }
+            for (name, stage) in PreviewScene.stages {
+                let model = await loaded(.deadlock, stage: stage)
+                model.selectedID = PreviewScene.deadlock.selectedID
+                for size in sizes {
+                    await write(RootView(model: model).overlay(alignment: .topLeading) { MockWindowButtons() }, size: size, to: folder.appending(path: "stage-\(name)-\(Int(size.width)).png"))
+                }
+            }
             for (name, words) in [("search", ""), ("search-store", "divine cyber")] {
                 let model = await loaded(.library)
                 model.isSearching = true; model.searchWords = words
@@ -188,6 +195,23 @@ enum Headless {
             model.receive(.began(appID: 730, title: "Counter-Strike 2")); model.receive(.ended)
             expect(model.activity == .openingSteam, "it never hides what the player asked for")
 
+            for (name, stage) in PreviewScene.stages {
+                model = await loaded(.deadlock, stage: stage)
+                model.select(1_422_450)
+                guard let game = model.selectedGame else { expect(false, name); continue }
+                let action = PrimaryAction(game: game, activity: nil, launch: model.snapshot.launch)
+                expect(action.kind == (stage.isOver || stage.canRetry ? .play : .none) && action.label != "Running" && action.note == stage.note, "\(name): the button says what is known, and only a start that is over can be tried again")
+                model.dismissProblem()
+                expect(model.launch(of: game)?.stage == stage && model.isStarting == !stage.isOver, "\(name): it stays without the message behind the bell")
+                let other = model.snapshot.games.first { $0.appID == 730 }!
+                expect(PrimaryAction(game: other, activity: nil, launch: model.snapshot.launch).label == "Play", "\(name): another game's button is its own")
+                model.requestStop()
+                if !stage.isOver, !stage.isOpening { expect(await wait { model.snapshot.launch == nil } && !model.confirmingStop, "\(name): Stop ends it at once") }
+            }
+            model = await loaded(.deadlock, stage: .needsPIN("Enter your PIN", canRetry: false))
+            model.openSteam()
+            expect(model.activity == nil && model.snapshot.launch != nil, "opening Steam while it waits for a PIN keeps the wait")
+
             expect(await clickIsLogged(), "a click has one number in the interface's and the game's log")
 
             for size in [CGSize(width: 1100, height: 720), CGSize(width: 900, height: 600), CGSize(width: 1728, height: 1050)] {
@@ -218,8 +242,8 @@ enum Headless {
     }
 
     /// A model on scripted data, once its first snapshot is in. Without `defaults` it remembers nothing.
-    @MainActor private static func loaded(_ scene: PreviewScene, defaults: UserDefaults? = nil) async -> LanternModel {
-        let model = LanternModel(backend: PreviewBackend(scene: scene), defaults: defaults)
+    @MainActor private static func loaded(_ scene: PreviewScene, stage: PlayStage? = nil, defaults: UserDefaults? = nil) async -> LanternModel {
+        let model = LanternModel(backend: PreviewBackend(scene: scene, stage: stage), defaults: defaults)
         model.start()
         while !model.hasLoaded { try? await Task.sleep(for: .milliseconds(5)) }
         return model

@@ -56,7 +56,7 @@ struct PrimaryAction: Equatable {
     private(set) var isWorking = false
     var isEnabled: Bool { kind != .none }
 
-    init(game: GameInfo, activity: Activity?, offer: StoreOffer? = nil) {
+    init(game: GameInfo, activity: Activity?, offer: StoreOffer? = nil, launch: GameLaunch? = nil) {
         switch game.status {
         case .notInstalled where offer != nil:
             (kind, label, note) = (.store, "See in Steam", offer?.price ?? "You get it from Steam's store")
@@ -75,6 +75,15 @@ struct PrimaryAction: Equatable {
         case .running:
             (kind, label) = (.none, "Running")
         }
+        if let stage = launch?.stage, launch?.appID == game.appID {
+            if !stage.isOver {
+                // An update has its own words and a bar.
+                if !(stage == .steamWorks(updating: true) && game.status.isInstalling) { (kind, label, note, isWorking) = (stage.canRetry ? .play : .none, stage.label, stage.note, !stage.canRetry) }
+                if activity == nil || !stage.canRetry { return }
+            }
+            if kind == .play { label = stage.label }
+            note = stage.note
+        }
         guard let activity, kind != .none else { return }
         kind = .none
         switch activity {
@@ -85,8 +94,51 @@ struct PrimaryAction: Equatable {
         case .installing(let id):
             (label, note, isWorking) = ("Opening Steam", id == game.appID ? "Confirm the download there once it opens" : nil, true)
         case .starting(let id, let title):
-            if id == game.appID { (label, note, isWorking) = ("Starting", "This can take a few minutes", true) }
+            if id == game.appID { (label, note, isWorking) = (PlayStage.preparing.label, PlayStage.preparing.note, true) }
             else { note = "Available once \(title) has started" }
+        }
+    }
+}
+
+/// What the player reads while a game starts. Only what is known.
+extension PlayStage {
+    var canRetry: Bool { if case .needsPIN(_, true) = self { true } else { false } }
+
+    var label: String {
+        switch self {
+        case .preparing: "Starting"
+        case .unlocking: "Unlocking Steam"
+        case .needsPIN: canRetry ? "Try Again" : "Waiting for your PIN"
+        case .steamStarts, .steamWorks, .steamAsks: "Waiting for Steam"
+        case .opening, .openingSlowly, .closedEarly: "Opening"
+        case .running: "Running"
+        case .notYet, .failed: "Try Again"
+        }
+    }
+
+    var note: String {
+        switch self {
+        case .preparing: "Getting everything ready"
+        case .unlocking: "Lantern is entering your PIN. Don't type for a moment"
+        case .needsPIN: canRetry ? "Waiting for your PIN in Steam" : "Steam is locked by Family View"
+        case let .steamStarts(again): again ? "Steam is restarting" : "Steam is starting"
+        case let .steamWorks(updating): updating ? "Steam is updating the game" : "Steam was asked to start the game"
+        case .steamAsks: "Steam has a question in its window"
+        case .opening: "Its window isn't there yet"
+        case .openingSlowly: "Still no window. This is taking long"
+        case .closedEarly: "It closed, and no window was seen"
+        case .running: "Its window is open"
+        case .notYet: "Not started yet"
+        case .failed: "Didn't start"
+        }
+    }
+
+    /// Shown beside the buttons, so it stays when the message behind the bell is dismissed.
+    var detail: String? {
+        switch self {
+        case .openingSlowly: "The game runs, but Lantern sees no window of it. You can keep waiting, or press Stop Game and try again."
+        case .closedEarly: "Steam may start it again by itself. Lantern waits half a minute for that."
+        default: reason
         }
     }
 }

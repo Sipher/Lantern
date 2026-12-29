@@ -12,6 +12,7 @@ extension LiveBackend {
         let title = snapshot.games.first { $0.appID == appID }?.title ?? "the game"
         guard begin("starting \(title)", here) else { return }
         defer { end() }
+        watchLaunch(appID: appID, title: title)
         let s = snapshot.settings
         let span = log.span(here, "play", ["title": title, "by_itself": byItself ? true : nil, "graphics_setting": s.graphics.rawValue, "fps_cap": s.fpsCap ?? 0, "retina": s.retina, "hud": s.showPerformanceHUD, "record_frame_times": s.recordFrameTimes ? true : nil])
         var result = "stopped"
@@ -32,6 +33,7 @@ extension LiveBackend {
             guard signedIn else { throw LanternError(Messages.signIn) }
             guard let game, game.isInstalled else { throw LanternError("\(title) isn't installed yet. Install it first.") }
             guard activity.gameFolders.isEmpty else {
+                await refresh()   // a game that runs didn't fail to start
                 throw LanternError(activity.gameFolders.contains(game.installdir.lowercased()) ? "\(game.name) is already running." : Messages.anotherGame)
             }
 
@@ -57,6 +59,7 @@ extension LiveBackend {
             }
             if let why {
                 log.info(here, "steam.restart", ["reason": why, "downloads": downloading])
+                enter(.steamStarts(again: true))
                 if let text = Messages.restarting(toPlay: game.name, downloads: downloading) { report(problem: [snapshot.problem, text].compactMap { $0 }.joined(separator: " ")) }
             }
             switch try await runner.restartSteamIfMismatched(renderer: plan.renderer, extraEnvironment: plan.launchEnvironment) {
@@ -91,12 +94,16 @@ extension LiveBackend {
             guard stops == stopCount else { return }
             nameNextPrograms(game.name, appID: appID, steamReady: steamReady, engineID: r.engine.id)
             let began = Date()
+            enter(.asked)
             let outcome = launch(here) {
                 (try await runner.start(URL(fileURLWithPath: plan.program), arguments: plan.arguments, renderer: plan.renderer, extraEnvironment: plan.launchEnvironment, onOutput: $0), false)
             }
             result = try await waitForGame(game, ready: r, began: began, outcome: outcome, stops: stops, console: console, parental: byItself ? nil : parental,
                                            again: steamReady ? nil : plan.arguments)
-        } catch { result = "failed"; fail(error, "play") }
+        } catch {
+            result = "failed"; fail(error, "play")
+            if Messages.isCancellation(error) { forgetLaunch() } else { enter(.failed(Messages.friendly(error))) }
+        }
     }
 
     /// Corrects the known settings that crash a game here. Trouble with it never stops the launch.
@@ -143,14 +150,14 @@ extension LiveBackend {
                              parental: SteamParentalLog?, again: [String]?) async throws -> String {
         let root = r.bottle.steamFolder
         func showSteam() async { await forward(["steam://open/main"], to: r.runner(paths)) }
-        var told = false, gone = 0, again = again
-        let deadline = began.addingTimeInterval(360)
+        var told = false, asks: String?, gone = 0, again = again
+        let deadline = began.addingTimeInterval(PlayWatch.steamLimit)
         var ticker = WaitTicker()
         while Date() < deadline {
             try await Task.sleep(for: .seconds(2))
             guard stops == stopCount else { return "stopped" }
             await refresh()
-            if isRunning(game.appid) { return "running" }
+            if isRunning(game.appid) { return "its process runs" }   // the regular look watches for its window
             if ticker.isDue() {
                 log.info(area, "play.wait", ["elapsed": LogFormat.seconds(ticker.elapsed), "limit": "6min", "steam_running": snapshot.steamRunning, "launcher_over": outcome.isOver])
             }
@@ -181,14 +188,20 @@ extension LiveBackend {
                         return "refused by Steam, \(refusal.code)"
                     }
                     waitForFamilyView(wait)
-                } else { report(problem: refusal.message(game: game.name, familyViewHint: hint)) }
+                } else {
+                    let message = refusal.message(game: game.name, familyViewHint: hint)
+                    report(problem: message); enter(.failed(message))
+                }
                 await showSteam()
                 return "refused by Steam, \(refusal.code)"
             }
-            if !told, let waiting = console.pending(), waiting.appID == game.appid, waiting.since >= began.addingTimeInterval(-1) {
+            let waiting = console.pending().flatMap { $0.appID == game.appid && $0.since >= began.addingTimeInterval(-1) ? $0 : nil }
+            asks = waiting.map { SteamGameAction.message(for: $0, name: game.name) }
+            enter(asks.map { .steamAsks($0) } ?? .asked)
+            if !told, let asks {
                 told = true
                 log.info(area, "steam.asks", ["reason": "Steam waits for an answer in its own window"])
-                report(problem: SteamGameAction.message(for: waiting, name: game.name))
+                report(problem: asks)
                 await showSteam()
             }
             gone = outcome.isOver && !snapshot.steamRunning ? gone + 1 : 0
@@ -196,8 +209,10 @@ extension LiveBackend {
                 throw LanternError("\(game.name) didn't start. Press Play to try again. The logs folder has the details.")
             }
         }
-        if !told { throw LanternError("\(game.name) is taking a long time. Steam may be updating it. Open Steam to check.") }
-        return "waiting for the player in Steam"
+        // Not a failure: it may still come, and the regular look goes on watching for it.
+        if let asks { enter(.notYet(asks)); return "waiting for the player in Steam" }
+        await refresh()
+        return "no process of it after 6 minutes"
     }
 
     /// The Steam that refused, by its processes. If none can be told apart, the Windows server stands in: it goes when Steam is

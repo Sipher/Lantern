@@ -96,6 +96,8 @@ public struct BackendSnapshot: Equatable, Sendable {
     public var problem: String?
     /// The download of DXMT 0.81.
     public var newerDXMT = StepState.waiting
+    /// The game the player pressed Play for, until its window is on screen. Stays after a start that failed.
+    public var launch: GameLaunch?
     public var isReady: Bool { SetupStep.allCases.allSatisfy { steps[$0] == .done } }
     public var isGameRunning: Bool { games.contains { $0.status == .running } }
     public init(steps: [SetupStep: StepState] = [:], steamRunning: Bool = false, macSteamRunning: Bool = false,
@@ -141,6 +143,8 @@ public protocol LanternBackend: Sendable {
     func setUp() async
     func cancelSetUp() async
     func openSteam() async
+    /// Brings the running Steam to the front while a start waits for the player there. The start goes on. Never beside a game.
+    func showSteam() async
     /// Opens Steam's install page for a game; the user confirms inside Steam.
     func install(appID: Int) async
     func play(appID: Int) async

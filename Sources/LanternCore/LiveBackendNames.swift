@@ -39,9 +39,9 @@ extension LiveBackend {
         }
     }
 
-    /// Steam's name again, or none when the setting is off. Not while a game runs or starts.
+    /// Steam's name again, or none when the setting is off. Not while a game runs or starts, also not between a first start that ended and the next one.
     func restDockName(engineID: String) {
-        apply(.atRest(enabled: snapshot.settings.gameNames, gameRuns: snapshot.isGameRunning || !watchedGameFolders.isEmpty, starting: dockNameIsTaken), engineID: engineID)
+        apply(.atRest(enabled: snapshot.settings.gameNames, gameRuns: snapshot.isGameRunning || !watchedGameFolders.isEmpty, starting: dockNameIsTaken || launchWatch?.stage == .closedEarly), engineID: engineID)
     }
 
     /// The game's name for what Steam starts next. Nothing may wait between this and the launch.
@@ -68,6 +68,7 @@ extension LiveBackend {
     func startSteamAlone<T: Sendable>(_ plan: LaunchPlan, runner: WineRunner, stops: Int, limit: TimeInterval,
                                       until answer: @escaping @Sendable (_ began: Date) -> T?) async throws -> T? {
         log.info(area, "before_play.open_steam", ["what": "Steam alone first, then the game"])
+        enter(.steamStarts(again: false))
         let began = Date()
         let outcome = launch(area) { (try await runner.start(URL(fileURLWithPath: plan.program), arguments: ["-silent"], renderer: plan.renderer, extraEnvironment: plan.launchEnvironment, onOutput: $0), false) }
         var gone = 0   // Steam restarts itself while it updates, so one look without it means nothing

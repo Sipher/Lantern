@@ -25,6 +25,7 @@ Learned from real mistakes. Add a rule when something goes wrong; delete one whe
 10. Lantern stops only what runs in its own Windows environment. It never closes the player's other apps.
 11. A game that runs is never interrupted: no restart of Steam, no typing, no moving of windows.
 12. While a game runs, Lantern looks around every 10 seconds and no more. It used 0.25% of one core on 2026-12-26; keep it there.
+    Only until its window is there, two minutes at most, it looks every 5.
 
 ## Working on it
 

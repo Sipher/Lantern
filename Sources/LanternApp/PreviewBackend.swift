@@ -92,6 +92,20 @@ enum PreviewScene: String, CaseIterable {
     ]
 }
 
+extension PreviewScene {
+    /// Every stage of a start, for the pictures. Deadlock is the game.
+    static let stages: [(name: String, stage: PlayStage)] = [
+        ("preparing", .preparing), ("steam-starts", .steamStarts(again: false)), ("steam-restarts", .steamStarts(again: true)), ("unlocking", .unlocking),
+        ("needs-pin", .needsPIN("Steam's Family View is locked. Enter your PIN in the Steam window and Lantern will start Deadlock.", canRetry: false)),
+        ("needs-pin-retry", .needsPIN("Another app stayed in front of Steam, so Lantern typed nothing. Your PIN is still saved. Leave the other app, a full-screen game for example, click Lantern and press Try Again. Or enter your PIN in the Steam window to start Deadlock.", canRetry: true)),
+        ("steam-works", .steamWorks(updating: false)),
+        ("steam-asks", .steamAsks("Steam is waiting for you to accept the licence agreement for Deadlock. It is in the Steam window.")),
+        ("opening", .opening), ("opening-slowly", .openingSlowly), ("closed-early", .closedEarly),
+        ("not-yet", .notYet("Deadlock is taking a long time. Steam may be updating it. Look in Steam's window to check.")),
+        ("failed", .failed("Deadlock closed, and Lantern saw no window of it. Try again. The logs folder has the details.")),
+    ]
+}
+
 actor PreviewBackend: LanternBackend, SteamWindowRestarting {
     private var current: BackendSnapshot
     private var listeners: [UUID: AsyncStream<BackendSnapshot>.Continuation] = [:]
@@ -99,8 +113,13 @@ actor PreviewBackend: LanternBackend, SteamWindowRestarting {
     /// Scenes about waiting never finish.
     private let hangs: Bool
 
-    init(scene: PreviewScene) {
+    init(scene: PreviewScene, stage: PlayStage? = nil) {
         current = scene.snapshot
+        if let stage {
+            current.launch = GameLaunch(appID: 1_422_450, title: "Deadlock", stage: stage)
+            current.steamRunning = true
+            if stage.isOpening, let index = current.games.firstIndex(where: { $0.appID == 1_422_450 }) { current.games[index].status = .running }
+        }
         hangs = scene == .starting || scene == .firstStart
     }
 
@@ -147,6 +166,7 @@ actor PreviewBackend: LanternBackend, SteamWindowRestarting {
         await work(300)
         change { $0.steamRunning = true }
     }
+    func showSteam() {}
     func restartSteamWindow() async { await openSteam() }
     func install(appID: Int) async {
         for tick in 0...10 {
@@ -163,6 +183,7 @@ actor PreviewBackend: LanternBackend, SteamWindowRestarting {
     func stopEverything() {
         change { snapshot in
             snapshot.steamRunning = false
+            snapshot.launch = nil
             for index in snapshot.games.indices where snapshot.games[index].status == .running { snapshot.games[index].status = .ready }
         }
     }

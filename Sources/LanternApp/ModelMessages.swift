@@ -45,7 +45,7 @@ extension LanternModel {
 
     /// Whether the selected game's note should open by itself now. Never in renders and checks, which remember nothing.
     var isNoteDue: Bool {
-        let isBusy = activity != nil || isSettingUp || isSearching || addingPIN || showingNotices || confirmingStop || confirmingStopGame || confirmingSteamRestart
+        let isBusy = activity != nil || isStarting || isSettingUp || isSearching || addingPIN || showingNotices || confirmingStop || confirmingStopGame || confirmingSteamRestart
         return remembers && openNote == nil && noteTurn.isDue(selectedGame, in: snapshot, isBusy: isBusy, seen: silenced)
     }
 

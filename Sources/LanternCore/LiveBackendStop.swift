@@ -10,6 +10,7 @@ extension LiveBackend {
         let span = log.span(.steam, "stop", ["busy_with": operation ?? "nothing", "steam_running": snapshot.steamRunning, "games": watch.runningGames.values.map(\.title)])
         stopCount += 1
         endFamilyViewWait("Stop pressed")
+        forgetLaunch()
         watch.stopping = true
         defer { watch.stopping = false }
         if let setupTask { setupTask.cancel(); _ = await setupTask.value }
@@ -73,6 +74,7 @@ extension LiveBackend {
                 let done = await offload { windows.signal(pid, how, ofGameFolder: folder) }
                 log.write(.info, here, "stop_game.end_program", ["pid": pid, "how": how == SIGKILL ? "kill" : "end", "sent": done], act: act)
             }).run()
+        switch result { case .closed, .ended: forgetLaunch(); case .notRunning, .stillRuns: break }
         await refresh()
         for _ in 0..<12 where isRunning(appID) && !result.leavesPrograms { try? await Task.sleep(for: .milliseconds(250)); await refresh() }
         switch result {

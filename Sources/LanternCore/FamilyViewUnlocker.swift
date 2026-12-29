@@ -106,6 +106,8 @@ struct FamilyViewAttempt: Sendable {
         case unclear(String)
         /// Nothing was typed, so the player enters the PIN as before.
         case notTyped(String)
+        /// Nothing was typed because Steam's log had no sign of its PIN box. The box may be there all the same.
+        case noBox
         /// Nothing was typed because macOS kept another app in front. Its name, if known, is for the player and never for a log.
         case keptBehind(String?)
     }
@@ -121,7 +123,10 @@ struct FamilyViewAttempt: Sendable {
     var type: @Sendable () async -> TypedPIN
     var isUnlocked: @Sendable (_ since: Date) async -> Bool
     /// A Steam that just started draws its window late: on 2026-12-26 the box came 11 seconds after the question.
-    var boxLimit: TimeInterval = 45
+    var boxLimit = Self.freshBoxLimit
+    static let freshBoxLimit: TimeInterval = 45
+    /// For a Steam that already ran when Play was pressed. Its box came within four seconds, or there was no sign of it at all (2026-12-28, after six hours).
+    static let runningBoxLimit: TimeInterval = 15
     /// The first question can come before Steam's window is there to answer it.
     var askAgainAfter: TimeInterval = 12
     var answerLimit: TimeInterval = 8
@@ -148,7 +153,10 @@ struct FamilyViewAttempt: Sendable {
             }
             if box == nil { try? await Task.sleep(for: .seconds(interval)) }
         } while box == nil && Date().timeIntervalSince(asked) < boxLimit
-        guard let box else { return .notTyped("Steam's PIN box didn't open") }
+        guard let box else {
+            guard await isLocked() else { return await isUnlocked(asked) ? .unlocked : .notTyped("no longer locked") }
+            return .noBox
+        }
         // On 2026-12-26 the keys went out while Lantern was still the Mac's front app, and Steam stayed locked.
         switch await bringForward() {
         case .came: break
@@ -172,6 +180,16 @@ struct FamilyViewAttempt: Sendable {
             if await waitForUnlock(asked, answerLimit) { return .unlocked }
             return await stopped() ? .interrupted : .noUnlock   // Stop closes Steam, which says nothing about the PIN
         }
+    }
+
+    /// Why Steam must not be restarted for a second look at its box, or nil when it may: once per Play, for a Steam that already ran.
+    static func reasonToKeepSteam(after result: Result, alreadyRan: Bool, stillLocked: Bool, gameRuns: Bool, downloads: Bool, stopped: Bool) -> String? {
+        if result != .noBox { return "Steam's PIN box was there, or Steam is no longer locked" }   // a key may have been sent
+        if !alreadyRan { return "this Steam is a fresh one" }
+        if stopped { return "Stop was pressed" }
+        if !stillLocked { return "Steam is no longer locked" }
+        if gameRuns { return "a game runs" }
+        return downloads ? "Steam downloads or updates a game" : nil
     }
 
     private func waitForUnlock(_ since: Date, _ limit: TimeInterval) async -> Bool {

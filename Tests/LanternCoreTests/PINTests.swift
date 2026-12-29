@@ -174,7 +174,7 @@ final class PINTests: TempFolderTests {
         r = await attempt(front: .noWindow); XCTAssertEqual(r.0, .notTyped("Steam has no window to bring forward")); XCTAssertEqual(r.typed, 0)
         r = await attempt(locked: false); XCTAssertEqual(r.asked + r.typed, 0)
         r = await attempt(game: true); XCTAssertEqual(r.asked + r.typed, 0)
-        r = await attempt(box: false); XCTAssertEqual(r.0, .notTyped("Steam's PIN box didn't open")); XCTAssertEqual(r.typed, 0)
+        r = await attempt(box: false); XCTAssertEqual(r.0, .noBox); XCTAssertEqual(r.typed, 0)
         r = await attempt(box: false, askAgain: 0.03, limit: 1); XCTAssertGreaterThan(r.asked, 1, "a Steam that wasn't ready is asked again"); XCTAssertEqual(r.typed, 0)
         r = await attempt(stops: true); XCTAssertEqual(r.typed, 0)
         r = await attempt(gameAfterBox: true); XCTAssertEqual(r.0, .notTyped("a game runs")); XCTAssertEqual(r.typed, 0)
@@ -206,6 +206,18 @@ final class PINTests: TempFolderTests {
         may = await next(after: .refused("no window")); XCTAssertTrue(may == (true, true, false), "\(may)")
         may = await next(after: .typed, front: .keptBehind(nil)); XCTAssertTrue(may == (true, true, false), "\(may)")
         XCTAssertNotNil(store.saved.value, "it stays saved")
+        let backend = LiveBackend(home: home, resources: home)
+        await backend.use(store, FakeUnlocker()); await backend.tried([1]); await backend.settle(.noBox)
+        let fresh = await backend.mayEnterPIN(clients: [2]); XCTAssertTrue(fresh, "no box, no key: the restarted Steam gets the try")
+    }
+
+    /// The player may type it while Lantern still looks for the box.
+    func testAnUnlockWithoutABoxCounts() async {
+        let looks = Box(0)
+        var a = FamilyViewAttempt(isLocked: { looks.value += 1; return looks.value < 2 }, gameRuns: { false }, askForBox: {}, boxOpened: { _ in nil }, stopped: { false },
+                                  bringForward: { XCTFail("moved a window"); return .came }, type: { XCTFail("typed"); return .typed }, isUnlocked: { _ in true })
+        a.boxLimit = 0.05; a.interval = 0.02
+        let result = await a.run(); XCTAssertEqual(result, .unlocked)
     }
 
     func testAnAppInFrontIsNamedOnlyToThePlayer() throws {
@@ -217,7 +229,8 @@ final class PINTests: TempFolderTests {
         // Play's message is written to the log as it is shown.
         let wait = FamilyViewWait(appID: 730, title: "Counter-Strike 2", clients: [1], refusedAt: Date(), parental: SteamParentalLog(steamRoot: steam), console: SteamConsole(steamRoot: steam))
         let text = try XCTUnwrap(wait.text(after: result))
-        XCTAssertFalse(text.contains("Chess"), text); XCTAssertTrue(text.contains("press Play again"), text)
+        XCTAssertFalse(text.contains("Chess"), text); XCTAssertTrue(text.contains("press Try Again"), text)
+        var stays = wait; stays.text = text; XCTAssertTrue(stays.canRetry); XCTAssertFalse(wait.canRetry)
     }
 
     func testAnUnclearTryClaimsNothingAboutThePIN() throws {

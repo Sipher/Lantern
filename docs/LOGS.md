@@ -58,7 +58,8 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
   `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Steam alone before the game: its sign-in, or its Family View lock), `play.ask_again` (Steam wasn't ready and never mentioned the game),
   `family_view.wait`, `family_view.unlocked`, `family_view.wait_over` (with the reason), `family_view.not_started`,
-  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
+  `play.stage` (what the player reads during a start, once per change: `stage`, `was`, `after` the click, and `reason` when it didn't work out),
+  `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `family_view.steam_restart` (no sign of the PIN box in a Steam that already ran), `family_view.steam_kept` (why it was not restarted), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
   `fps.record.*`, `fps.block`, `fps.source` (only in the `-check` run of `lantern-check fps record`),
   `server.replace`, `game_file.*`, `launch.start`, `launch.end`, `play.wait`, `play.end`, `game.state`, `game.ended`, `game.crash_line`, `download.*`
 - **health**: `sample`, `thermal.change`, `memory_pressure.change`, `disk.low`, `mac_game_mode` (macOS's Game Mode, when a look finds it changed),
@@ -112,6 +113,23 @@ has them, `log stream` doesn't.
     rg 'download\.' setup.log game-*.log
     rg -o 'win_cpu_pct=\d+|thermal=\w+' health.log | tail
 
+## The stages of a start
+
+`play.stage` follows a start from the click to the game's window. `play.end result="its process runs"` only means that a process was seen; `stage="its window is there"`
+is the proof that it opened. Lantern asks macOS who owns the windows on screen, on which layer and how large they are, and never for a title.
+
+| `stage` | What was seen |
+|---|---|
+| `unlocking Steam`, `waiting for the player's PIN` | Family View is locked; Lantern types, or the player has to |
+| `Steam starts`, `Steam restarts`, `Steam waits for an answer` | as it says |
+| `Steam was asked to start it`, `Steam updates the game` | no process of the game yet |
+| `its process runs`, `its process runs, no window for long` | no window yet; the second after 2 minutes. Nothing is ended |
+| `it closed, no window was seen` | Steam may start it again. Deadlock's first start does that: 10 seconds, a gap of 6, then the one that stays |
+| `didn't start` | that lasted 30 seconds, Steam closed, or Lantern gave up; `reason` says which |
+| `not seen yet` | 6 minutes without a process and without an update. It may still come, and Lantern goes on looking |
+
+A window on another desktop (Space) isn't on screen, so it counts only once the player goes there.
+
 ## Troubleshooting
 
 - **`steam.refused code=AppError_45`**: Steam would not start the game, most likely because Family View is locked. The meaning is inferred
@@ -119,6 +137,9 @@ has them, `log stream` doesn't.
   `parental_log.txt` says it was unlocked, starts the game once (`family_view.unlocked`, then `play.start by_itself=true` with the same `act`).
   `family_view.wait_over reason=...` says why it did not: Stop, another action, Steam exited, a game already runs, started in Steam, or five minutes.
   With a saved PIN, Lantern enters it once by itself (`family_view.pin.*`). It never logs the PIN or any text from that file.
+- **`family_view.pin.end reason="no sign of Steam's PIN box in its log"`**: Steam's `webhelper_js.txt` got no new line about a password field. That doesn't tell whether the
+  box was missing or was there without a line. It happened on 2026-12-28 in a Steam that had run for six hours; the unlocks before were on a fresh one. Nothing was typed.
+  In a Steam that already ran, `family_view.steam_restart` follows, or `family_view.steam_kept` with the reason.
 - **Steam's window is frozen**: with somebody signed in, Lantern starts Steam in game mode (`open.mode game_mode=true`), so Play needs no restart. The kit
   warns that the window can hang that way. Steam > Restart Steam Window starts it with sync off. Open Steam keeps such a client; the next Play replaces it.
 - **`open.end result="no window"`**: a silent Steam was asked for its window (`open.ask`) and none came. `signed_in=false` there means Steam's
@@ -138,7 +159,7 @@ has them, `log stream` doesn't.
 - **`run.previous_ended_early`**: Lantern did not quit properly. Windows programs outlive it, so `env.found_running` follows if they still run.
 - **Wine's file stops in the middle**: Lantern quit while the program ran. The program went on; its output had nowhere to go. A crash after that
   leaves no `game.crash_line`.
-- **Short-lived processes** can be missing from `proc.*`. The environment is looked at about every 3 seconds, but only every 10 (up to 13) while a
+- **Short-lived processes** can be missing from `proc.*`. The environment is looked at about every 3 seconds, every 5 while a game opens, but only every 10 (up to 13) while a
   game runs and Lantern has nothing else to do, so what lives shorter than that may never be seen.
 
 ## Privacy

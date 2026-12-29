@@ -152,7 +152,7 @@ final class LanternModel {
 
     func performPrimary() {
         guard let game = selectedGame else { return }
-        switch PrimaryAction(game: game, activity: activity, offer: visitedOffer).kind {
+        switch PrimaryAction(game: game, activity: activity, offer: visitedOffer, launch: snapshot.launch).kind {
         case .store:
             user("ui.open_store", ["app": game.appID]) { run(.openingSteam) { [backend] in await backend.openStorePage(appID: game.appID) } }
         case .play: play(game)
@@ -170,7 +170,15 @@ final class LanternModel {
         }
     }
 
-    func openSteam() { user("ui.open_steam") { run(.openingSteam) { [backend] in await backend.openSteam() } } }
+    /// The start of `game` that is going on or didn't work out.
+    func launch(of game: GameInfo) -> GameLaunch? { snapshot.launch.flatMap { $0.appID == game.appID ? $0 : nil } }
+    /// Unlike opening Steam, this leaves the start that waits alone.
+    func showSteam() { user("ui.show_steam", ["stage": snapshot.launch?.stage.label]) { Task { await backend.showSteam() } } }
+
+    func openSteam() {
+        if let stage = snapshot.launch?.stage, stage.needsSteamWindow, snapshot.steamRunning { return showSteam() }
+        user("ui.open_steam") { run(.openingSteam) { [backend] in await backend.openSteam() } }
+    }
 
     /// Not during a game: it would be lost.
     var canRestartSteam: Bool { backend is any SteamWindowRestarting && snapshot.steamRunning && activity == nil && !snapshot.isGameRunning }
@@ -205,9 +213,12 @@ final class LanternModel {
     /// Steam unpacks itself the first time it opens, which looks like a hang.
     var isSteamNew: Bool { !steamOpenedBefore && snapshot.games.allSatisfy { $0.status == .notInstalled } }
 
+    /// Goes on after Play has returned: the player may have to unlock Steam, or the game has no window yet.
+    var isStarting: Bool { snapshot.launch.map { !$0.stage.isOver } ?? false }
+
     /// Asks first when a game would be lost. Giving up on a start loses nothing.
     func requestStop() {
-        if snapshot.isGameRunning || activity == nil { log.info(.app, "ui.stop_asked"); confirmingStop = true } else { stopEverything() }
+        if snapshot.isGameRunning || (activity == nil && !isStarting) { log.info(.app, "ui.stop_asked"); confirmingStop = true } else { stopEverything() }
     }
 
     func stopEverything() { user("ui.stop", ["during": activity?.name ?? "nothing"]) { Task { await backend.stopEverything() } } }

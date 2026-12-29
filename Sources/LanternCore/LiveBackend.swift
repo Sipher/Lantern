@@ -42,6 +42,8 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     var refusedClients: Set<pid_t> = []
     /// The game that starts by itself once Family View is unlocked. Any other action ends the wait.
     var familyViewWait: FamilyViewWait?
+    /// The game that Play is about, until its window is there. See LiveBackendStage.swift.
+    var launchWatch: PlayWatch?
     var pinStore: any FamilyViewPINStore
     var unlocker: any FamilyViewUnlocker
     /// The Steam that had its one try with the saved PIN.
@@ -123,15 +125,15 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
 
     func report(problem: String) { log.warn(area, "problem.shown", ["text": problem]); change { $0.problem = problem } }
 
-    /// Looks every 3 seconds while something runs and every 12 when nothing does.
+    /// Looks every 3 seconds while something runs, every 5 while a game opens and every 12 when nothing goes on.
     private func startPolling() {
         guard poller == nil else { return }
         poller = Task(priority: .utility) { [weak self] in
             while !Task.isCancelled {
                 guard let busy = await self?.pollOnce() else { return }
                 let playing = await self?.isJustPlaying() ?? false
-                let wait = playing ? 10 : busy ? 3 : 12
-                try? await Task.sleep(for: .seconds(wait), tolerance: .seconds(wait > 3 ? 3 : 1))
+                let wait = await self?.launchWatch?.stage == .opening ? 5 : playing ? 10 : busy ? 3 : 12
+                try? await Task.sleep(for: .seconds(wait), tolerance: .seconds(wait > 5 ? 3 : 1))
             }
         }
     }
@@ -146,12 +148,13 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         if operation == nil, setupTask == nil, snapshot.isReady { restDockName(engineID: listKey?.engineID ?? "") }
         keepNewerDXMT()
         if snapshot.steamRunning, operation == nil, !firstStartSettled { await restartSteamIfFirstStartHung() }
-        return snapshot.steamRunning || operation != nil || setupTask != nil || snapshot.isGameRunning
+        return snapshot.steamRunning || operation != nil || setupTask != nil || snapshot.isGameRunning || launchWatch?.stage.isOver == false
     }
 
     private struct Scan: Sendable {
         var done: [SetupStep: Bool]?
         var activity = WindowsEnvironment.Activity()
+        var gameWindow = false
         var macSteam = false
         var signature: String?
         var games: [SteamGame]?
@@ -180,6 +183,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         let logs = log.isEnabled ? paths.logs : nil, knownLogs = watch.kit.known
         let sample = log.isEnabled && (snapshot.steamRunning || !watch.runningGames.isEmpty) && watch.health.claim()
         let home = paths.home, playing = !watch.runningGames.isEmpty
+        let watched = watchedFolder, watchedSince = launchWatch?.began
         // Only the setup screen shows it, and it differs at nearly every look.
         let measuresDisk = !snapshot.isReady && Date().timeIntervalSince(diskCheckedAt) > 60
         if measuresDisk { diskCheckedAt = Date() }
@@ -191,6 +195,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
                           .windows: windows.isWindowsReady(), .steam: windows.isSteamInstalled()]
             }
             (s.activity, s.running) = windows.look()
+            if let watched { s.gameWindow = GameWindow.isShown(of: Set(s.running.filter { $0.gameFolder == watched }.map(\.pid))) }
             if sample { s.health = HealthReading.take(running: s.running, home: home, others: playing) }
             if let logs { s.kit = KitLogs.look(in: logs, known: knownLogs); s.macGameMode = .now() }
             s.macSteam = MacSteamApp.isRunning()
@@ -216,7 +221,8 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
             }
             listKey = key
         }
-        change { s in
+        let seen = seen(activity, window: scan.gameWindow, folder: watched, began: watchedSince, games: list), time = ProcessInfo.processInfo.systemUptime
+        follow({ if let seen { $0.look(seen, at: time) } }) { s in
             if let done = scan.done, setupTask == nil {
                 for (step, ok) in done {
                     if ok { s.steps[step] = .done } else if s.steps[step] == .done { s.steps[step] = .waiting }
@@ -374,26 +380,4 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         return paths.logs
     }
     public func dataFolder() async -> URL { paths.home }
-
-    // MARK: For lantern-check
-
-    /// How `play` would start a game right now. Starts nothing and changes nothing.
-    public func launchPlan(appID: Int) async throws -> LaunchPlan {
-        await loadDatabase()
-        let (windows, installer) = (self.windows, self.installer)
-        guard let engine = await offload({ installer.installed() }) else {
-            throw NSError(domain: "Lantern", code: 1, userInfo: [NSLocalizedDescriptionKey: "The Windows engine isn't installed yet. Run: lantern-check setup --through engine"])
-        }
-        var bottle = windows.bottle() ?? Bottle(url: windows.url, settings: BottleSettings(name: LanternHome.bottleName, engineID: engine.id))
-        snapshot.settings.apply(to: &bottle.settings)
-        let entry = database?[appID]
-        let title = GameRules.featured.first { $0.appID == appID }?.title ?? entry?.title ?? "App \(appID)"
-        return try LaunchPlan.make(appID: appID, title: title, entry: entry, settings: snapshot.settings, bottle: bottle, engine: engine, newer: await chooseDXMT())
-    }
-
-    /// The installed engine's id and size on disk.
-    public func installedEngine() async -> (id: String, bytes: Int64)? {
-        let installer = self.installer
-        return await offload { installer.installed().map { ($0.id, EngineStore.diskBytes(of: $0.root)) } }
-    }
 }

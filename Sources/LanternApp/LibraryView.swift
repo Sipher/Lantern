@@ -193,10 +193,11 @@ struct GameDetails: View {
     let game: GameInfo
     let model: LanternModel
 
-    private var action: PrimaryAction { PrimaryAction(game: game, activity: model.activity, offer: model.visitedOffer) }
+    private var action: PrimaryAction { PrimaryAction(game: game, activity: model.activity, offer: model.visitedOffer, launch: model.snapshot.launch) }
+    private var stage: PlayStage? { model.launch(of: game)?.stage }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 48) {
+        HStack(alignment: .bottom, spacing: stage == nil ? 48 : 32) {
             VStack(alignment: .leading, spacing: 0) {
                 title
                 facts.padding(.top, 10)
@@ -204,12 +205,13 @@ struct GameDetails: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if !game.advice.isEmpty {
-                Text(game.advice)
+            let detail = stage?.detail
+            if let text = detail ?? (game.advice.isEmpty ? nil : game.advice) {
+                Text(text)
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.text)
                     .lineSpacing(4)
-                    .lineLimit(5)
+                    .lineLimit(detail == nil ? 5 : 7)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: 310, alignment: .leading)
@@ -232,11 +234,14 @@ struct GameDetails: View {
 
     private var facts: some View {
         HStack(spacing: 18) {
-            Text(game.rating.words)
-                .fontWeight(.semibold)
-                .foregroundStyle(game.rating == .blocked ? Theme.warning : Theme.text)
+            // During a start the line belongs to it.
+            if stage == nil {
+                Text(game.rating.words)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(game.rating == .blocked ? Theme.warning : Theme.text)
+            }
             if let note = action.note {
-                Text(note).monospacedDigit()
+                Text(note).monospacedDigit().foregroundStyle(stage == nil ? Theme.secondary : Theme.text)
             } else {
                 if let size = game.sizeText { Text(size) }
                 if let played = game.lastPlayedText() { Text(played) }
@@ -249,11 +254,16 @@ struct GameDetails: View {
     }
 
     /// Stop ends a start that hangs. A game that runs has its own button, which leaves Steam open.
-    private var showsStop: Bool { model.activity != nil || model.snapshot.problem != nil && model.snapshot.steamRunning }
+    private var showsStop: Bool { model.activity != nil || model.isStarting || (model.snapshot.problem != nil || stage != nil) && model.snapshot.steamRunning }
 
     private var buttons: some View {
         HStack(spacing: 10) {
             primary
+            if stage?.needsSteamWindow == true, model.snapshot.steamRunning {
+                Button("Show Steam") { model.showSteam() }
+                    .buttonStyle(QuietButtonStyle())
+                    .help("Bring Steam's window to the front")
+            }
             if game.status == .running {
                 Button("Stop Game") { model.confirmingStopGame = true }
                     .buttonStyle(QuietButtonStyle())
@@ -278,7 +288,7 @@ struct GameDetails: View {
                     .keyboardShortcut(.defaultAction)
             }
         } else {
-            BusyLabel(text: action.label, fraction: action.fraction, isLive: game.status == .running, isWaiting: action.isWorking)
+            BusyLabel(text: action.label, fraction: action.fraction, isLive: game.status == .running && stage == nil, isWaiting: action.isWorking)
         }
     }
 }

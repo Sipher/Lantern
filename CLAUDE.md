@@ -33,7 +33,8 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternCore/Contract.swift` | everything the interface may ask of the backend. Start here |
 | `Sources/LanternApp/ModelMessages.swift` | the model's messages behind the bell, and game notes |
 | `Sources/LanternCore/GameNote.swift` | what a player should know about a game, and when it opens by itself |
-| `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, Names, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
+| `Sources/LanternCore/PlayStage.swift` | what is known about a start, from Play to the game's window: the stages, the rules between them, and looking for the window |
+| `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, Stage, Names, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
 | `Sources/LanternCore/SteamWindow.swift` | how Steam is started for its window, and asked for it |
 | `Sources/LanternCore/DockNames.swift` | the names of Steam and games in the Dock, and the files in the engine behind them |
 | `Sources/LanternCore/GameBundle.swift` | the small app around a game's loader, so that macOS takes the game for one and can switch Game Mode on |
@@ -58,12 +59,18 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
    another sync mode is replaced.
 4. Correct the known settings in the game's own files that crash it here.
 5. Family View, if this Steam uses it: Steam not open means start it alone, silently, and read whether it is locked.
-   Locked, with a saved PIN that isn't paused: one try. Otherwise the player unlocks it, and the game then starts by itself.
+   Locked, with a saved PIN that isn't paused: one try. No sign of the PIN box after 15 seconds in a Steam that already ran: nothing was typed, so Steam is restarted
+   once and the fresh one gets the try, with 45 seconds. Not when a game runs, something downloads, or Stop was pressed.
+   Otherwise the player unlocks it, and the game then starts by itself.
    Without Family View a closed Steam also starts alone first, so that it doesn't get the game's name; after 45 seconds without a sign-in the game
    starts anyway, under Steam's name.
 6. Give what starts next the game's name in the Dock (`DockNames.swift`), through a bundle that marks it as a game for macOS (`GameBundle.swift`).
    Without the bundle it gets the name alone. Trouble with either never stops the launch.
-7. Start the game through Steam and wait until it runs. The regular look notes when it ends and sets the name back to "Steam Lantern".
+7. Start the game through Steam and wait until its process runs. The regular look goes on until its window is on screen, notes when it ends and sets the name back to "Steam Lantern".
+
+All the way the button says what is known (`PlayWatch` in `PlayStage.swift`, `snapshot.launch`). A request that was sent never counts as running: only a window
+of the game's own processes does. A process that ends without one gets 30 seconds, because Steam may start it again. One that lives is never called a failure and
+never ended. Show Steam during such a start leaves it alone; Open Steam and every other action end the wait for a PIN.
 
 ## What happens on Open Steam
 

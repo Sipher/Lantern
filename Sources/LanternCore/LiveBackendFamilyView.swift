@@ -10,12 +10,14 @@ extension LiveBackend {
         let shown = snapshot.problem == now.message
         now.text = text
         familyViewWait = now
+        enter(.needsPIN(now.message, canRetry: now.canRetry))
         if shown { report(problem: now.message) }
     }
 
     /// Shows the message and waits beside everything else, so no button is blocked. Reads two small logs every two seconds.
     func waitForFamilyView(_ wait: FamilyViewWait) {
         familyViewWait = wait
+        enter(wait.text == FamilyViewWait.entering ? .entersPIN : .needsPIN(wait.message, canRetry: wait.canRetry))   // stays on the game's button when the message is dismissed
         let here = LogArea.game(wait.appID)
         log.info(here, "family_view.wait", ["limit": LogFormat.seconds(wait.limit), "what": "the player unlocks it in Steam, then the game starts once"])
         report(problem: wait.message)
@@ -69,6 +71,12 @@ extension LiveBackend {
         familyViewWait = nil
         log.info(.game(wait.appID), "family_view.wait_over", ["reason": why])
         if snapshot.problem == wait.message { change { $0.problem = message } }
+        switch why {
+        case "time limit": enter(.failed(FamilyViewWait.expired))
+        case "Steam exited": enter(.failed("Steam closed before Family View was unlocked, so \(wait.title) didn't start."))
+        case "the player started it in Steam": enter(.asked)
+        default: if launchWatch?.step != .asked { forgetLaunch() }   // Stop, another action or another game
+        }
     }
 
     public func ownLaunches() -> AsyncStream<OwnLaunch> {
