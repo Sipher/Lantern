@@ -99,6 +99,8 @@ struct SteamWindowAsk: Sendable {
     /// Sends the request. False when Steam gave no answer.
     var ask: @Sendable (_ number: Int) async -> Bool
     var bring: @Sendable () async -> SteamFront.Outcome
+    /// Whether Steam took up a request sent since then. Only looked at when no window came: one that hangs takes none, though its messenger says all is well.
+    var heard: @Sendable (_ since: Date) async -> Bool = { _ in true }
     var openLimit: TimeInterval = SteamState.unpackLimit
     /// A request that came too early is lost without a word, so a Steam that just started is asked again while there is no window.
     var mostAsks = 5
@@ -111,7 +113,7 @@ struct SteamWindowAsk: Sendable {
 
     func run() async -> Result {
         let began = Date()
-        var gone = 0, asks = 0
+        var gone = 0, asks = 0, firstAsk = began
         while asks < mostAsks {
             while true {
                 if await stopped() { return .stopped }
@@ -127,6 +129,7 @@ struct SteamWindowAsk: Sendable {
             if await stopped() { return .stopped }
             // Bringing it forward took a moment. A request to a Steam that went away meanwhile would start one.
             guard await state() == .open else { continue }
+            if asks == 0 { firstAsk = Date() }
             asks += 1
             let answered = await ask(asks)
             if await stopped() { return .stopped }
@@ -144,7 +147,8 @@ struct SteamWindowAsk: Sendable {
             case .noWindow: break
             }
         }
-        return await state() == .off ? .gone : .noWindow
+        if await state() == .off { return .gone }
+        return await heard(firstAsk) ? .noWindow : .noAnswer
     }
 
     /// Also for a window on another Space, or one that macOS hid.

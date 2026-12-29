@@ -5,7 +5,7 @@ import LanternCore
 extension LanternModel {
     var notices: [Notice] {
         var all: [Notice] = []
-        if let problem = snapshot.problem { all.append(Notice(kind: .problem, text: problem)) }
+        if let problem = snapshot.problem { all.append(Notice(kind: .problem, text: problem, offersRestart: snapshot.suggestsSteamRestart && canRestartSteam)) }
         // The guide says it itself.
         if snapshot.isReady, isSteamNew, selectedGame != nil {
             all.append(Notice(kind: .steamNew, text: activity == nil && !snapshot.steamRunning
@@ -29,6 +29,8 @@ extension LanternModel {
     }
 
     func dismiss(_ notice: Notice) { if notice.kind == .problem { dismissProblem() } }
+    /// The same question as from the Steam menu. The bell's list closes first, so that the question can appear.
+    func askToRestartSteam() { (showingNotices, confirmingSteamRestart) = (false, true) }
     func silence(_ notice: Notice) {
         log.info(.app, "ui.silence_notice", ["notice": notice.kind.rawValue])
         silenced.insert(notice.id)

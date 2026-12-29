@@ -100,7 +100,10 @@ looks again at every click, also for Install and store pages:
 3. Otherwise Steam is started, after everything left of the last one was ended. Somebody signed in and Steam unpacked: with `-silent`, so that steam.exe gets no
    Dock icon of its own. Once it is open, it is asked for its window, again every 15 seconds, 5 times at most.
 4. Nobody signed in, a first start, or Restart Steam Window: a normal start, with two icons, because those windows must appear by themselves.
-5. No window or no answer: the player is told. Stop ends the wait without a message.
+5. No window or no answer: the player is told, with a Restart Steam button in the message. It asks first and does what Restart Steam Window does. Never a restart by itself.
+   Steam's `console_log.txt` tells the two apart: a Steam that hangs notes no request, though the messenger ends well. Stop ends the wait without a message.
+
+The red X only hides Steam's window, and one request brings it back. When it doesn't, Steam's own program hangs; no request helps then, only a restart.
 
 ## Documents
 

@@ -95,6 +95,7 @@ extension LiveBackend {
     private func askForWindow(_ request: [String], ready r: Ready, opensNow: Bool, stops: Int, while wanted: @escaping @Sendable () async -> Bool = { true },
                               state: @escaping @Sendable (SteamState) -> SteamState = { $0 }) async -> SteamWindowAsk.Result {
         let (windows, log, runner, steamRoot) = (self.windows, self.log, r.runner(paths), r.bottle.steamFolder)
+        let asked = request.isEmpty ? ["steam://open/main"] : request
         var ask = SteamWindowAsk(
             onlyWindow: request.isEmpty,
             stopped: {
@@ -110,9 +111,14 @@ extension LiveBackend {
                 let began = await self.steamOpened
                 log.info(.steam, "open.ask", ["number": number, "signed_in": await offload { began.map { SteamConnectionLog.isReady(steamRoot: steamRoot, since: $0) } },
                                               "after": began.map { LogFormat.seconds(Date().timeIntervalSince($0)) }])
-                return await self.forward(request.isEmpty ? ["steam://open/main"] : request, to: runner)
+                return await self.forward(asked, to: runner)
             },
-            bring: { await Self.bringSteamForward(windows, log: log, event: "open.front") })
+            bring: { await Self.bringSteamForward(windows, log: log, event: "open.front") },
+            heard: { since in
+                let noted = await offload { SteamConsole.noted(asked[0], steamRoot: steamRoot, since: since) }
+                log.info(.steam, "open.heard", ["steam_noted_the_request": noted])
+                return noted
+            })
         ask.openLimit = await offload { SteamState.isUnpacked(steamRoot) } ? SteamState.updateLimit : SteamState.unpackLimit
         if opensNow { ask.settle = 10 } else { (ask.mostAsks, ask.looksUntilGone) = (1, 5) }
         return await ask.run()

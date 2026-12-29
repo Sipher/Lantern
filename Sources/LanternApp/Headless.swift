@@ -60,7 +60,7 @@ enum Headless {
             let samples = [PreviewScene.problem, .macSteam].flatMap { scene in
                 [scene.snapshot.problem.map { Notice(kind: .problem, text: $0) }, scene == .macSteam ? Notice(kind: .macSteam, text: "Steam for Mac is open and can block sign-in here. Quit it before you open Steam in Lantern.") : nil].compactMap { $0 }
             }
-            await write(NoticeList(notices: samples, dismiss: { _ in }, silence: { _ in }), size: CGSize(width: 340, height: 220), to: folder.appending(path: "messages.png"))
+            await write(NoticeList(notices: samples, dismiss: { _ in }, silence: { _ in }, restart: {}), size: CGSize(width: 340, height: 220), to: folder.appending(path: "messages.png"))
             for (id, height) in [(730, 280.0), (1_422_450, 110)] {
                 guard let note = PreviewScene.library.snapshot.games.first(where: { $0.appID == id }).flatMap(GameNote.about) else { return false }
                 await write(GameNoteView(note: note), size: CGSize(width: 340, height: height), to: folder.appending(path: "note-\(id).png"))

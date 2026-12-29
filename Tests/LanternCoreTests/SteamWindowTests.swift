@@ -53,7 +53,7 @@ final class SteamWindowTests: TempFolderTests {
     private final class Fake: @unchecked Sendable {
         var states: [SteamState] = [.open], asks = 0, brought = 0, onScreen = false, opensAfter: Int? = 1
         var front = SteamFront.Outcome.came, showsWhenBrought = false, answers = true, playing = false, stopAfterAsks: Int?, isStopped = false
-        var onlyWindow = true, mostAsks = 1
+        var onlyWindow = true, mostAsks = 1, hears = true
 
         func run() async -> SteamWindowAsk.Result {
             var a = SteamWindowAsk(
@@ -61,7 +61,8 @@ final class SteamWindowTests: TempFolderTests {
                 state: { self.states.count > 1 ? self.states.removeFirst() : self.states[0] },
                 gameRuns: { self.playing }, isOnScreen: { self.onScreen },
                 ask: { _ in self.asks += 1; if let n = self.opensAfter, self.asks >= n { self.onScreen = true; self.front = .came }; return self.answers },
-                bring: { self.brought += 1; if self.showsWhenBrought { self.onScreen = true }; return self.front })
+                bring: { self.brought += 1; if self.showsWhenBrought { self.onScreen = true }; return self.front },
+                heard: { _ in self.hears })
             (a.mostAsks, a.askAgainAfter, a.interval, a.settle, a.looksUntilGone, a.openLimit) = (mostAsks, 0.03, 0.005, 0.01, 3, 0.5)
             return await a.run()
         }
@@ -86,6 +87,31 @@ final class SteamWindowTests: TempFolderTests {
         await expect(.noWindow, asks: 1, "said, not tried for ever") { $0.opensAfter = nil }
         await expect(.noAnswer, asks: 1, "") { $0.answers = false }
         await expect(.shown, asks: 1, "another app stayed in front of it") { $0.opensAfter = nil; $0.front = .keptBehind(nil) }
+    }
+
+    /// Its Dock icon still comes forward and the messenger says all is well, as on 2026-12-29. Only Steam's own log tells.
+    func testASteamThatHangsIsNotTakenForOneWithoutAWindow() async {
+        await expect(.noAnswer, asks: 1, "closed with the red X, and it took up no request") { $0.opensAfter = nil; $0.hears = false }
+        await expect(.noAnswer, asks: 1, "the same for an install or store page") { $0.opensAfter = nil; $0.hears = false; $0.onlyWindow = false }
+        await expect(.shown, asks: 1, "a window counts, whatever the log says") { $0.hears = false }
+        await expect(.gone, asks: 1, "it went away meanwhile") { $0.opensAfter = nil; $0.hears = false; $0.states = [.open, .open, .off] }
+    }
+
+    func testOnlyThisRequestInSteamsLogCounts() throws {
+        let sent = try XCTUnwrap(SteamConsole.time(of: "[2026-12-29 12:01:44] x")).addingTimeInterval(0.6)
+        func noted(_ lines: String...) -> Bool { SteamConsole.noted("steam://open/main", in: lines.joined(separator: "\r\n") + "\r\n", since: sent) }
+        let command = #"ExecCommandLine: ""C:\Program Files (x86)\Steam\steam.exe" "#
+        XCTAssertTrue(noted("[2026-12-29 12:01:44] " + command + #"steam://open/main""#, "[2026-12-29 12:01:45] something else"), "Steam's times have whole seconds")
+        XCTAssertFalse(noted("[2026-12-29 12:01:43] " + command + #"steam://open/main""#), "an older one")
+        XCTAssertFalse(noted("[2026-12-29 12:01:50] " + command + #"steam://install/730""#), "another one")
+        XCTAssertFalse(noted("[2026-12-29 12:01:50] Could not bind socket"))
+        XCTAssertTrue(SteamConsole.noted("steam://open/main", steamRoot: temp, since: sent), "without a log nobody can tell")
+    }
+
+    func testOnlyAMissingWindowOffersToRestartSteam() {
+        func offers(_ problem: String?) -> Bool { BackendSnapshot(steamRunning: true, problem: problem).suggestsSteamRestart }
+        XCTAssertTrue(offers(Messages.steamSilent)); XCTAssertTrue(offers(Messages.steamHidden))
+        XCTAssertFalse(offers(nil)); XCTAssertFalse(offers(Messages.anotherGame))
     }
 
     func testAnOpeningSteamIsWaitedForAndNotAsked() async {

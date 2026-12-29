@@ -18,6 +18,8 @@ Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
 - ✅ macOS's Game Mode in Deadlock, started with Play. The game's loader lies in a small app in the games
   category. macOS's log named the game (`Found game`, `labelReason=infoPlist`) and switched Game Mode on two seconds later. A borderless window that covers
   the screen is enough. It pauses when another app comes in front, and came back by itself each time
+- ✅ Steam's window closed with the red X comes back with View Steam's request (0.1.1), also with a store page. Seen on a Steam started minutes before; the X was a
+  close message from a test program
 - ✅ Library, search, notices, settings, frame recording
 
 ## Built, not proven
@@ -51,7 +53,11 @@ Everything here was tested on one Mac, with an M4 Pro and macOS 26.2.
 - 🚧 One Dock icon for Steam. Starting it with `-silent` and asking for its window later gave one icon, by hand. That Lantern
   does it, knows when Steam is ready and notices a missing window was tested without Steam only
 - 🚧 One Steam button: Open Steam, Opening Steam, View Steam (0.1.1). It never starts a second Steam: a window is brought to the front, a Steam without
-  one is asked once, one that is opening is waited for. The rules were tested without Steam and the pictures looked at. Not seen: any of it with a real Steam
+  one is asked once, one that is opening is waited for. The rules were tested without Steam and the pictures looked at. The code behind it opened a closed Steam
+  and brought its window back, from a terminal. Not seen: the button itself doing it in Lantern's window
+- 🚧 Restart Steam in the message when Steam hangs (0.1.1). A Steam that had run for 22 hours hung by itself, hours before its window was closed, and took no
+  request any more, not even the one to close. Lantern now tells that from Steam's log; the check gave the right answer on the log of that hang. Why Steam hung isn't
+  known. Not seen: the message and its button with a Steam that hangs, and what the restart does with one
 - 🚧 Test PIN and Play say so when another app stayed in front of Steam
 - 🚧 Steam is "Steam Lantern" in the Dock and each game has its own name. The Dock taking the names was seen on a copied engine.
   The switch, the files and Stop were tested with stand-in programs

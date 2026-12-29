@@ -99,6 +99,8 @@ public struct BackendSnapshot: Equatable, Sendable {
     public var freeDiskBytes: Int64?
     /// The last user-facing problem, or nil.
     public var problem: String?
+    /// Whether the message about it comes with a button that restarts Steam.
+    public var suggestsSteamRestart: Bool { problem == Messages.steamSilent || problem == Messages.steamHidden }
     /// The download of DXMT 0.81.
     public var newerDXMT = StepState.waiting
     /// The game the player pressed Play for, until its window is on screen. Stays after a start that failed.

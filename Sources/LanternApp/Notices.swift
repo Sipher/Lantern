@@ -5,6 +5,8 @@ struct Notice: Identifiable, Equatable {
     enum Kind: String { case problem, steamNew = "steam-new", macSteam = "mac-steam" }
     let kind: Kind
     let text: String
+    /// Comes with a button that restarts Steam.
+    var offersRestart = false
     /// A new problem counts as unread even when an older one was read.
     var id: String { kind == .problem ? "problem \(text)" : kind.rawValue }
     /// Problems answer something the player just did, so they can be cleared but never silenced for good.
@@ -19,6 +21,7 @@ struct BellButton: View {
     @Binding var isOpen: Bool
     let dismiss: (Notice) -> Void
     let silence: (Notice) -> Void
+    let restart: () -> Void
 
     var body: some View {
         Button { isOpen.toggle() } label: { Image(systemName: "bell.fill") }
@@ -39,7 +42,7 @@ struct BellButton: View {
             .help("Messages")
             .accessibilityLabel(unread == 0 ? "Messages" : "Messages, \(unread) new")
             .popover(isPresented: $isOpen, arrowEdge: .bottom) {
-                NoticeList(notices: notices, dismiss: dismiss, silence: silence).preferredColorScheme(.dark)
+                NoticeList(notices: notices, dismiss: dismiss, silence: silence, restart: restart).preferredColorScheme(.dark)
             }
     }
 }
@@ -48,6 +51,7 @@ struct NoticeList: View {
     let notices: [Notice]
     let dismiss: (Notice) -> Void
     let silence: (Notice) -> Void
+    let restart: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -62,8 +66,11 @@ struct NoticeList: View {
                         .accessibilityLabel(notice.kind == .problem ? "Problem" : "Note")
                     VStack(alignment: .leading, spacing: 9) {
                         Text(notice.text).foregroundStyle(Theme.text).lineSpacing(2).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                        Button(notice.canSilence ? "Never show again" : "Dismiss") { notice.canSilence ? silence(notice) : dismiss(notice) }
-                            .buttonStyle(QuietButtonStyle(isCompact: true))
+                        HStack(spacing: 8) {
+                            if notice.offersRestart { Button("Restart Steam…", action: restart) }
+                            Button(notice.canSilence ? "Never show again" : "Dismiss") { notice.canSilence ? silence(notice) : dismiss(notice) }
+                        }
+                        .buttonStyle(QuietButtonStyle(isCompact: true))
                     }
                 }
                 .padding(16)

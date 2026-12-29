@@ -113,7 +113,7 @@ struct LibraryView: View {
                 .help(model.hasPIN ? "Change or remove the saved PIN" : "Save your PIN, so games start without asking")
             }
             if let version = model.updates.offered { UpdateButton(version: version).zIndex(-1) }   // its glow stays behind the others
-            BellButton(notices: model.notices, unread: model.unread, isOpen: $model.showingNotices, dismiss: { model.dismiss($0) }, silence: { model.silence($0) })
+            BellButton(notices: model.notices, unread: model.unread, isOpen: $model.showingNotices, dismiss: { model.dismiss($0) }, silence: { model.silence($0) }, restart: { model.askToRestartSteam() })
             SettingsLink { Image(systemName: "gearshape.fill").accessibilityLabel("Settings") }
                 .buttonStyle(BarButtonStyle(isSquare: true))
                 .help("Settings")

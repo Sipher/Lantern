@@ -112,6 +112,17 @@ final class SteamConsole: @unchecked Sendable {
         return clock.date(from: String(line[line.index(after: line.startIndex)..<close]))
     }
 
+    /// Whether Steam noted `request` at `since` or later: `[…] ExecCommandLine: ""C:\…\steam.exe" steam://open/main"`. Without a log nobody can tell, so that counts as noted.
+    static func noted(_ request: String, in text: String, since: Date) -> Bool {
+        let from = Date(timeIntervalSince1970: since.timeIntervalSince1970.rounded(.down))
+        return text.isEmpty || text.split(whereSeparator: \.isNewline).reversed().contains { line in
+            line.contains("ExecCommandLine:") && line.contains(request) && (time(of: String(line)).map { $0 >= from } ?? false)
+        }
+    }
+    static func noted(_ request: String, steamRoot: URL, since: Date) -> Bool {
+        noted(request, in: FileTail.text(steamRoot.appending(path: "logs/console_log.txt"), last: 65_536), since: since)
+    }
+
     /// Whether Steam waits for an answer from the player, by the kit's rules.
     func pending(now: Date = Date()) -> SteamGameAction.Pending? {
         lock.lock(); defer { lock.unlock() }

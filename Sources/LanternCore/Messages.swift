@@ -17,8 +17,8 @@ enum Messages {
 
     static let newerDXMTUnusable = "DXMT 0.81 is missing or damaged, so this time the older DXMT is used, without Steam's Shift+Tab menu. Lantern downloads it again by itself."
 
-    static let steamSilent = "Steam isn't answering. If its window is frozen, choose Restart Steam Window in the Steam menu."
-    static let steamHidden = "Steam runs, but its window didn't open. Try again. If it still doesn't open, choose Restart Steam Window in the Steam menu."
+    static let steamSilent = "Steam has stopped answering, so its window can't open. Restart Steam to get it back."
+    static let steamHidden = "Steam runs, but its window didn't open. Try again. If it still doesn't open, restart Steam."
     static let steamNotStarted = "Steam didn't start. Press Open Steam to try again; it carries on where it stopped."
 
     /// Test PIN, when Steam couldn't come to the front. `app` is for the player's eyes, never for a log.
