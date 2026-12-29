@@ -28,7 +28,7 @@ body{margin:0;background:var(--ground);color:var(--text);font:17px/1.6 system-ui
 h1,h2,h3,.logo{font-stretch:125%;font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
 h1{font-size:clamp(36px,5.4vw,64px)}h2{font-size:clamp(27px,3.2vw,40px)}h3{font-size:18px;line-height:1.3}
 p{margin:0;max-width:62ch}a{color:var(--ember);text-underline-offset:3px}a:focus-visible{outline:3px solid var(--text);outline-offset:3px;border-radius:6px}
-.band{padding:clamp(48px,7vw,104px) max(6vw,20px,calc(50vw - 580px))}
+.band{padding:clamp(48px,6vw,80px) max(6vw,20px,calc(50vw - 580px))}
 header.band{padding-block:22px 0;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;position:relative;z-index:1}
 .logo{font-size:20px;margin-right:auto;color:var(--text);text-decoration:none}.logo span{font-size:14px;font-weight:600;color:var(--ember);margin-left:6px}
 nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{color:var(--soft);text-decoration:none;padding:10px 0}nav a:hover{color:var(--text)}
@@ -39,38 +39,29 @@ nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{color:var(--soft);text-decorati
 .hero small{display:block;margin-top:16px;color:var(--soft);font-size:15px}
 .hero small+small{margin-top:4px}
 .raised{background:var(--raised);overflow:clip}
-figure{margin:40px 0 0}figure img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 70px #0009}
-figcaption{color:var(--soft);font-size:14px;margin-top:14px}
-.lead{color:var(--soft);margin-top:16px}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:44px}.three p{color:var(--soft);margin-top:8px}
-code{font:.9em ui-monospace,Menlo,monospace;color:var(--text);display:inline-block}
-table{width:100%;border-collapse:collapse;margin-top:32px}th,td{text-align:left;vertical-align:top;padding:16px 20px 16px 0;border-top:1px solid var(--line)}th{width:32%;font-weight:700}td{color:var(--soft)}
-.questions{display:grid;gap:32px;margin-top:40px}.questions p{color:var(--soft);margin-top:8px}
-.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,6vw,80px);align-items:center}.split figure{margin:0}
-ol{padding-left:22px;margin:24px 0 0}li{padding:6px 0 6px 6px;color:var(--soft)}li::marker{color:var(--ember);font-weight:700}li b{color:var(--text)}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,6vw,80px);align-items:center}.top{align-items:start}
+.split img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 70px #0009}
+ol{padding-left:22px;margin:28px 0 0}li{padding:0 0 18px 6px}li::marker{color:var(--ember);font-weight:700}li p,.note,details p{color:var(--soft)}.note{margin-top:20px}ol+.note{margin-top:8px}
 strong{color:var(--text)}
-.ember{background:var(--ember);color:#1c0f04}.ember .lead,.ember p{color:#1c0f04}.ember a{color:#1c0f04}.ember p+p{margin-top:16px}.aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px clamp(32px,6vw,80px)}.aside .lead:first-child{margin-top:0}
-footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
-@media(max-width:760px){.hero,.split,.three,.aside{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:340px}.night{background:radial-gradient(circle at 50% 78%,#a4552a8c 0,#7a3a1a55 26%,#12100d00 60%)}th{width:38%}}
+details{border-bottom:1px solid var(--line)}summary{padding:15px 0;cursor:pointer}summary::marker{color:var(--ember)}summary h3{display:inline}summary:hover h3{color:var(--ember)}summary:focus-visible{outline:3px solid var(--text);outline-offset:3px;border-radius:6px}details p{padding:0 0 18px 18px}
+footer.band{padding-block:32px}footer{color:var(--soft);font-size:15px}footer p{max-width:none}footer p+p{margin-top:12px}
+@media(max-width:760px){.hero,.split{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:340px}.night{background:radial-gradient(circle at 50% 78%,#a4552a8c 0,#7a3a1a55 26%,#12100d00 60%)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lantern","url":"https://sipher.github.io/Lantern/","description":"Lantern is a free, open source app that runs Windows Steam games on Apple silicon Macs. No Windows needed. Games come from your own Steam account.","image":"https://sipher.github.io/Lantern/img/card.png","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS","license":"https://www.gnu.org/licenses/gpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
-</script>
 </head>
 <body>
 <div class="night">
 <header class="band">
   <a class="logo" href="#top">Lantern<span>Alpha</span></a>
-  <nav><a href="#works">What works</a><a href="#install">Install</a><a href="#risk">Online play</a><a href="#questions">Questions</a><a href="https://github.com/Sipher/Lantern">GitHub</a></nav>
+  <nav><a href="#questions">Questions</a><a href="https://github.com/Sipher/Lantern">GitHub</a></nav>
 </header>
 <main id="top" class="band hero">
   <div>
     <h1>Play Windows Steam games on your Mac</h1>
-    <p>Lantern sets up the Windows version of Steam on a Mac with an Apple chip and starts your games from one window. No Windows licence and no subscription.</p>
+    <p>Lantern sets up Windows Steam for you and starts your games from one window.</p>
     <a class="button" href="https://github.com/Sipher/Lantern/releases">Download Lantern Alpha</a>
     <small>The app is free. Paid games are bought on Steam, as usual.</small>
-    <small>Version 0.1.0, free and open source. M1 or newer, macOS 14 to 27, tested on 26.2.</small>
+    <small>Early alpha. M1 or newer, macOS 14 to 27.</small>
   </div>
   <svg viewBox="-215 0 430 700" role="img" aria-label="A lit lantern">
     <defs>
@@ -97,75 +88,37 @@ footer{color:var(--soft);font-size:15px}footer p+p{margin-top:12px}
 </main>
 </div>
 
-<section class="band raised">
-  <h2>Pick a game, press Play</h2>
-  <p class="lead">Lantern chooses how a game's graphics are translated and starts it through Steam. You don't have to configure Wine yourself.</p>
-  <figure><img src="img/library.jpg" width="2200" height="1440" alt="Lantern's library, with Counter-Strike 2 selected and a Play button" loading="lazy"><figcaption>Lantern with an example library. The app shows each game's own artwork.</figcaption></figure>
-  <div class="three">
-    <div><h3>Your Steam library</h3><p>Sign in to Steam as usual. Search your games and the Steam store in Lantern. To install or buy one, it takes you to Steam.</p></div>
-    <div><h3>Advice for each game</h3><p>Ratings and advice from a community list of more than 1,100 games. Lantern tells you when a game is known not to work.</p></div>
-    <div><h3>Kept to itself</h3><p>Steam and your games live in one folder on your Mac. Delete the folder and they are gone.</p></div>
-  </div>
-</section>
-
-<section class="band" id="works">
-  <h2>What works today</h2>
-  <p class="lead">This is an alpha, tested so far on one Mac with an M4 Pro. Other Macs and games may behave differently.</p>
-  <table>
-    <tr><th>Deadlock</th><td>Played for four hours in one session: 83 frames a second on average at 1440p with low settings. The slowest 30 seconds averaged 51.</td></tr>
-    <tr><th>Counter-Strike 2</th><td>Starts and can be played, but we haven't tested a full match yet. Expect stutter in the first minutes while graphics are prepared.</td></tr>
-    <tr><th>Steam's Shift+Tab menu</th><td>Works in Deadlock. Not confirmed in other games yet.</td></tr>
-    <tr><th>macOS Game Mode</th><td>Turns on by itself when a game fills the screen. Seen in Deadlock on macOS 26.2. We haven't measured a speed gain.</td></tr>
-    <tr><th>Other games</th><td>Not tested by us. The ratings in the app come from reports by others.</td></tr>
-    <tr><th>Kernel anti-cheat</th><td>Does not work, and no setting changes that. This rules out games such as Valorant and Fortnite.</td></tr>
-  </table>
-</section>
-
-<section class="band raised" id="install">
-  <div class="split">
-    <div>
-      <h2>Install it</h2>
-      <ol>
-        <li><b>Open the .dmg</b> and drag Lantern onto Applications.</li>
-        <li><b>Open Lantern.</b> macOS blocks it the first time, because the app isn't registered with Apple. Click Done.</li>
-        <li><b>Allow it</b> in System Settings, under Privacy &amp; Security, with Open Anyway, and confirm. On macOS 14, Control-click the app and choose Open.</li>
-        <li><b>Click Download Steam</b> (Set up in 0.1.0), then open Steam and sign in, in Steam's own window. Allow about half an hour. If Lantern says Rosetta is missing, run <code>softwareupdate --install-rosetta</code> in Terminal and try again.</li>
-      </ol>
-      <p class="lead">Setup downloads about 320 MB, plus Steam. Games need their full size: Counter-Strike 2 takes more than 70 GB.</p>
-    </div>
-    <figure><img src="img/setup.jpg" width="2200" height="1440" alt="Lantern setting up: Rosetta, compatibility engine, Windows environment, Steam" loading="lazy"></figure>
-  </div>
-</section>
-
-<section class="band ember aside" id="risk">
-  <h2>Before you play online</h2>
+<section class="band raised split">
   <div>
-  <p>Valve doesn't support playing Counter-Strike 2 or Deadlock this way. We found no report of a VAC ban caused by Wine, but nobody can promise it won't happen. One player on a similar setup reported two competitive cooldowns in Counter-Strike 2, and the cause is unknown. Don't use an account you can't afford to lose.</p>
-  <p>Lantern does not hide from anti-cheat or get around it.</p>
+    <h2>How it works</h2>
+    <ol>
+      <li><h3>Download Steam</h3><p>Lantern sets it up for you, in about half an hour.</p></li>
+      <li><h3>Sign in to Steam</h3><p>In Steam's own window. Lantern never asks for your password.</p></li>
+      <li><h3>Pick a game and press Play</h3><p>Steam installs it, Lantern starts it.</p></li>
+    </ol>
+    <p class="note">macOS blocks Lantern the first time. Allow it with Open Anyway in System Settings: <a href="https://github.com/Sipher/Lantern#install">full steps</a>.</p>
   </div>
+  <img src="img/start.jpg" width="2200" height="1440" alt="Lantern's first screen: Download Steam, Sign in to Steam, Pick your first game" loading="lazy">
 </section>
 
-<section class="band raised" id="questions">
-  <h2>Questions</h2>
-  <div class="questions">
-    <div><h3>Can I play Deadlock on a Mac?</h3><p>Yes, we did, on the one Mac we tested, with an M4 Pro. One session lasted four hours, at 83 frames a second on average at 1440p with low settings. The slowest 30 seconds averaged 51. Other Macs may do worse, and Valve doesn't support playing this way: read <a href="#risk">Before you play online</a>.</p></div>
-    <div><h3>Can I play Counter-Strike 2 on a Mac?</h3><p>It starts and can be played on our test Mac, but we haven't tested a full match yet. Expect stutter in the first minutes while graphics are prepared. Valve doesn't support playing this way, and nobody can promise that your account is safe: read <a href="#risk">Before you play online</a> first.</p></div>
-    <div><h3>Is there a free alternative to CrossOver?</h3><p>Lantern is free and open source, but it is an early alpha and made only for Steam and its games. <a href="https://www.codeweavers.com/crossover">CrossOver</a>, from CodeWeavers, is a paid app with a free trial. It runs many other Windows programs, other game stores and some DirectX 12 games, and it comes with email and phone support. Lantern is not affiliated with CodeWeavers, whose work on Wine it benefits from too.</p></div>
-    <div><h3>Does Lantern see my Steam password?</h3><p>No. You sign in inside Steam's own window, and Lantern never asks for your password. Its code never reads Steam's sign-in files; it only checks whether one of them, <code>loginusers.vdf</code>, exists. If you use Steam's Family View, you can choose to save its PIN in Lantern, in an encrypted file on your Mac.</p></div>
-    <div><h3>Does it work with Epic, GOG or Battle.net?</h3><p>No, only with Steam today. Lantern doesn't set up other stores or their launchers, and we haven't tested them.</p></div>
-  </div>
-</section>
-
-<section class="band aside">
-  <h2>What it's made of</h2>
+<section class="band split top" id="questions">
   <div>
-  <p class="lead">Lantern is built on <a href="https://github.com/gauthierpiarrette/highball">Highball</a>. <a href="https://www.winehq.org">Wine</a> runs the Windows programs, and <a href="https://github.com/3Shain/dxmt">DXMT</a> and <a href="https://github.com/doitsujin/dxvk">DXVK</a> translate their graphics. Every file Lantern downloads for its engine is locked to one version and checked before it is unpacked. Steam comes from Valve and updates itself.</p>
-  <p class="lead"><strong>It may stop working on macOS 28.</strong> Lantern needs Rosetta, Apple's translator for Intel programs. <a href="https://developer.apple.com/news/?id=w5ngl9k2">Apple says</a> macOS 27 is the last version with full Rosetta. After that, Apple keeps it only for older games that are no longer updated, and we don't know whether Lantern would count. Before then, macOS may show a warning about it.</p>
+    <h2>Good to know</h2>
+    <p class="note"><strong>Some games don't work,</strong> mostly because of anti-cheat.</p>
+    <p class="note"><strong>Valve doesn't support playing this way.</strong> Nobody can promise your account is safe, so don't use one you can't afford to lose.</p>
+  </div>
+  <div>
+    <details><summary><h3>Can I play Deadlock on a Mac?</h3></summary><p>Yes. On our one test Mac, with an M4 Pro, it ran for four hours at 83 frames a second on average, at 1440p with low settings.</p></details>
+    <details><summary><h3>Can I play Counter-Strike 2 on a Mac?</h3></summary><p>It starts and can be played, but we haven't tested a full match yet. Expect stutter in the first minutes.</p></details>
+    <details><summary><h3>Is there a free alternative to CrossOver?</h3></summary><p>Lantern is free, but it is an early alpha and only for Steam. <a href="https://www.codeweavers.com/crossover">CrossOver</a>, from CodeWeavers, is a paid app that runs many more Windows programs and comes with support.</p></details>
+    <details><summary><h3>Does Lantern see my Steam password?</h3></summary><p>No, you type it in Steam's own window, and Lantern never reads Steam's sign-in files. If you use Family View, you can choose to save its PIN in Lantern, encrypted on your Mac.</p></details>
+    <details><summary><h3>Does it work with Epic, GOG or Battle.net?</h3></summary><p>No, only with Steam today.</p></details>
+    <details><summary><h3>Will it keep working?</h3></summary><p>We don't know: Lantern needs Rosetta, and Apple says macOS 27 is the last version with full Rosetta. It <a href="https://github.com/Sipher/Lantern#limits">may stop working on macOS 28</a>.</p></details>
   </div>
 </section>
 
 <footer class="band raised">
-  <p>Lantern is free software under GPL-3.0. <a href="https://github.com/Sipher/Lantern">Source code</a> · <a href="https://github.com/Sipher/Lantern/issues">Report a problem</a></p>
+  <p><a href="https://github.com/Sipher/Lantern">Source code</a> · <a href="https://github.com/Sipher/Lantern/issues">Report a problem</a> · <a href="https://github.com/Sipher/Lantern/blob/main/LICENSE">GPL-3.0</a></p>
   <p>Not affiliated with or endorsed by Valve, Apple, CodeWeavers or Highball. Steam, Counter-Strike and Deadlock are trademarks of Valve.</p>
 </footer>
 </body>

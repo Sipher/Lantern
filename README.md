@@ -7,6 +7,9 @@ Steam for you and starts your games from one window. You need no Windows licence
 
 *An example library. The app shows each game's own artwork.*
 
+Lantern chooses how a game's graphics are translated, so you don't have to configure Wine. It searches your games and the Steam store; to install or
+buy a game, it takes you to Steam. Ratings and advice come from a community list of more than 1,100 games, and Lantern tells you when a game is known not to work.
+
 ## Status
 
 This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, with an M4 Pro and macOS 26.2.
@@ -60,6 +63,9 @@ View PIN stays.
 
 - Speed and stability depend on the Mac and the game. Expect frame drops in busy scenes, and stutter in the first
   minutes of a game while graphics are prepared.
+- Lantern is made only for Steam and its games. It doesn't set up other stores, such as Epic, GOG or Battle.net, and we haven't tested them.
+  [CrossOver](https://www.codeweavers.com/crossover), from CodeWeavers, does: it is a paid app with a free trial, which also runs many other Windows
+  programs and some DirectX 12 games, and comes with email and phone support.
 - Lantern doesn't offer Apple's D3DMetal, so games that need Direct3D 12 may not work.
 - **Lantern may stop working on macOS 28.** Its Windows engine is an Intel program and needs Rosetta.
   [Apple says](https://developer.apple.com/news/?id=w5ngl9k2) that macOS 27 is the last version with full Rosetta. After that, Apple keeps it only for older games
