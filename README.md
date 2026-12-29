@@ -40,7 +40,8 @@ This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, 
    Click **Done**, not Move to Trash.
 4. Open **System Settings > Privacy & Security**, scroll down to the line about Lantern, click **Open Anyway** and confirm.
    On macOS 14, Control-click Lantern in Applications and choose **Open** instead.
-5. Click **Set up**. Allow about half an hour, most of it for Steam's first start. Then sign in to Steam.
+5. Click **Download Steam** (**Set up** in 0.1.0). Allow about half an hour, most of it for Steam's first start.
+6. Click **Open Steam** and sign in, in Steam's own window. Lantern never asks for your Steam name or password.
 
 When a newer version is out, an orange **Update** button appears at the top of the window (from 0.1.1 on). It opens Lantern's website and shows the steps.
 Lantern never downloads or installs an update itself. After an update macOS may block the app once more, and may ask again for the microphone or the network. A saved Family

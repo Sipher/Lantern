@@ -28,28 +28,13 @@ struct SetupView: View {
         SetupState(steps: model.snapshot.steps, isWorking: model.isSettingUp, isCancelling: model.isCancellingSetUp,
                    freeDiskBytes: model.snapshot.freeDiskBytes, problem: model.snapshot.problem)
     }
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Steam is here and something it needs isn't, for example after an update.
+    private var isRepair: Bool { model.snapshot.steps[.steam] == .done }
 
     var body: some View {
-        GeometryReader { proxy in
-            let lampWidth = proxy.size.width * 0.38
-            HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if state.showsSteps { progress } else { welcome }
-                }
-                .frame(maxWidth: 470, alignment: .leading)
-                .padding(.leading, 64)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-
-                LanternMark(light: state.light)
-                    .frame(width: lampWidth * 1.62)
-                    .padding(.vertical, 38)
-                    .padding(.horizontal, lampWidth * -0.31)
-                    .padding(.trailing, 40)
-            }
-            .background { LanternLight(light: state.light, center: UnitPoint(x: 1 - (lampWidth / 2 + 40) / proxy.size.width, y: 0.51)) }
+        LampScreen(light: state.light, step: model.snapshot.guideStep) {
+            if state.showsSteps { progress } else { welcome }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: state.light)
     }
 
     private var welcome: some View {
@@ -58,13 +43,15 @@ struct SetupView: View {
                 .font(Theme.display(58))
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
-            Text("Runs Windows Steam and its games on this Mac. Setup downloads what it needs, then you open Steam and sign in. Allow about half an hour, most of it for Steam's first start.")
+            Text(isRepair
+                 ? "Some parts Lantern needs are missing. Setup puts them back. Steam and your games stay."
+                 : "Runs Windows Steam and its games on this Mac. Lantern downloads Steam and the engine it runs on, then you sign in to Steam. Allow about half an hour, mostly for Steam's first start.")
                 .font(.system(size: 17))
                 .lineSpacing(5)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
-            Button("Set up") { model.setUp() }
+            Button(isRepair ? "Finish Setup" : "Download Steam") { model.setUp() }
                 .buttonStyle(EmberButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .padding(.top, 34)
@@ -84,7 +71,7 @@ struct SetupView: View {
 
     private var progress: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(state.failure == nil ? "Setting up" : "Setup stopped")
+            Text(state.failure == nil ? "Setting up Steam" : "Setup stopped")
                 .font(Theme.display(34))
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)

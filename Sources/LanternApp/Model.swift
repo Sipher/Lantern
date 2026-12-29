@@ -27,7 +27,9 @@ final class LanternModel {
     var noteTurn = GameNoteTurn()
     var addingPIN = false { didSet { if addingPIN { openNote = nil } } }
     private(set) var hasPIN = false
-    private(set) var offersPIN = false
+    private var canEnterPIN = false
+    /// Nobody is asked for a code of Steam's before the sign-in. A PIN that was saved can always be removed.
+    var offersPIN: Bool { canEnterPIN && (snapshot.isSignedIn || hasPIN) }
     var isSearching = false { didSet { if isSearching != oldValue { searchToggled() } } }
     var searchWords = "" { didSet { if searchWords != oldValue { searchStore(); updateResults() } } }
     private(set) var owned: [CatalogGame] = [] { didSet { updateResults() } }
@@ -100,14 +102,15 @@ final class LanternModel {
         }
         if next != snapshot {
             let gamesChanged = next.games != snapshot.games
+            // The last game went, so the guide is back and not the page of a game picked long ago.
+            if next.shelf.isEmpty, !snapshot.shelf.isEmpty { visited = nil }
             snapshot = next
             updateNotices()
             if gamesChanged { updateResults() }
             if openNote != selectedGame?.appID { openNote = nil }
         }
         rememberSteamOpened()
-        // The first snapshot can come before the backend knows anything: no games, nothing done.
-        if !hasLoaded, !next.games.isEmpty || next.steps.values.contains(where: { $0 != .waiting }) { hasLoaded = true }
+        if !hasLoaded, next.hasLooked { hasLoaded = true }
     }
 
     /// A game that starts after Family View was unlocked looks like one the player started.
@@ -127,6 +130,7 @@ final class LanternModel {
 
     // MARK: Library
 
+    /// Nil while there is nothing to show but the guide.
     var selectedGame: GameInfo? {
         snapshot.games.first { $0.appID == selectedID }
             ?? visited.flatMap { $0.appID == selectedID ? GameInfo(visiting: $0) : nil }
@@ -138,11 +142,10 @@ final class LanternModel {
         return StoreOffer(price: visited.price)
     }
 
-    /// The games on this Mac. Before the first one, the suggestions.
-    var shelf: [GameInfo] {
-        let here = snapshot.games.filter { $0.status != .notInstalled }
-        return here.isEmpty ? snapshot.games : here
-    }
+    var shelf: [GameInfo] { snapshot.shelf }
+    /// From a search result back to the guide. With games on the shelf, those lead back.
+    var canLeavePage: Bool { shelf.isEmpty && selectedGame != nil }
+    func leavePage() { visited = nil; select(nil) }
 
     func selectNeighbor(_ offset: Int) {
         let games = shelf
@@ -221,10 +224,13 @@ final class LanternModel {
     }
 
     /// Steam unpacks itself the first time it opens, which looks like a hang.
-    var isSteamNew: Bool { !steamOpenedBefore && snapshot.games.allSatisfy { $0.status == .notInstalled } }
+    var isSteamNew: Bool { !steamOpenedBefore && !snapshot.isSignedIn && snapshot.games.allSatisfy { $0.status == .notInstalled } }
 
     /// Goes on after Play has returned: the player may have to unlock Steam, or the game has no window yet.
     var isStarting: Bool { snapshot.launch.map { !$0.stage.isOver } ?? false }
+
+    /// Stop ends whatever hangs. A game that runs has its own button, which leaves Steam open.
+    var offersStop: Bool { activity != nil || isStarting || snapshot.problem != nil && snapshot.steamRunning }
 
     /// Asks first when a game would be lost. Giving up on a start loses nothing.
     func requestStop() {
@@ -286,7 +292,7 @@ final class LanternModel {
 
     // MARK: Family View
 
-    func checkPIN() { Task { offersPIN = await backend.canEnterFamilyViewPIN(); hasPIN = await backend.hasFamilyViewPIN() } }
+    func checkPIN() { Task { canEnterPIN = await backend.canEnterFamilyViewPIN(); hasPIN = await backend.hasFamilyViewPIN() } }
 
     /// The digits to show, or one sentence about what went wrong. Neither when the player cancelled.
     func revealPIN() async -> (pin: String?, problem: String?) {

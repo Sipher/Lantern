@@ -35,14 +35,12 @@ public struct GameInfo: Identifiable, Equatable, Sendable {
     public var lastPlayed: Date?
     public var capsuleURL: URL?
     public var heroURL: URL?
-    /// Shown even when not installed (Counter-Strike 2 and Deadlock).
-    public var isFeatured: Bool
     public init(appID: Int, title: String, status: Status, rating: Rating = .unknown, advice: String = "",
                 antiCheat: [String] = [], sizeOnDisk: Int64? = nil, lastPlayed: Date? = nil,
-                capsuleURL: URL? = nil, heroURL: URL? = nil, isFeatured: Bool = false) {
+                capsuleURL: URL? = nil, heroURL: URL? = nil) {
         self.appID = appID; self.title = title; self.status = status; self.rating = rating; self.advice = advice
         self.antiCheat = antiCheat; self.sizeOnDisk = sizeOnDisk; self.lastPlayed = lastPlayed
-        self.capsuleURL = capsuleURL; self.heroURL = heroURL; self.isFeatured = isFeatured
+        self.capsuleURL = capsuleURL; self.heroURL = heroURL
     }
 }
 
@@ -86,11 +84,16 @@ public struct PlaySettings: Equatable, Codable, Sendable {
 }
 
 public struct BackendSnapshot: Equatable, Sendable {
+    /// False until the disk was looked at once. Before that nothing here means anything.
+    public var hasLooked = false
     public var steps: [SetupStep: StepState]
     public var steamRunning: Bool
     /// It runs and can't show its window yet, whoever started it.
     public var steamOpening = false
+    /// Whether somebody signed in to Lantern's Steam. All that is known is that Steam's file for it exists.
+    public var isSignedIn = false
     public var macSteamRunning: Bool
+    /// The games Steam keeps a record of on this Mac: installed, or a download that was begun.
     public var games: [GameInfo]
     public var settings: PlaySettings
     public var freeDiskBytes: Int64?

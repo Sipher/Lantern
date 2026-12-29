@@ -4,13 +4,11 @@ import HighballKit
 /// Pure rules that turn Steam's records and the compatibility database into what the app shows and
 /// how a game is launched.
 enum GameRules {
-    struct Featured { let appID: Int; let title: String; let advice: String }
-    /// Always shown. The advice sums up each game's database entry, which is too long to show.
-    static let featured = [
-        Featured(appID: 730, title: "Counter-Strike 2",
-                 advice: "Runs well for most players. Expect small stutters for the first few minutes while it prepares graphics."),
-        Featured(appID: 1_422_450, title: "Deadlock",
-                 advice: "Playable, with some frame drops in big fights. The first ten minutes stutter while it prepares graphics."),
+    /// The games we tried ourselves, Counter-Strike 2 and Deadlock. They lead the shelf when they are installed and are never suggested.
+    /// The advice sums up each one's database entry, which is too long to show.
+    static let tried: [(appID: Int, advice: String)] = [
+        (730, "Runs well for most players. Expect small stutters for the first few minutes while it prepares graphics."),
+        (1_422_450, "Playable, with some frame drops in big fights. The first ten minutes stutter while it prepares graphics."),
     ]
 
     // MARK: Rating
@@ -62,7 +60,7 @@ enum GameRules {
 
     /// At most two sentences of the database's notes, without its issue references.
     static func advice(appID: Int, entry: GameDBEntry?, supported: Bool) -> String {
-        if let f = featured.first(where: { $0.appID == appID }) { return f.advice }
+        if let own = tried.first(where: { $0.appID == appID }) { return own.advice }
         guard let entry else { return "" }
         if entry.status == "blocked-publisher" { return "Its publisher blocks this game on Macs, so it won't start." }
         if entry.isBlocked || entry.anticheat?.macVerdict == "blocked" { return "Its anti-cheat doesn't work on Macs, so it won't start." }
@@ -131,8 +129,7 @@ enum GameRules {
     /// install with Steam closed is offered as Install again, and Steam resumes it.
     static func status(stateFlags f: Int, isRunning: Bool, steamRunning: Bool, fraction: Double?) -> GameInfo.Status {
         if isRunning { return .running }
-        let uninstalling = f & (1 | 2048) != 0
-        if uninstalling { return .notInstalled }
+        if isLeaving(stateFlags: f) { return .notInstalled }
         let installed = f & 4 != 0
         let working = f & (256 | 1024) != 0
         if f == 4 { return .ready }
@@ -140,12 +137,15 @@ enum GameRules {
         return installed ? .updateNeeded : .notInstalled
     }
 
+    /// Steam is removing the game, or has and still keeps its record.
+    static func isLeaving(stateFlags f: Int) -> Bool { f & (1 | 2048) != 0 }
+
     static func capsule(_ appID: Int) -> URL? { URL(string: "https://cdn.akamai.steamstatic.com/steam/apps/\(appID)/library_600x900.jpg") }
     static func hero(_ appID: Int) -> URL? { URL(string: "https://cdn.akamai.steamstatic.com/steam/apps/\(appID)/library_hero.jpg") }
 
-    /// Featured first, then recently played, then by name.
+    /// The games we tried first, then recently played, then by name.
     static func sorted(_ games: [GameInfo]) -> [GameInfo] {
-        let rank = Dictionary(uniqueKeysWithValues: featured.enumerated().map { ($1.appID, $0) })
+        let rank = Dictionary(uniqueKeysWithValues: tried.enumerated().map { ($1.appID, $0) })
         return games.sorted { a, b in
             let (ra, rb) = (rank[a.appID] ?? .max, rank[b.appID] ?? .max)
             if ra != rb { return ra < rb }

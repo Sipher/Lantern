@@ -167,6 +167,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         var activity = WindowsEnvironment.Activity()
         var gameWindow = false
         var macSteam = false
+        var signedIn = false
         var signature: String?
         var games: [SteamGame]?
         var engineID = ""
@@ -214,6 +215,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
             guard let bottle = windows.bottle() else { return s }
             s.engineID = bottle.settings.engineID
             s.steam = SteamState.look(s.running, steamRoot: bottle.steamFolder, opened: opened)
+            s.signedIn = Self.isSignedIn(steamRoot: bottle.steamFolder)
             s.signature = SteamLibrary.installSignature(of: bottle)
             if s.signature != known { s.games = SteamLibrary.games(in: bottle) }
             return s
@@ -243,6 +245,8 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
                     if ok { s.steps[step] = .done } else if s.steps[step] == .done { s.steps[step] = .waiting }
                 }
             }
+            s.hasLooked = true
+            s.isSignedIn = scan.signedIn
             s.steamRunning = scan.activity.steamRunning
             s.steamOpening = scan.steam.state == .opening
             s.macSteamRunning = scan.macSteam
@@ -290,29 +294,24 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     /// Pure apart from reading Steam's records of downloads in progress.
     static func gameList(installed: [SteamGame], activity: WindowsEnvironment.Activity, database: GameDB?, scores: [Int: [Int]] = [:],
                          engineID: String, recipe: (String) -> Recipe?) -> [GameInfo] {
-        func info(_ appID: Int, _ title: String, _ game: SteamGame?) -> GameInfo {
-            let entry = database?[appID]
+        let list = installed.compactMap { game -> GameInfo? in
+            let appID = game.appid, entry = database?[appID]
             let supported = GameRules.isSupported(entry: entry, recipe: entry.flatMap { recipe($0.id) }, engineID: engineID)
-            var status = GameInfo.Status.notInstalled
-            if let game {
-                let running = !game.installdir.isEmpty && activity.gameFolders.contains(game.installdir.lowercased())
-                var fraction: Double?
-                if game.stateFlags != 4, let lib = game.libraryRoot,
-                   let text = try? String(contentsOf: lib.appending(path: "steamapps/appmanifest_\(appID).acf"), encoding: .utf8) {
-                    fraction = GameRules.downloadFraction(manifest: text)
-                }
-                status = GameRules.status(stateFlags: game.stateFlags, isRunning: running, steamRunning: activity.steamRunning, fraction: fraction)
+            let running = !game.installdir.isEmpty && activity.gameFolders.contains(game.installdir.lowercased())
+            if !running, GameRules.isLeaving(stateFlags: game.stateFlags) { return nil }
+            var fraction: Double?
+            if game.stateFlags != 4, let lib = game.libraryRoot,
+               let text = try? String(contentsOf: lib.appending(path: "steamapps/appmanifest_\(appID).acf"), encoding: .utf8) {
+                fraction = GameRules.downloadFraction(manifest: text)
             }
-            return GameInfo(appID: appID, title: title, status: status,
+            let status = GameRules.status(stateFlags: game.stateFlags, isRunning: running, steamRunning: activity.steamRunning, fraction: fraction)
+            return GameInfo(appID: appID, title: game.name, status: status,
                             rating: GameRules.rating(entry: entry, scores: scores[appID], supported: supported),
                             advice: GameRules.advice(appID: appID, entry: entry, supported: supported),
                             antiCheat: entry?.anticheat?.names ?? [],
-                            sizeOnDisk: game.flatMap { $0.sizeOnDisk > 0 ? $0.sizeOnDisk : nil }, lastPlayed: game?.lastPlayed,
-                            capsuleURL: GameRules.capsule(appID), heroURL: GameRules.hero(appID),
-                            isFeatured: GameRules.featured.contains { $0.appID == appID })
+                            sizeOnDisk: game.sizeOnDisk > 0 ? game.sizeOnDisk : nil, lastPlayed: game.lastPlayed,
+                            capsuleURL: GameRules.capsule(appID), heroURL: GameRules.hero(appID))
         }
-        var list = installed.map { info($0.appid, $0.name, $0) }
-        for f in GameRules.featured where !installed.contains(where: { $0.appid == f.appID }) { list.append(info(f.appID, f.title, nil)) }
         return GameRules.sorted(list)
     }
 

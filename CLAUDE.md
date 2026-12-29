@@ -31,6 +31,8 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 |---|---|
 | `Sources/LanternApp` | the interface. `Model.swift` holds its state and views call it directly, `LibraryView.swift` is the main screen, `PreviewBackend.swift` made-up data for pictures |
 | `Sources/LanternApp/BarButton.swift` | the buttons along the top: one style and one label for all, placed by what is drawn, and Steam's mark |
+| `Sources/LanternApp/Guide.swift` | the three steps before the first game, and the lantern screen that setup shares with them |
+| `Sources/LanternCore/Guide.swift` | which of those steps the player is on, and what is on the shelf |
 | `Sources/LanternCore/Contract.swift` | everything the interface may ask of the backend. Start here |
 | `Sources/LanternApp/ModelMessages.swift` | the model's messages behind the bell, and game notes |
 | `Sources/LanternCore/GameNote.swift` | what a player should know about a game, and when it opens by itself |
@@ -52,6 +54,15 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Resources` | engine manifest, game recipes and database from upstream, unedited; `tools/steam-pin.exe` |
 | `site` | the website: one page, no scripts, nothing from other servers. Its pictures show no game artwork. Nothing publishes it yet |
 | `helpers/steam-pin` | Go source of that program, which types the PIN inside Windows |
+
+## Before the first game
+
+`guideStep` gives one of three steps, read from the snapshot and never remembered: Download Steam (setup isn't done), Sign in to Steam (`isSignedIn`), Pick your
+first game. With a game on the shelf there is none. Setup's four parts are the progress inside the first.
+
+- No game is suggested. Counter-Strike 2 and Deadlock appear when they are installed or searched for; `GameRules.tried` keeps their advice and their place at the front.
+- The sign-in happens in Steam's own window. Lantern shows no field for a name or password, and nothing that looks like Steam's sign-in.
+- Add Family View PIN stays hidden until somebody is signed in, so no text may say that Lantern never asks for anything of Steam's.
 
 ## What happens on Play
 

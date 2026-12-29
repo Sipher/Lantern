@@ -47,7 +47,7 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
 
 ## Events
 
-- **app**: `run.start`, `run.previous`, `run.previous_ended_early` (crash or kill), `run.previous_still_open`, `ui.*`, `settings.change`, `window.*`,
+- **app**: `run.start`, `run.previous`, `run.previous_ended_early` (crash or kill), `run.previous_still_open`, `ui.*`, `guide.step` (the step before the first game: `downloadSteam`, `signIn`, `firstGame`, or `over`), `settings.change`, `window.*`,
   `app.ready`, `app.front`, `app.back`, `mac.sleep`, `mac.wake`, `ui.quit_asked`, `app.quit_by_system`, `app.quit`, `engine`, `database.loaded`, `art.load`, `refresh.slow`, `log.lines_lost`, `log.close`,
   `family_view.pin_saved`, `family_view.pin_removed`, `family_view.pin_shown` (never the PIN), `family_view.pause_failed`,
   `settings.not_saved`, `problem.cleared`, `search.done`, `search.failed`, `folders.separated`, `folders.separate_failed`, `wine_logs.pruned`,
@@ -55,7 +55,7 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `update.check` (the newest published version, `newer` than this one or not, `by` itself or the player), `update.check_failed` (with the reason; the player only reads it after Check Now)
 - **setup**: `setup.*`, `cancel.*`, `steps.checked` (what the first look found done), `step.check`, `step.state`, `step.failed`, `engine.*`, `download.*`, `unpack.*`, `dxmt.present`, `dxmt.installed`, `dxmt.failed` (DXMT 0.81, and when it is tried again), `windows.choice`, `windows.*`, `recipe`
 - **steam**: `open.start`, `open.found`, `open.choice` (with the reason), `open.mode` (game mode or not, which DXMT, and why), `open.how` (silent or not, and why), `open.ask` (a running Steam is asked for its window or a page), `open.front` (its window was brought to the front), `steam.opening` (it runs and can't show its window yet), `open.end`, `restart.*`, `stop.*`, `env.stop`, `env.stopped`,
-  `env.stop_skipped`, `env.stop_failed`, `env.found_running`, `steam.state`, `mac_steam.state`, `family_view.test.*` (Test PIN), `family_view.front`, `family_view.typed`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.*`, `first_start.hung`
+  `env.stop_skipped`, `env.stop_failed`, `env.found_running`, `steam.state`, `mac_steam.state`, `family_view.test.*` (Test PIN), `family_view.front`, `family_view.typed`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.loaded` (once per run, also with 0 games, and whether somebody is signed in), `library.game`, `library.removed`, `first_start.hung`
 - **game**: `play.start`, `play.found`, `recipe`, `recipe.*` (`skipped` says why), `retina.write`, `play.plan` (graphics and why, also why a game gets the engine's DXMT; `dxmt` is `engine` or `0.81`), `steam.restart`, `steam.restarted`, `steam.reused`, `steam.none`,
   `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
   `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Steam before the game: its sign-in, or its Family View lock, `locked`, `open` or `unclear`), `play.ask_again` (Steam wasn't ready and never mentioned the game),

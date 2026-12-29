@@ -30,16 +30,41 @@ final class CoreTests: TempFolderTests {
         XCTAssertEqual(try rate("made-up-status"), .unknown)
     }
 
-    func testFeaturedGamesFromTheShippedDatabase() throws {
-        let res = try shipped()
-        let db = GameDB(directories: [res.appending(path: "db-games")])
-        let list = LiveBackend.gameList(installed: [], activity: .init(), database: db, engineID: "x64-sikarugir10.0_6-r30",
-                                        recipe: { ResourceLocator.recipe($0, in: res) })
-        XCTAssertEqual(list.map(\.appID), [730, 1_422_450])
-        XCTAssertEqual(list.map(\.rating), [.great, .good])
-        XCTAssertTrue(list.allSatisfy { $0.isFeatured && $0.status == .notInstalled && $0.antiCheat == ["VAC"] && !$0.advice.isEmpty })
+    private func record(_ id: Int, _ name: String, flags: Int = 4, folder: String = "") -> SteamGame {
+        SteamGame(appid: id, name: name, installdir: folder, sizeOnDisk: 10, stateFlags: flags, lastPlayed: nil)
+    }
+
+    /// Nobody is offered a game they don't have. Those who have the two we tried see what they always saw.
+    func testTheGamesWeTriedShowOnlyWhenInstalledAndKeepTheirAdvice() throws {
+        let res = try shipped(), db = try shippedGames(), engine = "x64-sikarugir10.0_6-r30"
+        func list(_ games: [SteamGame], _ activity: WindowsEnvironment.Activity = .init()) -> [GameInfo] {
+            LiveBackend.gameList(installed: games, activity: activity, database: db, engineID: engine, recipe: { ResourceLocator.recipe($0, in: res) })
+        }
+        XCTAssertEqual(list([]), [])
+        XCTAssertEqual(list([record(620, "Portal 2")]).map(\.appID), [620])
+        let games = list([record(105_600, "Abc"), record(1_422_450, "Deadlock"), record(730, "Counter-Strike 2")])
+        XCTAssertEqual(games.map(\.appID), [730, 1_422_450, 105_600], "they still lead the shelf")
+        XCTAssertEqual(games.prefix(2).map(\.rating), [.great, .good])
+        XCTAssertTrue(games.prefix(2).allSatisfy { $0.status == .ready && $0.antiCheat == ["VAC"] })
+        XCTAssertEqual(games.prefix(2).map(\.advice), GameRules.tried.map(\.advice))
+        let shelf = CatalogShelf(contents: .init(), database: db, resources: res, engineID: engine)
+        for game in games.prefix(2) {
+            let found = shelf.game(game.appID, game.title, isOwned: false)
+            XCTAssertEqual(found.advice, game.advice, "the search says the same"); XCTAssertEqual(found.rating, game.rating); XCTAssertEqual(found.antiCheat, ["VAC"])
+        }
         for id in [730, 1_422_450] { XCTAssertEqual(GameRules.graphics(setting: .automatic, entry: db[id], osMajor: 26) { _ in true }.renderer, .dxmt) }
         XCTAssertEqual(GameRules.graphics(setting: .automatic, entry: db[730], osMajor: 14) { _ in true }.renderer, .dxvk)
+    }
+
+    /// Steam keeps a game's record for a moment after it was removed.
+    func testAGameThatIsBeingRemovedIsGone() {
+        func list(_ flags: Int, _ activity: WindowsEnvironment.Activity = .init(steamRunning: true)) -> [GameInfo.Status] {
+            LiveBackend.gameList(installed: [record(730, "Counter-Strike 2", flags: flags, folder: "CSGO")], activity: activity, database: nil, engineID: "e", recipe: { _ in nil }).map(\.status)
+        }
+        XCTAssertEqual(list(1), []); XCTAssertEqual(list(2048 | 4), [])
+        XCTAssertEqual(list(2048 | 4, .init(steamRunning: true, gameFolders: ["csgo"])), [.running])
+        XCTAssertEqual(list(1026), [.installing(fraction: nil)])
+        XCTAssertEqual(list(1026, .init()), [.notInstalled], "a download that waits for Steam stays")
     }
 
     func testAdviceIsShortAndUnsupportedGamesSaySo() throws {
@@ -257,7 +282,8 @@ final class CoreTests: TempFolderTests {
         s = await backend.currentSnapshot()
         XCTAssertNil(s.problem)
         XCTAssertFalse(s.isReady || s.steamRunning)
-        XCTAssertEqual(s.games.map(\.appID), [730, 1_422_450])
+        XCTAssertTrue(s.games.isEmpty && s.hasLooked && !s.isSignedIn)
+        XCTAssertEqual(s.guideStep, .downloadSteam)
     }
 
     func testStreamStartsWithTheCurrentSnapshot() async {

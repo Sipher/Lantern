@@ -12,7 +12,8 @@ INSTALL
 3. Open System Settings > Privacy & Security, scroll down to the line about
    Lantern, click Open Anyway and confirm.
    On macOS 14: Control-click Lantern in Applications and choose Open.
-4. Click Set up. Allow about half an hour. Then sign in to Steam.
+4. Click Download Steam. Allow about half an hour. Then click Open Steam and
+   sign in, in Steam's own window.
    If Lantern says Rosetta is missing, open Terminal, run
    softwareupdate --install-rosetta
    and click Try again.

@@ -88,7 +88,7 @@ case "status":
     print("data: \(await backend.dataFolder().path)")
     for step in SetupStep.allCases { print("\(step.rawValue): \(text(s.steps[step]))") }
     if let e = await backend.installedEngine() { print("engine id: \(e.id), \(e.bytes / 1_000_000) MB on disk") }
-    print("steam running: \(s.steamRunning), Steam for Mac running: \(s.macSteamRunning)")
+    print("steam running: \(s.steamRunning), signed in: \(s.isSignedIn), Steam for Mac running: \(s.macSteamRunning)")
     if let free = s.freeDiskBytes { print("free space: \(free / 1_000_000_000) GB") }
     for g in s.games { print("game \(g.appID) \(g.title): \(g.status), \(g.rating.rawValue)\(g.antiCheat.isEmpty ? "" : ", " + g.antiCheat.joined(separator: "/")). \(g.advice)") }
     if let p = s.problem { print("problem: \(p)") }

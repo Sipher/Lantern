@@ -29,6 +29,8 @@ or the local network in Lantern's name, because Steam and the games run under it
 
 ## What may look suspicious
 
+- **The Steam sign-in.** It happens in Steam's own window. Lantern has no field for a Steam name or password. It asks only whether Steam's `config/loginusers.vdf`
+  exists, and never opens it (`isSignedIn` in `LiveBackendSteam.swift`).
 - **A program that types a PIN.** `Resources/tools/steam-pin.exe` types a saved Family View PIN into Steam's window, inside Lantern's Windows environment. It
   gets the PIN on standard input, checks before every key that Steam is in front, and has no network code. The source is one file, `helpers/steam-pin/main.go`.
 - **Copies of `wine` named after games.** The Dock shows the name of the file that started a program, and Game Mode wants a small app around it. So Lantern copies

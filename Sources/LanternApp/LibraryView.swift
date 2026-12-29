@@ -57,30 +57,30 @@ struct LibraryView: View {
         GeometryReader { proxy in
             let size = proxy.size
             ZStack(alignment: .top) {
-                HeroArt(game: selected, size: size)
-                    .id(selected?.appID ?? 0)
-                    .transition(.opacity)
+                if let selected {
+                    HeroArt(game: selected, size: size)
+                        .id(selected.appID)
+                        .transition(.opacity)
+                } else if !model.isSearching {
+                    GuideView(model: model).transition(.opacity)
+                }
 
                 if model.isSearching {
                     Theme.ground.opacity(0.94)
                     SearchView(words: model.searchWords.trimmingCharacters(in: .whitespaces), results: model.results, store: model.storeSearch,
                                isLibraryLoaded: model.isLibraryLoaded, open: { model.open($0) })
                         .padding(.top, 88)
-                } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    Spacer(minLength: 12)
-                    if let selected {
+                } else if let selected {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Spacer(minLength: 12)
                         GameDetails(game: selected, model: model)
-                    } else {
-                        EmptyDetails(model: model)
+                        if !games.isEmpty {
+                            Shelf(games: games, selectedID: selected.appID, model: model)
+                                .padding(.top, 26)
+                        }
                     }
-                    if !games.isEmpty {
-                        Shelf(games: games, selectedID: selected?.appID, model: model)
-                            .padding(.top, 26)
-                    }
-                }
-                .padding(.top, 88)
-                .padding(.bottom, games.isEmpty ? 56 : 0)
+                    .padding(.top, 88)
+                    .padding(.bottom, games.isEmpty ? 56 : 0)
                 }
 
                 topBar
@@ -123,16 +123,16 @@ struct LibraryView: View {
 
 /// The selected game's art, and the light it throws on the rest of the window.
 struct HeroArt: View {
-    let game: GameInfo?
+    let game: GameInfo
     let size: CGSize
 
     var body: some View {
-        ArtImage(url: game?.heroURL, maxPixel: 1920) { art in
+        ArtImage(url: game.heroURL, maxPixel: 1920) { art in
             LitArt(art: art, size: size)
         } fallback: {
             ZStack(alignment: .top) {
                 Theme.ground
-                ArtLayer(size: size) { FallbackArt(title: game?.title ?? "", seed: game?.appID ?? 0, shape: .hero) }
+                ArtLayer(size: size) { FallbackArt(title: game.title, seed: game.appID, shape: .hero) }
             }
         }
         .frame(width: size.width, height: size.height)
@@ -256,8 +256,7 @@ struct GameDetails: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Stop ends a start that hangs. A game that runs has its own button, which leaves Steam open.
-    private var showsStop: Bool { model.activity != nil || model.isStarting || (model.snapshot.problem != nil || stage != nil) && model.snapshot.steamRunning }
+    private var showsStop: Bool { model.offersStop || stage != nil && model.snapshot.steamRunning }
 
     private var buttons: some View {
         HStack(spacing: 10) {
@@ -275,6 +274,11 @@ struct GameDetails: View {
                 Button("Stop") { model.requestStop() }
                     .buttonStyle(QuietButtonStyle())
                     .help("Stop Windows Steam and its games")
+            }
+            if model.canLeavePage {
+                Button("Back") { model.leavePage() }
+                    .buttonStyle(QuietButtonStyle())
+                    .help("Back to the steps")
             }
             if let note = GameNote.about(game) { GameNoteButton(note: note, game: game, model: model).id(game.appID) }
         }
@@ -297,7 +301,7 @@ struct GameDetails: View {
 }
 
 /// Takes the main button's place while there is nothing to press.
-private struct BusyLabel: View {
+struct BusyLabel: View {
     let text: String
     let fraction: Double?
     let isLive: Bool
@@ -324,32 +328,5 @@ private struct BusyLabel: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
         .accessibilityValue(fraction.map { "\(Int($0 * 100)) percent" } ?? "")
-    }
-}
-
-private struct EmptyDetails: View {
-    let model: LanternModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("No games yet")
-                .font(Theme.display(44))
-                .foregroundStyle(Theme.text)
-                .accessibilityAddTraits(.isHeader)
-            Text("Sign in to Steam once. After that you find and start your games here.")
-                .font(.system(size: 15))
-                .foregroundStyle(Theme.secondary)
-                .padding(.top, 10)
-            HStack(spacing: 10) {
-                Button(model.steamButton.label) { model.openSteam() }
-                    .buttonStyle(EmberButtonStyle())
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!model.steamButton.isEnabled)
-                Button("Find a Game") { model.isSearching = true }.buttonStyle(QuietButtonStyle())
-            }
-            .padding(.top, 24)
-        }
-        .padding(.horizontal, Theme.margin)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

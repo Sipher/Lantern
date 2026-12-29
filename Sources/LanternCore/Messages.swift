@@ -55,7 +55,7 @@ enum Messages {
             return "A downloaded file was damaged. Try again to download it fresh."
         }
         if case .engineDamaged? = error as? HighballError {
-            return "Some Windows engine files are missing. An antivirus app may have removed them. Allow Lantern in it, then set up again."
+            return "Some Windows engine files are missing. An antivirus app may have removed them. Allow Lantern in it, then start setup again."
         }
         switch step {
         case .rosetta: return rosettaMissing

@@ -37,7 +37,7 @@ extension LiveBackend {
         var bottle = windows.bottle() ?? Bottle(url: windows.url, settings: BottleSettings(name: LanternHome.bottleName, engineID: engine.id))
         snapshot.settings.apply(to: &bottle.settings)
         let entry = database?[appID]
-        let title = GameRules.featured.first { $0.appID == appID }?.title ?? entry?.title ?? "App \(appID)"
+        let title = entry?.title ?? "App \(appID)"
         return try LaunchPlan.make(appID: appID, title: title, entry: entry, settings: snapshot.settings, bottle: bottle, engine: engine, newer: await chooseDXMT())
     }
 

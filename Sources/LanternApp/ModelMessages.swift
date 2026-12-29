@@ -6,7 +6,8 @@ extension LanternModel {
     var notices: [Notice] {
         var all: [Notice] = []
         if let problem = snapshot.problem { all.append(Notice(kind: .problem, text: problem)) }
-        if snapshot.isReady, isSteamNew {
+        // The guide says it itself.
+        if snapshot.isReady, isSteamNew, selectedGame != nil {
             all.append(Notice(kind: .steamNew, text: activity == nil && !snapshot.steamRunning
                               ? "Next, open Steam and sign in. Its first start can look frozen for 15 to 25 minutes."
                               : "Steam is starting for the first time. It can look frozen for 15 to 25 minutes, but it's still working, so leave it open."))

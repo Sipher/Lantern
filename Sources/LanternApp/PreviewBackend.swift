@@ -3,8 +3,8 @@ import LanternCore
 
 /// Scripted states for `--preview <state>` and `--render`.
 enum PreviewScene: String, CaseIterable {
-    case welcome, setup, setupSteam = "setup-steam", setupFailed = "setup-failed"
-    case library, deadlock, fresh, installing, running, blocked, offline, empty
+    case welcome, repair, setup, setupSteam = "setup-steam", setupFailed = "setup-failed"
+    case library, deadlock, fresh, signingIn = "signing-in", installing, running, blocked, offline, empty
     case longTitle = "long-title"
     case steamOpening = "steam-opening", steamOpen = "steam-open"
     case macSteam = "mac-steam", problem, starting, firstStart = "first-start"
@@ -28,23 +28,30 @@ enum PreviewScene: String, CaseIterable {
     var snapshot: BackendSnapshot {
         let ready = Dictionary(uniqueKeysWithValues: SetupStep.allCases.map { ($0, StepState.done) })
         var result = BackendSnapshot(steps: ready, games: Self.games, freeDiskBytes: 412_300_000_000)
+        result.hasLooked = true; result.isSignedIn = true
         func change(_ id: Int, _ edit: (inout GameInfo) -> Void) {
             if let index = result.games.firstIndex(where: { $0.appID == id }) { edit(&result.games[index]) }
         }
         switch self {
         case .welcome:
-            result.steps = [:]
+            result.steps = [:]; result.games = []; result.isSignedIn = false
+        case .repair:
+            result.steps[.engine] = .waiting
         case .setup:
             result.steps = [.rosetta: .done, .engine: .running(fraction: 0.67, detail: "Downloading, 212 of 316 MB"), .windows: .waiting, .steam: .waiting]
+            result.games = []; result.isSignedIn = false
         case .setupSteam:
+            result.games = []; result.isSignedIn = false
             result.steps[.steam] = .running(fraction: nil, detail: "Installing Steam, about a minute")
         case .setupFailed:
             result.steps = [.rosetta: .done, .engine: .failed(message: "The download stopped at 212 MB because the connection dropped. Check your internet and try again."), .windows: .waiting, .steam: .waiting]
+            result.games = []; result.isSignedIn = false
         case .library, .deadlock, .starting:
             break
         case .fresh, .firstStart:
-            result.games = result.games.filter(\.isFeatured)
-            for id in [730, 1_422_450] { change(id) { $0.status = .notInstalled; $0.sizeOnDisk = nil; $0.lastPlayed = nil } }
+            result.games = []; result.isSignedIn = false
+        case .signingIn:
+            result.games = []; result.isSignedIn = false; result.steamRunning = true
         case .steamOpening:
             result.steamRunning = true; result.steamOpening = true
         case .steamOpen:
@@ -81,15 +88,15 @@ enum PreviewScene: String, CaseIterable {
     }
 
     private static func game(_ id: Int, _ title: String, _ status: GameInfo.Status, _ rating: GameInfo.Rating, _ advice: String,
-                             antiCheat: [String] = [], gigabytes: Double? = nil, daysAgo: Int? = nil, featured: Bool = false) -> GameInfo {
+                             antiCheat: [String] = [], gigabytes: Double? = nil, daysAgo: Int? = nil) -> GameInfo {
         GameInfo(appID: id, title: title, status: status, rating: rating, advice: advice, antiCheat: antiCheat,
                  sizeOnDisk: gigabytes.map { Int64($0 * 1e9) }, lastPlayed: daysAgo.map { Date.now.addingTimeInterval(Double($0) * -86400) },
-                 capsuleURL: art(id, "library_600x900"), heroURL: art(id, "library_hero"), isFeatured: featured)
+                 capsuleURL: art(id, "library_600x900"), heroURL: art(id, "library_hero"))
     }
 
     private static let games = [
-        game(730, "Counter-Strike 2", .ready, .great, "Small stutters in the first few minutes while shaders build, then smooth.", antiCheat: ["VAC"], gigabytes: 58.4, daysAgo: 1, featured: true),
-        game(1_422_450, "Deadlock", .ready, .good, "Expect stutter for about ten minutes the first time. Close browsers and other heavy apps before you play.", antiCheat: ["VAC"], gigabytes: 31.7, daysAgo: 4, featured: true),
+        game(730, "Counter-Strike 2", .ready, .great, "Small stutters in the first few minutes while shaders build, then smooth.", antiCheat: ["VAC"], gigabytes: 58.4, daysAgo: 1),
+        game(1_422_450, "Deadlock", .ready, .good, "Expect stutter for about ten minutes the first time. Close browsers and other heavy apps before you play.", antiCheat: ["VAC"], gigabytes: 31.7, daysAgo: 4),
         game(620, "Portal 2", .ready, .great, "Works with its usual settings.", gigabytes: 12.9, daysAgo: 12),
         game(1_145_360, "Hades", .ready, .good, "", gigabytes: 15.3, daysAgo: 40),
         game(367_520, "Hollow Knight", .updateNeeded, .great, "", gigabytes: 7.6),
@@ -141,7 +148,8 @@ actor PreviewBackend: LanternBackend, SteamWindowRestarting {
 
     private func drop(_ id: UUID) { listeners[id] = nil }
 
-    private func change(_ edit: (inout BackendSnapshot) -> Void) {
+    /// Checks use it to play what happens in Steam's own window.
+    func change(_ edit: @Sendable (inout BackendSnapshot) -> Void) {
         edit(&current)
         for listener in listeners.values { listener.yield(current) }
     }
@@ -175,6 +183,10 @@ actor PreviewBackend: LanternBackend, SteamWindowRestarting {
     func showSteam() {}
     func restartSteamWindow() async { await openSteam() }
     func install(appID: Int) async {
+        change { snapshot in
+            if snapshot.games.contains(where: { $0.appID == appID }) { return }
+            snapshot.games.append(GameInfo(appID: appID, title: Self.owned.first { $0.appID == appID }?.title ?? "", status: .installing(fraction: 0)))
+        }
         for tick in 0...10 {
             setStatus(appID, .installing(fraction: Double(tick) / 10))
             try? await Task.sleep(for: .milliseconds(120))

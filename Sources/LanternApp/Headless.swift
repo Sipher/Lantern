@@ -47,6 +47,7 @@ enum Headless {
                 }
             }
             await renderUpdate(to: folder, sizes: sizes)
+            await renderGuide(to: folder, sizes: sizes)
             for (name, words) in [("search", ""), ("search-store", "divine cyber")] {
                 let model = await loaded(.library)
                 model.isSearching = true; model.searchWords = words
@@ -172,7 +173,7 @@ enum Headless {
             expect(model.showingNotices, "a problem opens the bell by itself")
 
             model = await loaded(.fresh)
-            expect(model.isSteamNew, "Steam's first start is announced")
+            expect(model.isSteamNew, "Steam's first start counts as one")
             model.openSteam()
             expect(await wait { !model.isSteamNew }, "and not again afterwards")
 
@@ -226,6 +227,7 @@ enum Headless {
             model.openSteam()
             expect(model.activity == nil && model.snapshot.launch != nil, "opening Steam while it waits for a PIN keeps the wait")
 
+            await checkGuide(expect)
             await checkUninstall(expect)
             await checkUpdateButton(expect)
             expect(await clickIsLogged(), "a click has one number in the interface's and the game's log")
@@ -287,7 +289,7 @@ enum Headless {
         let log = RunLog(home: home)
         let model = LanternModel(backend: LiveBackend(home: home, log: log), defaults: nil, log: log)
         model.start()
-        for _ in 0..<600 where model.snapshot.games.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<600 where !model.snapshot.hasLooked { try? await Task.sleep(for: .milliseconds(10)) }
         let ready = GameInfo(appID: 730, title: "Counter-Strike 2", status: .ready)
         model.play(ready)
         for _ in 0..<600 where model.activity != nil { try? await Task.sleep(for: .milliseconds(10)) }

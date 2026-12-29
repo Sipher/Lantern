@@ -42,6 +42,10 @@ extension LiveBackend {
         }
         if old.steamOpening != new.steamOpening { log.info(.steam, "steam.opening", ["now": new.steamOpening]) }
         if old.macSteamRunning != new.macSteamRunning { log.info(.steam, "mac_steam.state", ["running": new.macSteamRunning]) }
+        if !old.hasLooked, new.hasLooked {
+            log.info(.steam, "library.loaded", ["games": new.games.count, "installed": new.games.filter { $0.status != .notInstalled }.count, "signed_in": new.isSignedIn])
+        }
+        if new.hasLooked, !old.hasLooked || old.guideStep != new.guideStep { log.info(.app, "guide.step", ["now": new.guideStep.map { "\($0)" } ?? "over"]) }
         if old.games != new.games { logGames(from: old.games, to: new.games) }
         let running = new.games.filter { $0.status == .running }.map(\.title), steam = new.steamRunning
         if old.steamRunning != steam || old.games.filter({ $0.status == .running }).map(\.title) != running {
@@ -56,7 +60,6 @@ extension LiveBackend {
 
     private func logGames(from old: [GameInfo], to new: [GameInfo]) {
         let before = Dictionary(old.map { ($0.appID, $0) }, uniquingKeysWith: { $1 })
-        if old.isEmpty { log.info(.steam, "library.loaded", ["games": new.count, "installed": new.filter { $0.status != .notInstalled }.count]) }
         for game in new {
             let was = before[game.appID].map { Self.word($0.status) }, now = Self.word(game.status)
             if was == nil {
