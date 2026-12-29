@@ -70,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Windows programs are not tied to Lantern: closing it leaves Steam, its downloads and games
     /// running. Only Lantern's own work can be lost, and that is asked about first.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if Self.model?.isUninstalling == true { return .terminateCancel }
         guard let model = Self.model, let question = model.quitQuestion else { return .terminateNow }
         // When the Mac shuts down or the user logs out, a question would only hold it up.
         let reason = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))?.enumCodeValue
@@ -89,6 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) { Self.model?.logQuit() }
+
+    /// A click in the Dock would bring the window back while everything goes.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { Self.model?.isUninstalling != true }
 
     /// Setup and downloads keep going with the window closed.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

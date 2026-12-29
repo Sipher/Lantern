@@ -74,6 +74,7 @@ enum Headless {
             await write(PictureSettings(settings: .constant(older)).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-picture-older.png"))
             await write(SpeedSettings(settings: .constant(.init())).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-speed.png"))
             await write(HelpSettings(model: await loaded(.installing)).tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "settings-help.png"))
+            await drawUninstall(to: folder)
             await write(CreditsView().tint(Theme.ember), size: SettingsView.size, to: folder.appending(path: "credits.png"))
             return true
         }
@@ -212,6 +213,7 @@ enum Headless {
             model.openSteam()
             expect(model.activity == nil && model.snapshot.launch != nil, "opening Steam while it waits for a PIN keeps the wait")
 
+            await checkUninstall(expect)
             expect(await clickIsLogged(), "a click has one number in the interface's and the game's log")
 
             for size in [CGSize(width: 1100, height: 720), CGSize(width: 900, height: 600), CGSize(width: 1728, height: 1050)] {
@@ -242,7 +244,7 @@ enum Headless {
     }
 
     /// A model on scripted data, once its first snapshot is in. Without `defaults` it remembers nothing.
-    @MainActor private static func loaded(_ scene: PreviewScene, stage: PlayStage? = nil, defaults: UserDefaults? = nil) async -> LanternModel {
+    @MainActor static func loaded(_ scene: PreviewScene, stage: PlayStage? = nil, defaults: UserDefaults? = nil) async -> LanternModel {
         let model = LanternModel(backend: PreviewBackend(scene: scene, stage: stage), defaults: defaults)
         model.start()
         while !model.hasLoaded { try? await Task.sleep(for: .milliseconds(5)) }
@@ -313,7 +315,7 @@ enum Headless {
         RunLoop.main.run()
     }
 
-    @MainActor private static func write(_ view: some View, size: CGSize, to url: URL) async {
+    @MainActor static func write(_ view: some View, size: CGSize, to url: URL) async {
         let host = host(view, size: size)
         try? await Task.sleep(for: .milliseconds(60))
         host.layoutSubtreeIfNeeded()
@@ -334,7 +336,7 @@ enum Headless {
         return host
     }
 
-    @MainActor private static func capture(_ host: NSView) -> NSBitmapImageRep? {
+    @MainActor static func capture(_ host: NSView) -> NSBitmapImageRep? {
         let size = host.bounds.size
         guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
                                             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,

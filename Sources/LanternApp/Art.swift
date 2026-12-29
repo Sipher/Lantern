@@ -71,6 +71,7 @@ final class ArtStore {
     private var inFlight: [NSString: Task<Art?, Never>] = [:]
     private let session: URLSession
     var log = RunLog.disabled
+    private var isPaused = false
 
     private init() {
         memory.countLimit = 160
@@ -85,6 +86,10 @@ final class ArtStore {
         session = URLSession(configuration: configuration)
     }
 
+    /// Loads nothing more, and returns once nothing is loading: a picture that arrives makes the cache's folder again.
+    func pause() async { isPaused = true; for task in inFlight.values { task.cancel(); _ = await task.value } }
+    func resume() { isPaused = false }
+
     private func key(_ url: URL, _ maxPixel: Int) -> NSString { "\(maxPixel) \(url.absoluteString)" as NSString }
 
     func cached(_ url: URL?, maxPixel: Int) -> Art? {
@@ -95,6 +100,7 @@ final class ArtStore {
         let key = key(url, maxPixel)
         if let hit = memory.object(forKey: key) { return hit.art }
         if let running = inFlight[key] { return await running.value }
+        guard !isPaused else { return nil }
         let task = Task.detached(priority: .utility) { [session, log] () -> Art? in
             let began = ProcessInfo.processInfo.systemUptime
             var trouble: String?

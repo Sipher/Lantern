@@ -24,6 +24,9 @@
 - 🚧 What Play says until the game is there (0.1.1): unlocking, waiting for the PIN, for Steam, opening, running only with a window, didn't start. The rules are
   tested, with the times of a real Deadlock start; the pictures were looked at. On macOS 26.2 a running game's full-screen window was in macOS's list, on layer 26.
   Not seen: any stage in a real start, Show Steam during one, and the list on a Mac where the app that asks has no Screen Recording permission
+- 🚧 Uninstall Lantern… in Settings (0.1.1): everything to the Trash, nothing deleted. The list of paths, the refusals, links out of the folder, failures halfway
+  and that no log, setting or folder comes back are tested on a made-up home with a stand-in for the Trash; the question was looked at as a picture.
+  Not seen: macOS's own Trash taking the folder and the running app, a real Steam closed for it, the windows, and whether macOS writes the settings file again
 - 🚧 A Steam that was unlocked and lost its connection is no longer taken for a locked one (0.1.1): the game is started, and the PIN is needed only if Steam
   refuses it. Tested with the lines of one real day. Not seen: Lantern doing it, and a refusal after it
 - 🚧 `steam-pin.exe`, rebuilt from the same source so that anyone can check it: it has not typed a PIN in a real Steam yet

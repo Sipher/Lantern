@@ -38,6 +38,7 @@ extension LiveBackend {
             log.info(.app, "family_view.pin_removed", ["result": Self.word(result)])
             return try result.get()
         }
+        guard !isUninstalling else { throw FamilyViewPINError.notSaved }
         guard let valid = FamilyViewPIN(pin) else { throw FamilyViewPINError.notFourDigits }
         guard unlocker.isAvailable else { throw FamilyViewPINError.unavailable }
         let result = await offload(qos: .userInitiated) { Result { try store.save(valid) } }

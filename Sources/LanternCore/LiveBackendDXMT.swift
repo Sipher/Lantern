@@ -24,7 +24,7 @@ extension LiveBackend {
     }
 
     /// Gives the stopped task back: it may still be writing the file, so the next one waits for it.
-    private func stopFetchingDXMT() -> Task<Void, Never>? {
+    func stopFetchingDXMT() -> Task<Void, Never>? {
         let running = dxmtFetch ?? dxmtStopped
         running?.cancel()
         dxmtFetch = nil

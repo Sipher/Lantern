@@ -67,7 +67,14 @@ View PIN stays.
 ## Uninstall, and where your data is
 
 The engine, the Windows environment, Steam, your games, the logs and a saved PIN are in `~/Library/Application Support/Lantern`.
-It is separate from CrossOver, Highball and Steam for Mac. Outside that folder Lantern keeps three small things, named in step 4.
+It is separate from CrossOver, Highball and Steam for Mac. Outside that folder Lantern keeps three small things, named below.
+
+**With the button.** In Lantern, open **Settings > Help > Uninstall Lantern…**. It says what goes and how much space that is, closes its Steam, and moves
+Lantern, its Steam, every game in it, your settings and a saved PIN to the Trash. It deletes nothing itself: you can put everything back until you empty the
+Trash, and you get the space back only then. Game saves that are not in Steam Cloud go with it. Steam libraries you made on other disks stay. It waits
+while a game runs, downloads or starts. What it can't move, it names.
+
+**By hand**, for Lantern 0.1.0 or when the app no longer opens:
 
 1. Quit your game and Steam, then Lantern.
 2. Move Lantern from Applications to the Trash.

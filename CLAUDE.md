@@ -35,6 +35,8 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternCore/GameNote.swift` | what a player should know about a game, and when it opens by itself |
 | `Sources/LanternCore/PlayStage.swift` | what is known about a start, from Play to the game's window: the stages, the rules between them, and looking for the window |
 | `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, Stage, Names, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
+| `Sources/LanternCore/{Uninstall,LiveBackendUninstall}.swift` | the exact paths that go to the Trash, what guards them, and the order. `Uninstaller` has no defaults; only the app makes the real one |
+| `Sources/LanternApp/Uninstall.swift` | the question, the wait and the last message. Ends with `_exit`, so that nothing is written again |
 | `Sources/LanternCore/SteamWindow.swift` | how Steam is started for its window, and asked for it |
 | `Sources/LanternCore/DockNames.swift` | the names of Steam and games in the Dock, and the files in the engine behind them |
 | `Sources/LanternCore/GameBundle.swift` | the small app around a game's loader, so that macOS takes the game for one and can switch Game Mode on |

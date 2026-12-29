@@ -21,6 +21,9 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     private(set) var snapshot = BackendSnapshot(steps: Dictionary(uniqueKeysWithValues: SetupStep.allCases.map { ($0, .waiting) }))
     private var subscribers: [UUID: AsyncStream<BackendSnapshot>.Continuation] = [:]
     private var poller: Task<Void, Never>?
+    nonisolated let uninstaller: Uninstaller?
+    /// Nothing may be written into the data folder any more.
+    var isUninstalling = false
     var stepsKnown = false
 
     var setupTask: Task<Bool, Never>?
@@ -76,10 +79,13 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     private var latestLook: Task<Void, Never>?
     private var databaseLoad: Task<Void, Never>?
 
-    /// Give it a `RunLog` started on the same home, or nothing to log nothing.
-    public init(home: URL? = nil, resources: URL? = nil, log: RunLog = .disabled) { self.init(home: home, resources: resources, log: log, newerDXMT: nil) }
+    /// Give it a `RunLog` started on the same home, or nothing to log nothing. Without an uninstaller it refuses to uninstall.
+    public init(home: URL? = nil, resources: URL? = nil, log: RunLog = .disabled, uninstaller: Uninstaller? = nil) {
+        self.init(home: home, resources: resources, log: log, newerDXMT: nil, uninstaller: uninstaller)
+    }
 
-    init(home: URL?, resources: URL?, log: RunLog, newerDXMT: NewerDXMT?) {
+    init(home: URL?, resources: URL?, log: RunLog, newerDXMT: NewerDXMT?, uninstaller: Uninstaller? = nil) {
+        self.uninstaller = uninstaller
         let paths = LanternHome.paths(home: home)
         self.paths = paths
         self.newerDXMT = newerDXMT ?? NewerDXMT(paths: paths)
@@ -126,8 +132,8 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     func report(problem: String) { log.warn(area, "problem.shown", ["text": problem]); change { $0.problem = problem } }
 
     /// Looks every 3 seconds while something runs, every 5 while a game opens and every 12 when nothing goes on.
-    private func startPolling() {
-        guard poller == nil else { return }
+    func startPolling() {
+        guard poller == nil, !isUninstalling, !subscribers.isEmpty else { return }
         poller = Task(priority: .utility) { [weak self] in
             while !Task.isCancelled {
                 guard let busy = await self?.pollOnce() else { return }
@@ -137,6 +143,9 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
             }
         }
     }
+
+    /// Returns once the last look is over.
+    func stopLooking() async { poller?.cancel(); poller = nil; await latestLook?.value }
 
     /// A game runs and nothing else is going on: look less often, the game wants the processor.
     private func isJustPlaying() -> Bool {
@@ -361,6 +370,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     }
 
     public func update(settings: PlaySettings) async {
+        guard !isUninstalling else { return }
         let s = settings.normalized
         let before = snapshot.settings
         change { $0.settings = s }
@@ -376,7 +386,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     /// The folder that holds every run, or the one above it when nothing was logged yet.
     public func logsFolder() async -> URL {
         if let runs = log.runsFolder, FileManager.default.fileExists(atPath: runs.path) { return runs }
-        try? FileManager.default.createDirectory(at: paths.logs, withIntermediateDirectories: true)
+        if !isUninstalling { try? FileManager.default.createDirectory(at: paths.logs, withIntermediateDirectories: true) }
         return paths.logs
     }
     public func dataFolder() async -> URL { paths.home }

@@ -42,9 +42,12 @@ final class LanternModel {
     @ObservationIgnored private var storeTask: Task<Void, Never>?
     var selectedID: Int? { didSet { defaults?.set(selectedID ?? 0, forKey: "selectedGame") } }
 
-    @ObservationIgnored private let backend: any LanternBackend
+    @ObservationIgnored let backend: any LanternBackend
     @ObservationIgnored let log: RunLog
-    @ObservationIgnored let defaults: UserDefaults?
+    /// Nil from the moment Lantern uninstalls itself.
+    @ObservationIgnored var defaults: UserDefaults?
+    var isUninstalling = false
+    var uninstallBytes: Int64?
     var remembers: Bool { defaults != nil }
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var ownLaunchListener: Task<Void, Never>?
@@ -80,6 +83,7 @@ final class LanternModel {
 
     /// Logs one click or key press under its own number, and runs the work it starts under it too.
     private func user(_ event: String, _ fields: LogFields = [:], _ work: () -> Void) {
+        guard !isUninstalling else { return }
         guard log !== RunLog.disabled else { return work() }
         RunLog.$action.withValue(log.nextAction()) {
             log.info(.app, event, fields)
@@ -310,7 +314,7 @@ final class LanternModel {
     // MARK: Setup
 
     func setUp() {
-        guard !isSettingUp else { return }
+        guard !isSettingUp, !isUninstalling else { return }
         isSettingUp = true
         user("ui.setup") {
             Task {
@@ -343,6 +347,8 @@ final class LanternModel {
             }
         }
     }
+
+    func settingsAreWritten() async { await lastSettingsWrite?.value }
 
     func openLogs() { user("ui.open_logs") { Task { reveal(await backend.logsFolder()) } } }
     func openData() { user("ui.open_data") { Task { reveal(await backend.dataFolder()) } } }

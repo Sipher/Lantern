@@ -215,4 +215,14 @@ actor PreviewBackend: LanternBackend, SteamWindowRestarting {
     func clearProblem() { change { $0.problem = nil } }
     func logsFolder() -> URL { FileManager.default.temporaryDirectory }
     func dataFolder() -> URL { FileManager.default.temporaryDirectory }
+    /// Moves nothing.
+    func uninstallOverview(measuring: Bool) -> UninstallOverview {
+        let here = current.games.filter { $0.sizeOnDisk != nil }, bytes = here.reduce(0) { $0 + ($1.sizeOnDisk ?? 0) }
+        return UninstallOverview(bytes: measuring ? bytes + 6_300_000_000 : nil, games: here.count, gameBytes: bytes, refusal: current.uninstallRefusal())
+    }
+    func uninstall() async -> UninstallResult {
+        if let refusal = current.uninstallRefusal() { return .refused(refusal) }
+        stopEverything()
+        return .moved(UninstallReport(bytes: uninstallOverview(measuring: true).bytes ?? 0))
+    }
 }

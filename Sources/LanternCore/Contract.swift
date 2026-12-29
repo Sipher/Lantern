@@ -136,6 +136,39 @@ public enum PINTestResult: Equatable, Sendable {
     case couldNot(String)
 }
 
+/// What uninstalling would take, and what it leaves.
+public struct UninstallOverview: Equatable, Sendable {
+    /// Everything that goes. Nil until it was measured, which takes a while.
+    public var bytes: Int64?
+    public var games = 0
+    public var gameBytes: Int64 = 0
+    /// Folders that stay, such as Steam libraries on other disks.
+    public var stays: [String] = []
+    /// Why the app itself can't go, or nil.
+    public var appStays: String?
+    /// Why it can't be done now, or nil.
+    public var refusal: String?
+    public init(bytes: Int64? = nil, games: Int = 0, gameBytes: Int64 = 0, refusal: String? = nil) {
+        self.bytes = bytes; self.games = games; self.gameBytes = gameBytes; self.refusal = refusal
+    }
+}
+
+public struct UninstallReport: Equatable, Sendable {
+    /// What the Trash now holds of Lantern.
+    public var bytes: Int64
+    /// What could not be moved: its path, and why.
+    public var left: [String]
+    public var appStays: String?
+    public init(bytes: Int64, left: [String] = [], appStays: String? = nil) { self.bytes = bytes; self.left = left; self.appStays = appStays }
+}
+
+public enum UninstallResult: Equatable, Sendable {
+    /// Nothing was moved, and Lantern goes on as before. The text says why.
+    case refused(String)
+    /// The data is in the Trash. Nothing may be written any more, so Lantern has to quit.
+    case moved(UninstallReport)
+}
+
 public protocol LanternBackend: Sendable {
     /// Emits the current snapshot at once, then every change.
     func snapshots() async -> AsyncStream<BackendSnapshot>
@@ -172,4 +205,8 @@ public protocol LanternBackend: Sendable {
     func clearProblem() async
     func logsFolder() async -> URL
     func dataFolder() async -> URL
+    /// `measuring` reads the size of every file, in the background.
+    func uninstallOverview(measuring: Bool) async -> UninstallOverview
+    /// Stops Lantern's Windows programs and moves everything of Lantern to the Trash. It never deletes.
+    func uninstall() async -> UninstallResult
 }

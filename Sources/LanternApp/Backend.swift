@@ -14,6 +14,6 @@ enum AppVersion {
         if let scene = PreviewScene(arguments: arguments) { return (PreviewBackend(scene: scene), .disabled) }
         let log = RunLog(version: AppVersion.number)
         ArtStore.shared.log = log
-        return (LiveBackend(log: log), log)
+        return (LiveBackend(log: log, uninstaller: .real), log)
     }
 }

@@ -6,7 +6,7 @@ extension LiveBackend {
 
     public func stopEverything() async { await log.asAction { await stopAll() } }
 
-    private func stopAll() async {
+    func stopAll() async {
         let span = log.span(.steam, "stop", ["busy_with": operation ?? "nothing", "steam_running": snapshot.steamRunning, "games": watch.runningGames.values.map(\.title)])
         stopCount += 1
         endFamilyViewWait("Stop pressed")

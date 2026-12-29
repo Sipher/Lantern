@@ -40,6 +40,7 @@ public final class RunLog: @unchecked Sendable {
     private var summaryWrittenAt: TimeInterval = 0
     private var cpuNanoseconds: UInt64 = 0
     private var closed = false
+    private var paused = false
 
     private init() {
         runsFolder = nil; folder = nil; kind = .check; limits = LogLimits(); redactor = LogRedactor(); started = Date()
@@ -128,6 +129,14 @@ public final class RunLog: @unchecked Sendable {
         _ = done.wait(timeout: .now() + 2)
     }
 
+    /// Writes everything out, closes the files and then writes nothing until `resume`: a line would make the data folder again after it was moved away.
+    func pause() async { await onQueue { self.flush(all: true); for f in self.files.values { f.close() }; self.paused = true } }
+    func resume() async { await onQueue { self.paused = false } }
+    private func onQueue(_ work: @escaping @Sendable () -> Void) async {
+        guard isEnabled else { return }
+        await withCheckedContinuation { done in queue.async { work(); done.resume() } }
+    }
+
     /// Waits until everything handed over so far is on disk. For tests and command-line use.
     public func flush() { if isEnabled { queue.sync { flush(all: true) } } }
     /// This run's folder once it exists. For tests and command-line use.
@@ -183,6 +192,7 @@ public final class RunLog: @unchecked Sendable {
     }
 
     private func append(_ date: Date, _ level: LogLevel, _ area: String, _ event: String, _ fields: [(String, String)]) {
+        guard !paused else { return }
         let line = LogFormat.line(date, level, area, event, fields, redactor: redactor)
         let file = put(line, in: area, date: date)
         if level >= .warn {
@@ -224,6 +234,7 @@ public final class RunLog: @unchecked Sendable {
     }
 
     private func flush(all: Bool) {
+        guard !paused else { return }
         let now = ProcessInfo.processInfo.systemUptime
         if now >= retryAt { openRun() }
         var clean = true

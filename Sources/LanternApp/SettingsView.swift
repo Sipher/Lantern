@@ -175,8 +175,14 @@ struct HelpSettings: View {
                     Button("Open Folder") { model.openData() }.accessibilityLabel("Open data folder")
                 }
             }
+            Section {
+                Row("Uninstall", model.uninstallBytes.map { "Lantern and its games use \(UninstallCopy.size($0))." } ?? "Measuring how much space Lantern and its games use…") {
+                    Button("Uninstall Lantern…", role: .destructive) { Task { await UninstallFlow.ask(model) } }.disabled(model.isUninstalling)
+                }
+            }
         }
         .formStyle(.grouped)
+        .task { await model.measureForUninstall() }
         .confirmationDialog("Restart Steam?", isPresented: $confirmingRestart) {
             Button("Restart Steam") { model.restartSteam() }
         } message: {

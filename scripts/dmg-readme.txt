@@ -40,6 +40,8 @@ Games with kernel anti-cheat, such as Valorant and Fortnite, do not work.
 
 REMOVE
 
-Move Lantern to the Trash. Steam and your games are in
-~/Library/Application Support/Lantern. Delete that folder too to remove them.
+In Lantern: Settings > Help > Uninstall Lantern. It moves the app, its Steam and
+every game to the Trash. Empty the Trash to get the space back.
+By hand: move Lantern to the Trash, and the folder
+~/Library/Application Support/Lantern, which holds Steam and your games.
 Saves that are not in Steam Cloud go with it.
