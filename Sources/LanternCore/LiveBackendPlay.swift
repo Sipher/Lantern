@@ -13,6 +13,7 @@ extension LiveBackend {
         guard begin("starting \(title)", here) else { return }
         defer { end() }
         watchLaunch(appID: appID, title: title)
+        if !byItself { steamCameForPlay = false }
         let s = snapshot.settings
         let span = log.span(here, "play", ["title": title, "by_itself": byItself ? true : nil, "graphics_setting": s.graphics.rawValue, "fps_cap": s.fpsCap ?? 0, "retina": s.retina, "hud": s.showPerformanceHUD, "record_frame_times": s.recordFrameTimes ? true : nil])
         var result = "stopped"
@@ -153,7 +154,7 @@ extension LiveBackend {
     private func waitForGame(_ game: SteamGame, ready r: Ready, began: Date, outcome: LaunchOutcome, stops: Int, console: SteamConsole,
                              parental: SteamParentalLog?, again: [String]?) async throws -> String {
         let root = r.bottle.steamFolder
-        func showSteam() async { await forward(["steam://open/main"], to: r.runner(paths)) }
+        func showSteam() async { steamCameForPlay = true; await forward(["steam://open/main"], to: r.runner(paths)) }
         var told = false, asks: String?, gone = 0, again = again
         let deadline = began.addingTimeInterval(PlayWatch.steamLimit)
         var ticker = WaitTicker()

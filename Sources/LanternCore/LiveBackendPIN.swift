@@ -112,6 +112,7 @@ extension LiveBackend {
     private func tryPIN(_ pin: FamilyViewPIN, page: Int, steamRoot: URL, ready r: Ready, parental: SteamParentalLog, since: Date, showSteam: Bool = false,
                         stops: Int, isLocked: @escaping @Sendable () -> Bool) async -> FamilyViewAttempt.Result {
         let (unlocker, windows, runner, log) = (self.unlocker, self.windows, r.runner(paths), self.log)
+        steamCameForPlay = true
         let box = await offload { SteamPINBox(steamRoot: steamRoot) }
         if showSteam { await forward(["steam://open/main"], to: runner) }
         let result = await FamilyViewAttempt(
@@ -177,7 +178,7 @@ extension LiveBackend {
             span.end(word, reason: reason)
             if result == .unlocked { enter(.preparing); return .goOn }
             wait.text = wait.text(after: result)
-        } else { await forward(["steam://open/main"], to: runner) }
+        } else { steamCameForPlay = true; await forward(["steam://open/main"], to: runner) }
         waitForFamilyView(wait)
         return .waitsForPlayer
     }

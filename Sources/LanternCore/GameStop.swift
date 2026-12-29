@@ -63,9 +63,15 @@ extension WindowsEnvironment {
 
     /// Looks a process up afresh: from Lantern's engine, in this environment, and one of the game's programs.
     func isProcess(_ pid: pid_t, ofGameFolder folder: String) -> Bool {
+        guard let arguments = arguments(of: pid) else { return false }
+        return Self.isProgram(arguments, workingDirectory: ProcessTable.workingDirectory(of: pid), ofGameFolder: folder)
+    }
+
+    /// Its command line, only if it runs in this environment. It can hold sign-in data, so it is never logged.
+    func arguments(of pid: pid_t) -> [String]? {
         guard let info = ProcessTable.commandLineAndEnvironment(of: pid), let declared = info.environment["WINEPREFIX"],
-              URL(fileURLWithPath: declared).resolvingSymlinksInPath().path == url.resolvingSymlinksInPath().path else { return false }
-        return Self.isProgram(info.arguments, workingDirectory: ProcessTable.workingDirectory(of: pid), ofGameFolder: folder)
+              URL(fileURLWithPath: declared).resolvingSymlinksInPath().path == url.resolvingSymlinksInPath().path else { return nil }
+        return info.arguments
     }
 
     func programs(ofGameFolder folder: String) -> [GameStop.Program] {

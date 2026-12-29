@@ -60,7 +60,8 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
   `before_play.skipped`, `before_play.open_steam`, `before_play.steam` (Steam before the game: its sign-in, or its Family View lock, `locked`, `open` or `unclear`), `play.ask_again` (Steam wasn't ready and never mentioned the game),
   `family_view.wait`, `family_view.unlocked`, `family_view.wait_over` (with the reason), `family_view.not_started`,
-  `play.stage` (what the player reads during a start, once per change: `stage`, `was`, `after` the click, and `reason` when it didn't work out),
+  `play.stage` (what the player reads during a start, once per change: `stage`, `was`, `after` the click, and `reason` when it didn't work out; `on_screen=false` when its window is there but hidden),
+  `play.front` (the game's one turn to come to the front, see below),
   `family_view.pin.*` (the one try with the saved PIN, and why it was not typed), `stop_game.*` (`closed` when asked, `ended` when it had to be ended),
   `fps.record.*`, `fps.block`, `fps.source` (only in the `-check` run of `lantern-check fps record`),
   `server.replace`, `game_file.*`, `launch.start`, `launch.end`, `play.wait`, `play.end`, `game.state`, `game.ended`, `game.crash_line`, `download.*`
@@ -118,7 +119,7 @@ has them, `log stream` doesn't.
 ## The stages of a start
 
 `play.stage` follows a start from the click to the game's window. `play.end result="its process runs"` only means that a process was seen; `stage="its window is there"`
-is the proof that it opened. Lantern asks macOS who owns the windows on screen, on which layer and how large they are, and never for a title.
+is the proof that it opened, unless `on_screen=false` stands there. Lantern asks macOS who owns the windows on screen, on which layer and how large they are, and never for a title.
 
 | `stage` | What was seen |
 |---|---|
@@ -130,7 +131,18 @@ is the proof that it opened. Lantern asks macOS who owns the windows on screen, 
 | `didn't start` | that lasted 30 seconds, Steam closed, or Lantern gave up; `reason` says which |
 | `not seen yet` | 6 minutes without a process and without an update. It may still come, and Lantern goes on looking |
 
-A window on another desktop (Space) isn't on screen, so it counts only once the player goes there.
+A window on another desktop (Space), or one that the game hid because the player is in another app, isn't on screen. It counts once the player goes there, or
+after 2 minutes, from 640 by 480 on; the line then says `on_screen=false`.
+
+`play.front` comes once for each program of the game that got a window, up to 2 minutes after its process was seen. `took` is from Lantern noticing that until the result, `after`
+from the click, and `on_screen` says whether its window could be seen a moment later.
+
+| `result` | Meaning |
+|---|---|
+| `ok` | the game is in front, brought by Lantern or by itself |
+| `macOS kept Lantern in front`, `macOS kept Steam in front` | 3 seconds of trying didn't help. The player has to click the game in the Dock |
+| `the player was elsewhere` | another app was in front, or Steam that Play hadn't put there. Nothing was moved, and the log doesn't say which app |
+| `it ended first` | that program was over before it came |
 
 ## Troubleshooting
 
@@ -151,6 +163,8 @@ A window on another desktop (Space) isn't on screen, so it counts only once the 
 - **`family_view.front result="macOS kept another app in front"`**: nothing was typed. Test PIN names the app to the player; the log never does.
 - **A wrong name in the Dock**: `dock_name` says from when a name held. "Steam Lantern" on a game means that it was started in Steam's own window, that
   Steam wasn't ready in time (`before_play.steam signed_in=false`), or that it took more than six minutes to start. `"gameNames": false` in `settings.json` turns names off.
+- **The game runs and doesn't appear**: read `play.front`. No such line: the game had no window within 2 minutes, or Stop ended the wait. On 2026-12-29, before that line existed,
+  Counter-Strike 2 opened in full screen while Lantern was in front, stayed behind and was hidden seconds later. A click on it in the Dock brings such a game back.
 - **Game Mode stays `paused` in a game**: look for `as_game=true` in `dock_name`, then for `Found game` in `lantern-check gamemode`. Both there: the game doesn't cover the
   screen or isn't in front. Borderless at the screen's full size was enough for Deadlock; else try its Fullscreen setting. A game started in Steam's own window is not marked. `"macGameMode": false` in `settings.json` turns the marking off, and so does
   `"gameNames": false`, because the marking hangs on the file with the name.

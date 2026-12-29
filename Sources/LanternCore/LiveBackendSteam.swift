@@ -19,6 +19,7 @@ extension LiveBackend {
     func openWindow(_ request: [String], windowMode: Bool = false) async -> Bool {
         guard begin("opening Steam", .steam) else { return false }
         defer { end() }
+        steamCameForPlay = false   // the player wants to see it
         let span = log.span(.steam, "open", ["request": request.isEmpty ? "window" : request.joined(separator: " ")])
         var result = "stopped"
         defer { span.end(result) }

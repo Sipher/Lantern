@@ -227,4 +227,14 @@ extension LiveBackend {
         for url in old { try? FileManager.default.removeItem(at: url) }
         return old.count
     }
+
+    // MARK: Folders for the player
+
+    /// The folder that holds every run, or the one above it when nothing was logged yet.
+    public func logsFolder() async -> URL {
+        if let runs = log.runsFolder, FileManager.default.fileExists(atPath: runs.path) { return runs }
+        if !isUninstalling { try? FileManager.default.createDirectory(at: paths.logs, withIntermediateDirectories: true) }
+        return paths.logs
+    }
+    public func dataFolder() async -> URL { paths.home }
 }

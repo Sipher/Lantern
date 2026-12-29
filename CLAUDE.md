@@ -37,6 +37,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternApp/ModelMessages.swift` | the model's messages behind the bell, and game notes |
 | `Sources/LanternCore/GameNote.swift` | what a player should know about a game, and when it opens by itself |
 | `Sources/LanternCore/PlayStage.swift` | what is known about a start, from Play to the game's window: the stages, the rules between them, and looking for the window |
+| `Sources/LanternCore/GameFront.swift` | letting the game that Play started come to the front, once, and when not to |
 | `Sources/LanternCore/LiveBackend*.swift` | the backend, one file per job: Setup, Steam, Play, Stage, Names, FamilyView, PIN, Stop, Catalog, Log, and Support for what several share |
 | `Sources/LanternCore/{Uninstall,LiveBackendUninstall}.swift` | the exact paths that go to the Trash, what guards them, and the order. `Uninstaller` has no defaults; only the app makes the real one |
 | `Sources/LanternApp/Uninstall.swift` | the question, the wait and the last message. Ends with `_exit`, so that nothing is written again |
@@ -83,10 +84,13 @@ first game. With a game on the shelf there is none. Setup's four parts are the p
 6. Give what starts next the game's name in the Dock (`DockNames.swift`), through a bundle that marks it as a game for macOS (`GameBundle.swift`).
    Without the bundle it gets the name alone. Trouble with either never stops the launch.
 7. Start the game through Steam and wait until its process runs. The regular look goes on until its window is on screen, notes when it ends and sets the name back to "Steam Lantern".
+8. As soon as macOS lists that process as an app, which is its first window, let it come to the front (`GameFront.swift`). macOS refuses a game that tries it alone while
+   Lantern is in front. Only when Lantern is, or Steam because this Play put it there; never when the player went elsewhere. Each program gets one turn, and another only
+   when it takes the place of one that ended, within two minutes. Stop, Stop Game, a new Play and those two minutes end it.
 
 All the way the button says what is known (`PlayWatch` in `PlayStage.swift`, `snapshot.launch`). A request that was sent never counts as running: only a window
 of the game's own processes does. A process that ends without one gets 30 seconds, because Steam may start it again. One that lives is never called a failure and
-never ended. View Steam during such a start leaves it alone; Install and every other action end the wait for a PIN.
+never ended. After two minutes a window that isn't on screen counts too, from 640 by 480 on: the player is elsewhere, and a full-screen game hides it then. View Steam during such a start leaves it alone; Install and every other action end the wait for a PIN.
 
 ## What happens on Open Steam and View Steam
 

@@ -18,6 +18,7 @@
 - Play no longer thinks Steam is locked by Family View after its connection drops and comes back.
 - Lantern no longer says a game is starting when Steam is waiting for you, or running before its window is there.
 - If Steam freezes, Lantern now tells you and offers to restart it.
+- Your game now comes to the front when it starts.
 
 ## 0.1.0
 

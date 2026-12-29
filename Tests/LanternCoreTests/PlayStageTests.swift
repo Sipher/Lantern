@@ -41,6 +41,20 @@ final class PlayStageTests: TempFolderTests {
         XCTAssertEqual(look(&w, 4005, process: true, window: true), .running)
     }
 
+    /// Counter-Strike 2 on 2026-12-29: it ran, and its full-screen window was hidden while the player was in another app.
+    func testAHiddenWindowIsNoEndlessStart() {
+        var w = watch()
+        func hidden(_ at: TimeInterval) -> PlayStage { w.look(.init(process: true, hidden: true), at: at); return w.stage }
+        XCTAssertEqual(hidden(3), .opening)
+        XCTAssertEqual(hidden(122), .opening, "it may still be loading")
+        XCTAssertEqual(hidden(123), .running); XCTAssertTrue(w.windowIsHidden)
+        var slow = watch()
+        _ = look(&slow, 3, process: true)
+        XCTAssertEqual(look(&slow, 123, process: true), .openingSlowly, "no window at all")
+        slow.look(.init(process: true, hidden: true), at: 130); XCTAssertEqual(slow.stage, .running)
+        XCTAssertEqual(look(&slow, 140, process: true, window: true), .running); XCTAssertFalse(slow.windowIsHidden)
+    }
+
     /// 2026-12-28: a process for 10 seconds, nothing for 6, then the one that stayed.
     func testDeadlocksFirstStartIsNoFailure() {
         var w = watch()
@@ -91,6 +105,10 @@ final class PlayStageTests: TempFolderTests {
         XCTAssertFalse(GameWindow.isShown(of: [7], in: [window(3)]), "Steam's window is not the game's")
         XCTAssertFalse(GameWindow.isShown(of: [7], in: [window(7, 1, 1), window(7, layer: -1)]))
         XCTAssertFalse(GameWindow.isShown(of: [7], in: [[kCGWindowOwnerPID as String: pid_t(7)], [:]]), "incomplete")
+        XCTAssertTrue(GameWindow.isHidden(of: [7], in: [window(7, 500, 500), window(7, layer: 27, 2560, 1440)]), "as macOS listed Counter-Strike 2")
+        XCTAssertTrue(GameWindow.isHidden(of: [7], in: [window(7, 640, 480)]))
+        XCTAssertFalse(GameWindow.isHidden(of: [7], in: [window(7, 500, 500), window(3)]), "a helper is no game window")
+        XCTAssertEqual(GameWindow.look(of: []), .none); XCTAssertEqual(GameWindow.look(of: [getpid()]), .none)
         XCTAssertFalse(GameWindow.isShown(of: []))
         XCTAssertFalse(GameWindow.isShown(of: [getpid()]), "macOS is really asked; this test has no window")
     }

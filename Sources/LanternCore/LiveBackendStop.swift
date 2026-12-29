@@ -54,6 +54,7 @@ extension LiveBackend {
         let here = LogArea.game(appID), windows = self.windows, paths = self.paths, log = self.log
         guard !closingGames.contains(appID) else { return }
         closingGames.insert(appID)
+        if launchWatch == nil || launchWatch?.appID == appID { endHandover() }
         defer { closingGames.remove(appID) }
         let title = snapshot.games.first { $0.appID == appID }?.title ?? "The game"
         let claimed = claim("closing \(title)", here)   // a Play pressed meanwhile waits its turn

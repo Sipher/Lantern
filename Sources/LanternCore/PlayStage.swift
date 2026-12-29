@@ -58,7 +58,10 @@ public struct GameLaunch: Equatable, Sendable {
 struct PlayWatch: Sendable {
     /// What Lantern itself is doing or waiting for.
     enum Step: Equatable, Sendable { case preparing, steamStarts(again: Bool), entersPIN, needsPIN(String, canRetry: Bool = false), asked, steamAsks(String), notYet(String), failed(String) }
-    struct Seen: Equatable, Sendable { var steam = true, updating = false, process = false, window = false }
+    struct Seen: Equatable, Sendable { var steam = true, updating = false, process = false, window = false
+        /// It has a window that could be the game's, and it isn't on screen: the player is in another app or on another desktop.
+        var hidden = false
+    }
 
     /// How long a game may run without a window before Lantern says that it takes long.
     static let slowAfter: TimeInterval = 120
@@ -75,6 +78,7 @@ struct PlayWatch: Sendable {
     private(set) var step = Step.preparing
     private(set) var stage = PlayStage.preparing
     private var seen = Seen()
+    var windowIsHidden: Bool { seen.hidden && !seen.window }
     private var askedAt: TimeInterval = 0
     private var processSince: TimeInterval?, processGone: TimeInterval?, steamGone: TimeInterval?
 
@@ -100,7 +104,12 @@ struct PlayWatch: Sendable {
     }
 
     private func decide(_ now: TimeInterval) -> PlayStage {
-        if seen.process { return seen.window ? .running : now - (processSince ?? now) >= Self.slowAfter ? .openingSlowly : .opening }
+        if seen.process {
+            if seen.window { return .running }
+            guard now - (processSince ?? now) >= Self.slowAfter else { return .opening }
+            // A full-screen game hides its window while the player is elsewhere, maybe for an hour. That is no slow start.
+            return seen.hidden ? .running : .openingSlowly
+        }
         switch step {
         case .preparing: return .preparing
         case let .steamStarts(again): return .steamStarts(again: again)
@@ -126,14 +135,28 @@ struct PlayWatch: Sendable {
 enum GameWindow {
     /// Smaller ones are helpers, not something to play in.
     static let smallest = CGSize(width: 200, height: 150)
+    /// For one that isn't on screen, where nobody sees what it is. Counter-Strike 2 also keeps a hidden one of 500 by 500.
+    static let smallestHidden = CGSize(width: 640, height: 480)
 
-    static func isShown(of programs: Set<pid_t>) -> Bool {
-        guard !programs.isEmpty else { return false }
-        return isShown(of: programs, in: CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? [])
+    enum State: Equatable, Sendable { case none, hidden, shown }
+
+    static func look(of programs: Set<pid_t>) -> State {
+        if isShown(of: programs) { return .shown }
+        return !programs.isEmpty && isHidden(of: programs, in: list(.optionAll)) ? .hidden : .none
     }
 
+    private static func list(_ option: CGWindowListOption) -> [[String: Any]] {
+        CGWindowListCopyWindowInfo([option, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    }
+
+    static func isShown(of programs: Set<pid_t>) -> Bool { !programs.isEmpty && isShown(of: programs, in: list(.optionOnScreenOnly)) }
+
     /// Any layer from the usual one up: Wine lifts a full-screen window above the menu bar.
-    static func isShown(of programs: Set<pid_t>, in windows: [[String: Any]]) -> Bool {
+    static func isShown(of programs: Set<pid_t>, in windows: [[String: Any]]) -> Bool { has(windows, of: programs, from: smallest) }
+    /// `windows` are all there are, and none of the game's was on screen.
+    static func isHidden(of programs: Set<pid_t>, in windows: [[String: Any]]) -> Bool { has(windows, of: programs, from: smallestHidden) }
+
+    private static func has(_ windows: [[String: Any]], of programs: Set<pid_t>, from smallest: CGSize) -> Bool {
         windows.contains { window in
             guard let owner = window[kCGWindowOwnerPID as String] as? pid_t, programs.contains(owner), let layer = window[kCGWindowLayer as String] as? Int, layer >= 0,
                   let box = window[kCGWindowBounds as String] as? NSDictionary, let bounds = CGRect(dictionaryRepresentation: box) else { return false }

@@ -49,6 +49,9 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     var familyViewWait: FamilyViewWait?
     /// The game that Play is about, until its window is there. See LiveBackendStage.swift.
     var launchWatch: PlayWatch?
+    /// Lets that game come to the front, once. And whether Steam is in front because Play put it there.
+    var handover: Task<Void, Never>?
+    var steamCameForPlay = false
     var pinStore: any FamilyViewPINStore
     var unlocker: any FamilyViewUnlocker
     /// The Steam that had its one try with the saved PIN.
@@ -165,7 +168,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     private struct Scan: Sendable {
         var done: [SetupStep: Bool]?
         var activity = WindowsEnvironment.Activity()
-        var gameWindow = false
+        var gameWindow = GameWindow.State.none
         var macSteam = false
         var signedIn = false
         var signature: String?
@@ -208,7 +211,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
                           .windows: windows.isWindowsReady(), .steam: windows.isSteamInstalled()]
             }
             (s.activity, s.running) = windows.look()
-            if let watched { s.gameWindow = GameWindow.isShown(of: Set(s.running.filter { $0.gameFolder == watched }.map(\.pid))) }
+            if let watched { s.gameWindow = GameWindow.look(of: Set(s.running.filter { $0.gameFolder == watched }.map(\.pid))) }
             if sample { s.health = HealthReading.take(running: s.running, home: home, others: playing) }
             if let logs { s.kit = KitLogs.look(in: logs, known: knownLogs); s.macGameMode = .now() }
             s.macSteam = MacSteamApp.isRunning()
@@ -388,12 +391,4 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     }
 
     public func clearProblem() async { change { $0.problem = nil } }
-
-    /// The folder that holds every run, or the one above it when nothing was logged yet.
-    public func logsFolder() async -> URL {
-        if let runs = log.runsFolder, FileManager.default.fileExists(atPath: runs.path) { return runs }
-        if !isUninstalling { try? FileManager.default.createDirectory(at: paths.logs, withIntermediateDirectories: true) }
-        return paths.logs
-    }
-    public func dataFolder() async -> URL { paths.home }
 }

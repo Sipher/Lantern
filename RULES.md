@@ -24,8 +24,11 @@ Learned from real mistakes. Add a rule when something goes wrong; delete one whe
 9. Never read or log Steam's sign-in files. Whether `loginusers.vdf` exists is all Lantern may ask.
 10. Lantern stops only what runs in its own Windows environment. It never closes the player's other apps.
 11. A game that runs is never interrupted: no restart of Steam, no typing, no moving of windows.
+    One exception: the game that Play just started is brought to the front, once, and only while Lantern is in front, or Steam because
+    Play put it there. A player who went to another app is never pulled back (`GameFront`).
 12. While a game runs, Lantern looks around every 10 seconds and no more. It used 0.25% of one core on 2026-12-26; keep it there.
-    Only until its window is there, two minutes at most, it looks every 5.
+    Only until its window is there, two minutes at most, it looks every 5. In those two minutes it also asks four times a second
+    whether the game has become an app, until the game had its turn in front: 0.7% of one core on 2026-12-29. Then nothing of that goes on.
 
 ## Working on it
 
