@@ -88,6 +88,8 @@ public struct PlaySettings: Equatable, Codable, Sendable {
 public struct BackendSnapshot: Equatable, Sendable {
     public var steps: [SetupStep: StepState]
     public var steamRunning: Bool
+    /// It runs and can't show its window yet, whoever started it.
+    public var steamOpening = false
     public var macSteamRunning: Bool
     public var games: [GameInfo]
     public var settings: PlaySettings

@@ -68,12 +68,12 @@ extension LiveBackend {
 
     /// Steam's own programs that could own its window.
     static func steamWindowPrograms(_ windows: WindowsEnvironment) async -> Set<pid_t> {
-        await offload { Set(windows.look().running.filter { $0.name.lowercased() == "steamwebhelper.exe" }.map(\.pid)) }
+        await offload { Set(windows.look().running.filter(\.isSteamBrowser).map(\.pid)) }
     }
 
-    static func bringSteamForward(_ windows: WindowsEnvironment, log: RunLog) async -> SteamFront.Outcome {
+    static func bringSteamForward(_ windows: WindowsEnvironment, log: RunLog, event: String = "family_view.front") async -> SteamFront.Outcome {
         let outcome = await SteamFront.bring(await steamWindowPrograms(windows))
-        log.info(.steam, "family_view.front", ["result": outcome.logged])
+        log.info(.steam, event, ["result": outcome.logged])
         return outcome
     }
 
@@ -164,7 +164,6 @@ extension LiveBackend {
 
         let (parental, console) = await offload { (SteamParentalLog(steamRoot: steamRoot), SteamConsole(steamRoot: steamRoot)) }
         var wait = FamilyViewWait(appID: game.appid, title: game.name, clients: clients, refusedAt: Date(), parental: parental, console: console)
-        refusedClients = clients
         if await mayEnterPIN(clients: clients), let pin = await savedPIN() {
             pinTriedClients = clients
             enter(.entersPIN)
@@ -202,7 +201,7 @@ extension LiveBackend {
             guard begin("restarting Steam", .steam) else { return over(.couldNot("Lantern is busy. Try again in a moment."), "busy") }
             try? await r.runner(paths).stopSteam()
             await windows.stop(engine: r.engine, log: log, why: "PIN test")
-            refusedClients = []
+            await refresh()
             end()
         }
         guard stops == stopCount else { return over(.couldNot("The test was stopped."), "stopped") }

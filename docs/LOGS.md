@@ -53,7 +53,7 @@ Wine's files are named in UTC. `x.start` has an `x.end` with `result` and `dur`.
   `settings.not_saved`, `problem.cleared`, `search.done`, `search.failed`, `folders.separated`, `folders.separate_failed`, `wine_logs.pruned`,
   `uninstall.start`, `uninstall.refused`, `uninstall.failed` (nothing was moved; both with the reason), `uninstall.move` (the last line of a run that was uninstalled: the log went to the Trash)
 - **setup**: `setup.*`, `cancel.*`, `steps.checked` (what the first look found done), `step.check`, `step.state`, `step.failed`, `engine.*`, `download.*`, `unpack.*`, `dxmt.present`, `dxmt.installed`, `dxmt.failed` (DXMT 0.81, and when it is tried again), `windows.choice`, `windows.*`, `recipe`
-- **steam**: `open.start`, `open.found`, `open.choice` (with the reason), `open.mode` (game mode or not, which DXMT, and why), `open.how` (silent or not, and why), `open.ask` (a silent Steam is asked for its window), `open.wait`, `open.end`, `restart.*`, `stop.*`, `env.stop`, `env.stopped`,
+- **steam**: `open.start`, `open.found`, `open.choice` (with the reason), `open.mode` (game mode or not, which DXMT, and why), `open.how` (silent or not, and why), `open.ask` (a running Steam is asked for its window or a page), `open.front` (its window was brought to the front), `steam.opening` (it runs and can't show its window yet), `open.end`, `restart.*`, `stop.*`, `env.stop`, `env.stopped`,
   `env.stop_skipped`, `env.stop_failed`, `env.found_running`, `steam.state`, `mac_steam.state`, `family_view.test.*` (Test PIN), `family_view.front`, `family_view.typed`, `proc.start`, `proc.end`, `request.*`, `launch.*`, `library.*`, `first_start.hung`
 - **game**: `play.start`, `play.found`, `recipe`, `recipe.*` (`skipped` says why), `retina.write`, `play.plan` (graphics and why, also why a game gets the engine's DXMT; `dxmt` is `engine` or `0.81`), `steam.restart`, `steam.restarted`, `steam.reused`, `steam.none`,
   `steam.kept`, `steam.refused`, `steam.asks` (Steam waits for an answer in its own window),
@@ -144,8 +144,8 @@ A window on another desktop (Space) isn't on screen, so it counts only once the 
   sign of a PIN box and asked the player for the PIN.
 - **`family_view.pin.end reason="no sign of Steam's PIN box in its log"`**: Steam's `webhelper_js.txt` got no line about a password field within 45 seconds. Nothing was typed.
 - **Steam's window is frozen**: with somebody signed in, Lantern starts Steam in game mode (`open.mode game_mode=true`), so Play needs no restart. The kit
-  warns that the window can hang that way. Steam > Restart Steam Window starts it with sync off. Open Steam keeps such a client; the next Play replaces it.
-- **`open.end result="no window"`**: a silent Steam was asked for its window (`open.ask`) and none came. `signed_in=false` there means Steam's
+  warns that the window can hang that way. Steam > Restart Steam Window starts it with sync off. View Steam keeps such a client; the next Play replaces it.
+- **`open.end result="no window"`**: Steam was asked for its window (`open.ask`) and none came. `signed_in=false` there means Steam's
   `connection_log.txt` never said it signed in, for example without internet, and it was asked after a minute anyway. Restart Steam Window starts it normally.
 - **`family_view.front result="macOS kept another app in front"`**: nothing was typed. Test PIN names the app to the player; the log never does.
 - **A wrong name in the Dock**: `dock_name` says from when a name held. "Steam Lantern" on a game means that it was started in Steam's own window, that

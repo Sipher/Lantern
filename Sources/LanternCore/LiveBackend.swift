@@ -40,9 +40,11 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
     var firstStartSettled = false
     /// Games with a live process at the last look.
     var watchedGameFolders: Set<String> = []
-    /// The Steam client that refused a game, most likely because Family View is locked. Every new
-    /// client locks it again, so Lantern shows this one's window instead of replacing it.
-    var refusedClients: Set<pid_t> = []
+    /// Steam at the last look, and when the one that was seen open had started. See LiveBackendSteam.swift.
+    var steamState = SteamState.off
+    var steamOpened: Date?
+    /// While Steam's window is being fetched, so that a second click doesn't fetch it too.
+    var isViewingSteam = false
     /// The game that starts by itself once Family View is unlocked. Any other action ends the wait.
     var familyViewWait: FamilyViewWait?
     /// The game that Play is about, until its window is there. See LiveBackendStage.swift.
@@ -173,6 +175,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         var health: HealthReading?
         var freeDisk: Int64?
         var macGameMode: MacGameMode?
+        var steam: (state: SteamState, began: Date?) = (.off, nil)
     }
 
     /// Looks again. One look at a time, in the order they were asked for: two at once could put an older state over a newer one.
@@ -192,7 +195,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         let logs = log.isEnabled ? paths.logs : nil, knownLogs = watch.kit.known
         let sample = log.isEnabled && (snapshot.steamRunning || !watch.runningGames.isEmpty) && watch.health.claim()
         let home = paths.home, playing = !watch.runningGames.isEmpty
-        let watched = watchedFolder, watchedSince = launchWatch?.began
+        let watched = watchedFolder, watchedSince = launchWatch?.began, opened = steamOpened
         // Only the setup screen shows it, and it differs at nearly every look.
         let measuresDisk = !snapshot.isReady && Date().timeIntervalSince(diskCheckedAt) > 60
         if measuresDisk { diskCheckedAt = Date() }
@@ -210,6 +213,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
             s.macSteam = MacSteamApp.isRunning()
             guard let bottle = windows.bottle() else { return s }
             s.engineID = bottle.settings.engineID
+            s.steam = SteamState.look(s.running, steamRoot: bottle.steamFolder, opened: opened)
             s.signature = SteamLibrary.installSignature(of: bottle)
             if s.signature != known { s.games = SteamLibrary.games(in: bottle) }
             return s
@@ -218,6 +222,8 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
         installSignature = scan.signature
         if let games = scan.games { installedGames = games } else if scan.signature == nil { installedGames = [] }
 
+        steamState = scan.steam.state
+        steamOpened = steamState == .open ? scan.steam.began : nil
         let games = installedGames, activity = scan.activity
         let settledEngine = scan.engineID.isEmpty ? ((try? installer.manifest().id) ?? "") : scan.engineID
         let scores = self.scores
@@ -238,6 +244,7 @@ public actor LiveBackend: LanternBackend, SteamWindowRestarting, StartsGamesItse
                 }
             }
             s.steamRunning = scan.activity.steamRunning
+            s.steamOpening = scan.steam.state == .opening
             s.macSteamRunning = scan.macSteam
             s.games = list
             if let disk = scan.freeDisk { s.freeDiskBytes = disk }

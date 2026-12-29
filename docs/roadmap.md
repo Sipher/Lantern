@@ -23,7 +23,7 @@
 
 - 🚧 What Play says until the game is there (0.1.1): unlocking, waiting for the PIN, for Steam, opening, running only with a window, didn't start. The rules are
   tested, with the times of a real Deadlock start; the pictures were looked at. On macOS 26.2 a running game's full-screen window was in macOS's list, on layer 26.
-  Not seen: any stage in a real start, Show Steam during one, and the list on a Mac where the app that asks has no Screen Recording permission
+  Not seen: any stage in a real start, View Steam during one, and the list on a Mac where the app that asks has no Screen Recording permission
 - 🚧 Uninstall Lantern… in Settings (0.1.1): everything to the Trash, nothing deleted. The list of paths, the refusals, links out of the folder, failures halfway
   and that no log, setting or folder comes back are tested on a made-up home with a stand-in for the Trash; the question was looked at as a picture.
   Not seen: macOS's own Trash taking the folder and the running app, a real Steam closed for it, the windows, and whether macOS writes the settings file again
@@ -44,6 +44,8 @@
 - 🚧 Every button after the last clean-up of the code: checked by reading and with pictures, not pressed in the real app
 - 🚧 One Dock icon for Steam. Starting it with `-silent` and asking for its window later gave one icon, by hand. That Lantern
   does it, knows when Steam is ready and notices a missing window was tested without Steam only
+- 🚧 One Steam button: Open Steam, Opening Steam, View Steam (0.1.1). It never starts a second Steam: a window is brought to the front, a Steam without
+  one is asked once, one that is opening is waited for. The rules were tested without Steam and the pictures looked at. Not seen: any of it with a real Steam
 - 🚧 Test PIN and Play say so when another app stayed in front of Steam
 - 🚧 Steam is "Steam Lantern" in the Dock and each game has its own name. The Dock taking the names was seen on a copied engine.
   The switch, the files and Stop were tested with stand-in programs
@@ -64,7 +66,6 @@ Only macOS 26.2 was tested.
 
 ## Next
 
-- 📋 Open Steam should also notice a missing window when Steam already runs or starts normally, and offer a restart
 - 📋 Not needing the keyboard and mouse to rest while the PIN is typed
 - 📋 Counter-Strike 2: measure a full match with nothing else open, then tune
 - 📋 Build engine parts from the frozen sources instead of trusting built files, DXMT first

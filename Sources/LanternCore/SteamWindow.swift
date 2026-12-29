@@ -8,22 +8,35 @@ public protocol SteamWindowRestarting: Sendable {
     func restartSteamWindow() async
 }
 
-/// Whether Open Steam can use the client that runs, or needs a new one.
-struct SteamWindowChoice: Equatable {
-    let keepsClient: Bool
-    let reason: String
+/// How far Steam is, whoever started it. Lantern may have been closed and opened since, so this comes from what runs and never from memory.
+enum SteamState: Equatable, Sendable {
+    case off
+    /// Its program runs and can't take a request yet: one sent now could become a second Steam.
+    case opening
+    case open
 
-    /// A running client is kept, also one started for games: replacing it would take it out of game
-    /// mode, so a game started from Steam's window would lose its frame rate, and lock Family View again
-    /// (both seen on 2026-12-26). The kit warns that Steam's window can hang under msync; in that session
-    /// it did not, and `restartSteamWindow` is there for when it does. Before the sign-in there is
-    /// nothing to lose, and a window that hangs would be the end of it, so then the safe mode wins.
-    static func make(live: SyncMode?, signedIn: Bool, clients: Set<pid_t>, refusedClients: Set<pid_t>) -> SteamWindowChoice {
-        guard let live else { return .init(keepsClient: false, reason: "it does not run") }
-        if live == .none { return .init(keepsClient: true, reason: "it already runs in window mode") }
-        if !clients.isDisjoint(with: refusedClients) { return .init(keepsClient: true, reason: "a new client would lock Family View again") }
-        if signedIn { return .init(keepsClient: true, reason: "it runs in game mode and stays there") }
-        return .init(keepsClient: false, reason: "nobody is signed in yet, and the sign-in window can hang in game mode")
+    /// A Steam that signed in says so in its log. One where nobody is signed in, or without internet, never does.
+    static let readyLimit: TimeInterval = 60
+    /// Steam's browser draws every window of it. Without one Steam still updates, or unpacks itself for the first time.
+    static let updateLimit: TimeInterval = 600, unpackLimit: TimeInterval = 45 * 60
+
+    /// `age`: since its first program started, nil when none runs. `showedWindow`: its browser has a Dock icon, which comes with the first window.
+    static func make(age: TimeInterval?, hasBrowser: Bool, showedWindow: Bool, isUnpacked: Bool, isReady: () -> Bool) -> SteamState {
+        guard let age else { return .off }
+        guard hasBrowser else { return age < (isUnpacked ? updateLimit : unpackLimit) ? .opening : .open }
+        return showedWindow || age >= readyLimit || isReady() ? .open : .opening
+    }
+
+    /// Steam's own unpacked client. Missing before its very first start.
+    static func isUnpacked(_ steamRoot: URL) -> Bool { FileManager.default.fileExists(atPath: steamRoot.appending(path: "bin/cef").path) }
+
+    /// `opened`: when the Steam that was open at an earlier look had started. That one is asked nothing more.
+    static func look(_ running: [WindowsEnvironment.Running], steamRoot: URL, opened: Date?) -> (state: SteamState, began: Date?) {
+        guard let began = ProcessList.firstStart(of: Set(running.filter(\.isSteam).map(\.pid))) else { return (.off, nil) }
+        if began == opened { return (.open, began) }
+        let browser = Set(running.filter(\.isSteamBrowser).map(\.pid))
+        return (make(age: Date().timeIntervalSince(began), hasBrowser: !browser.isEmpty, showedWindow: SteamFront.app(of: browser) != nil, isUnpacked: isUnpacked(steamRoot),
+                     isReady: { SteamConnectionLog.isReady(steamRoot: steamRoot, since: began) }), began)
     }
 }
 
@@ -71,51 +84,83 @@ struct SteamWindowStart {
     }
 }
 
-/// Asks a Steam that was started silently for its window, until the window is there. Apart from Steam, so it is tested without it.
+/// Gets the window of a Steam that runs or was just started, and brings it to the front. It starts nothing. Apart from Steam, so it is tested without it.
 struct SteamWindowAsk: Sendable {
-    enum Result: Equatable, Sendable { case shown, stopped, notStarted, noAnswer, noWindow }
+    enum Result: Equatable, Sendable { case shown, stopped, gone, noAnswer, noWindow }
 
+    /// No page was asked for, so a window that is there is enough and Steam is asked nothing.
+    var onlyWindow: Bool
     var stopped: @Sendable () async -> Bool
-    /// One look at whether Steam and its launcher are gone.
-    var isGone: @Sendable () async -> Bool
-    var isReady: @Sendable () async -> Bool
+    /// One new look at Steam.
+    var state: @Sendable () async -> SteamState
+    /// Steam is asked beside a game too, but nothing is moved in front of it.
+    var gameRuns: @Sendable () async -> Bool
+    var isOnScreen: @Sendable () async -> Bool
     /// Sends the request. False when Steam gave no answer.
-    var ask: @Sendable (_ number: Int, _ ready: Bool) async -> Bool
-    var hasWindow: @Sendable () async -> Bool
-    /// Without a connection Steam never says it is signed in. It is asked anyway then.
-    var readyLimit: TimeInterval = 60
-    /// A request that came too early is lost without a word, so it is sent again while there is no window.
-    var askAgainAfter: TimeInterval = 15
+    var ask: @Sendable (_ number: Int) async -> Bool
+    var bring: @Sendable () async -> SteamFront.Outcome
+    var openLimit: TimeInterval = SteamState.unpackLimit
+    /// A request that came too early is lost without a word, so a Steam that just started is asked again while there is no window.
     var mostAsks = 5
+    var askAgainAfter: TimeInterval = 15
     var interval: TimeInterval = 1
+    /// macOS needs a moment to show a window from another Space, and a Steam that just started one to draw its first.
+    var settle: TimeInterval = 1
     /// Steam restarts itself while it updates, so one look without it means nothing.
     var looksUntilGone = 10
 
     func run() async -> Result {
-        var gone = 0
-        /// Waits for `done`. Returns a result only when there is nothing left to wait for.
-        func wait(_ limit: TimeInterval, _ done: @Sendable () async -> Bool) async -> (done: Bool, over: Result?) {
-            let from = Date()
-            repeat {
+        let began = Date()
+        var gone = 0, asks = 0
+        while asks < mostAsks {
+            while true {
+                if await stopped() { return .stopped }
+                let now = await state()
+                if now == .open { break }
+                gone = now == .off ? gone + 1 : 0
+                if gone >= looksUntilGone { return .gone }
+                if Date().timeIntervalSince(began) >= openLimit { return .noWindow }
                 try? await Task.sleep(for: .seconds(interval))
-                if await stopped() { return (false, .stopped) }
-                gone = await isGone() ? gone + 1 : 0
-                if gone >= looksUntilGone { return (false, .notStarted) }
-                if await done() { return (true, nil) }
-            } while Date().timeIntervalSince(from) < limit
-            return (false, nil)
-        }
-        let ready = await wait(readyLimit, isReady)
-        if let over = ready.over { return over }
-        for number in 1...mostAsks {
-            let answered = await ask(number, ready.done)
+            }
+            let playing = await gameRuns()
+            if asks == 0, onlyWindow, !playing, await isInFront() { return .shown }
+            if await stopped() { return .stopped }
+            // Bringing it forward took a moment. A request to a Steam that went away meanwhile would start one.
+            guard await state() == .open else { continue }
+            asks += 1
+            let answered = await ask(asks)
             if await stopped() { return .stopped }
             guard answered else { return .noAnswer }
-            let window = await wait(askAgainAfter, hasWindow)
-            if let over = window.over { return over }
-            if window.done { return .shown }
+            if playing { return .shown }
+            let asked = Date()
+            while await !isOnScreen(), Date().timeIntervalSince(asked) < askAgainAfter {
+                try? await Task.sleep(for: .seconds(interval))
+                if await stopped() { return .stopped }
+            }
+            if await gameRuns() { return .shown }
+            switch await bring() {
+            case .keptBehind: return .shown   // it has a window, only not in front
+            case .came: if await comesOnScreen() { return .shown }
+            case .noWindow: break
+            }
         }
-        return .noWindow
+        return await state() == .off ? .gone : .noWindow
+    }
+
+    /// Also for a window on another Space, or one that macOS hid.
+    private func isInFront() async -> Bool {
+        if await isOnScreen() { _ = await bring(); return true }
+        guard await bring() == .came else { return false }
+        return await comesOnScreen()
+    }
+
+    private func comesOnScreen() async -> Bool {
+        let from = Date()
+        while await !isOnScreen() {
+            guard Date().timeIntervalSince(from) < settle else { return false }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return true
     }
 }
 

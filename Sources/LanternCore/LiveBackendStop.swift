@@ -14,20 +14,30 @@ extension LiveBackend {
         watch.stopping = true
         defer { watch.stopping = false }
         if let setupTask { setupTask.cancel(); _ = await setupTask.value }
-        // A launch still on its way would start its program after the stop, so it goes first.
-        let launch = steamProcess
-        launch?.cancel()
-        steamProcess = nil
-        await stopProcesses(why: "Stop pressed")
-        if let launch {
-            let outcome = LaunchOutcome()
-            Task.detached { await launch.value; outcome.end() }
-            for _ in 0..<40 where !outcome.isOver { try? await Task.sleep(for: .milliseconds(250)) }
-            await stopProcesses(why: "second look after Stop")
-        }
+        await endLastLaunch(why: "Stop pressed")
         await refresh()
         if snapshot.steamRunning { report(problem: "Some Windows programs didn't stop. Press Stop again.") }
         span.end(snapshot.steamRunning ? "something still runs" : "ok")
+    }
+
+    /// Stops what runs, and a launch still on its way, which would start its program after the stop. The kit's launch of
+    /// Steam is one for as long as Steam lives: after a known crash it starts Steam a second time by itself.
+    func endLastLaunch(why: String) async {
+        let launch = steamProcess
+        launch?.cancel()
+        steamProcess = nil
+        await stopProcesses(why: why)
+        guard let launch else { return }
+        _ = await Self.isOver(launch)
+        await stopProcesses(why: "second look: \(why)")
+    }
+
+    /// Whether it ended within ten seconds.
+    static func isOver(_ launch: Task<Void, Never>) async -> Bool {
+        let outcome = LaunchOutcome()
+        Task.detached { await launch.value; outcome.end() }
+        for _ in 0..<40 where !outcome.isOver { try? await Task.sleep(for: .milliseconds(250)) }
+        return outcome.isOver
     }
 
     func stopProcesses(why: String) async {

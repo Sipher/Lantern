@@ -49,11 +49,9 @@ extension LiveBackend {
     public func showSteam() async {
         await log.asAction {
             guard let stage = launchWatch?.stage, stage.needsSteamWindow, let r = try? await ready() else { return }
-            let windows = self.windows
-            guard await offload({ windows.activity().gameFolders.isEmpty }) else { return }
-            guard await forward(["steam://open/main"], to: r.runner(paths)) else { return report(problem: Messages.steamSilent) }
-            guard await offload({ windows.activity().gameFolders.isEmpty }), launchWatch?.stage.needsSteamWindow == true else { return }
-            if await Self.bringSteamForward(windows, log: log) == .noWindow { report(problem: Messages.steamHidden) }
+            await refresh()
+            guard watchedGameFolders.isEmpty else { return }
+            _ = await viewSteam([], ready: r, opensNow: steamState != .open, stops: stopCount) { await self.launchWatch?.stage.needsSteamWindow == true }
         }
     }
 }

@@ -91,16 +91,21 @@ struct LibraryView: View {
 
     /// Everything that isn't about one game.
     private var topBar: some View {
-        let isPlaying = model.snapshot.isGameRunning
+        let isPlaying = model.snapshot.isGameRunning, steam = model.steamButton
         return HStack(spacing: 8) {
             SearchField(text: $model.searchWords, isOpen: $model.isSearching) {
                 if let first = model.results.first { model.open(first) }
             }
             Spacer(minLength: 12)
-            Button(model.snapshot.steamRunning ? "Show Steam" : "Open Steam") { model.openSteam() }
-                .buttonStyle(BarButtonStyle())
-                .disabled(model.activity != nil || isPlaying)
-                .help(isPlaying ? "Steam's window can't open beside a running game" : "Open Steam's own window")
+            Button { model.openSteam() } label: {
+                HStack(spacing: 7) {
+                    if steam.kind == .opening { ProgressView().controlSize(.mini) }
+                    Text(steam.label)
+                }
+            }
+            .buttonStyle(BarButtonStyle())
+            .disabled(!steam.isEnabled || isPlaying)
+            .help(isPlaying ? "Steam's window can't open beside a running game" : steam.kind == .view ? "Bring Steam's window to the front" : "Start Steam and show its window")
             if model.offersPIN {
                 Button { model.addingPIN = true } label: {
                     Label(model.hasPIN ? "Family View" : "Add Family View PIN", systemImage: model.hasPIN ? "lock.open.fill" : "lock.fill")
@@ -260,7 +265,7 @@ struct GameDetails: View {
         HStack(spacing: 10) {
             primary
             if stage?.needsSteamWindow == true, model.snapshot.steamRunning {
-                Button("Show Steam") { model.showSteam() }
+                Button("View Steam") { model.showSteam() }
                     .buttonStyle(QuietButtonStyle())
                     .help("Bring Steam's window to the front")
             }
@@ -328,7 +333,6 @@ private struct EmptyDetails: View {
     let model: LanternModel
 
     var body: some View {
-        let isOpeningSteam = model.activity != nil
         VStack(alignment: .leading, spacing: 0) {
             Text("No games yet")
                 .font(Theme.display(44))
@@ -339,10 +343,10 @@ private struct EmptyDetails: View {
                 .foregroundStyle(Theme.secondary)
                 .padding(.top, 10)
             HStack(spacing: 10) {
-                Button(isOpeningSteam ? "Opening Steam" : model.snapshot.steamRunning ? "Show Steam" : "Open Steam") { model.openSteam() }
+                Button(model.steamButton.label) { model.openSteam() }
                     .buttonStyle(EmberButtonStyle())
                     .keyboardShortcut(.defaultAction)
-                    .disabled(isOpeningSteam)
+                    .disabled(!model.steamButton.isEnabled)
                 Button("Find a Game") { model.isSearching = true }.buttonStyle(QuietButtonStyle())
             }
             .padding(.top, 24)

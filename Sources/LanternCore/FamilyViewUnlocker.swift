@@ -204,10 +204,9 @@ enum SteamFront {
     }
 
     /// Wine makes a program a Dock app when it shows its first window.
-    @MainActor private static func app(of programs: Set<pid_t>) -> NSRunningApplication? {
+    static func app(of programs: Set<pid_t>) -> NSRunningApplication? {
         programs.compactMap { NSRunningApplication(processIdentifier: $0) }.first { $0.activationPolicy == .regular }
     }
-    @MainActor static func hasWindow(_ programs: Set<pid_t>) -> Bool { app(of: programs) != nil }
 
     @MainActor static func bring(_ programs: Set<pid_t>, limit: TimeInterval = 3) async -> Outcome {
         guard let app = app(of: programs) else { return .noWindow }

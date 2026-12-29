@@ -46,6 +46,8 @@ extension LiveBackend {
             log.info(here, "play.plan", ["graphics": plan.graphics, "dxmt": plan.dxmt, "reason": plan.graphicsReason, "sync": r.bottle.settings.sync.rawValue,
                                          "game_args": entry?.effectiveLaunchArgs() ?? [], "env": LogRedactor.environment(plan.environment)])
             let runner = r.runner(paths)
+            try await waitWhileSteamOpens(stops: stops)
+            guard stops == stopCount else { return }
             // A Steam in the wrong mode is about to be replaced. Never quietly while it downloads.
             let wanted = plan.environment, custom = r.bottle.settings.customEnvironmentKeys + Array(plan.launchEnvironment.keys)
             let (live, why) = await offload {
@@ -70,6 +72,8 @@ extension LiveBackend {
             case .noClient: log.info(here, "steam.none", ["what": "this launch starts it"])
             case .serves: log.info(here, "steam.reused", ["reason": "it runs with what this game needs"])
             }
+            // Steam is gone, and its old launch must not bring it back beside the new one.
+            if await steams().isEmpty, let old = steamProcess { old.cancel(); _ = await Self.isOver(old) }
             guard stops == stopCount else { return }
             try await ensureGameServer(runner, engine: r.engine)
             guard stops == stopCount else { return }
@@ -174,7 +178,7 @@ extension LiveBackend {
                 let hint = await offload { SteamParentalLog.isUsed(steamRoot: root) }
                 log.warn(area, "steam.refused", ["code": refusal.code, "after": LogFormat.seconds(ticker.elapsed), "family_view_hint": hint,
                                                  "what": "keep this Steam and show its window"])
-                if refusal.isProbablyFamilyView { refusedClients = await offload { [windows] in Self.clients(windows.look().running, server: ProcessTable.liveServer(forPrefix: windows.url)) } }
+                let refusedClients = refusal.isProbablyFamilyView ? await offload { [windows] in Self.clients(windows.look().running, server: ProcessTable.liveServer(forPrefix: windows.url)) } : []
                 guard stops == stopCount else { return "stopped" }
                 if refusal.isProbablyFamilyView, hint, let parental, !refusedClients.isEmpty {
                     var wait = FamilyViewWait(appID: game.appid, title: game.name, clients: refusedClients, refusedAt: refusal.at, parental: parental, console: console)

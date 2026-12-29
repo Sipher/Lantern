@@ -44,6 +44,20 @@ extension GameInfo {
     }
 }
 
+/// The one Steam button: it opens a Steam that is closed and views one that is open. The words follow what runs, not what was clicked.
+struct SteamButton: Equatable {
+    enum Kind { case open, opening, view }
+    let kind: Kind
+    let isEnabled: Bool
+    var label: String { switch kind { case .open: "Open Steam"; case .opening: "Opening Steam"; case .view: "View Steam" } }
+
+    init(_ snapshot: BackendSnapshot, activity: Activity?) {
+        let isAsked = switch activity { case .openingSteam, .installing: true; default: false }
+        kind = snapshot.steamOpening ? .opening : snapshot.steamRunning ? .view : isAsked ? .opening : .open
+        isEnabled = kind != .opening && activity == nil
+    }
+}
+
 /// What the main button says and does for a game's current state.
 struct PrimaryAction: Equatable {
     enum Kind { case play, install, store, none }

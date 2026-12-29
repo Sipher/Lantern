@@ -175,6 +175,18 @@ enum Headless {
             model.openSteam()
             expect(await wait { !model.isSteamNew }, "and not again afterwards")
 
+            func steam(_ running: Bool, _ opening: Bool, _ activity: Activity?) -> String { let b = SteamButton(.init(steamRunning: running, opening: opening), activity: activity); return b.label + (b.isEnabled ? "" : ", busy") }
+            expect(steam(false, false, nil) == "Open Steam" && steam(false, false, .openingSteam) == "Opening Steam, busy", "a closed Steam can be opened, once")
+            expect(steam(true, true, nil) == "Opening Steam, busy", "one that is opening is busy, whoever started it")
+            expect(steam(true, false, nil) == "View Steam" && steam(true, false, .openingSteam) == "View Steam, busy", "an open one is viewed, and never said to open")
+            expect(steam(false, false, .testingPIN) == "Open Steam, busy", "and nothing is pressed while Lantern is busy")
+            model = await loaded(.library)
+            model.openSteam()
+            expect(model.steamButton.kind == .opening && !model.steamButton.isEnabled, "the click shows at once")
+            expect(await wait { model.steamButton == SteamButton(.init(steamRunning: true), activity: nil) }, "and ends as View Steam")
+            model.stopEverything()
+            expect(await wait { model.steamButton.kind == .open }, "after Stop it is Open Steam again")
+
             model = await loaded(.library)
             expect(!model.isNoteDue, "no game note opens by itself in a check")
             for (what, open) in [("messages", { $0.showingNotices = true }), ("search", { $0.isSearching = true }), ("the PIN sheet", { $0.addingPIN = true }),
@@ -345,6 +357,10 @@ enum Headless {
         host.cacheDisplay(in: host.bounds, to: bitmap)
         return bitmap
     }
+}
+
+private extension BackendSnapshot {
+    init(steamRunning: Bool, opening: Bool) { self.init(steamRunning: steamRunning); steamOpening = opening }
 }
 
 /// Settings that are never written to disk.

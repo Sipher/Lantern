@@ -58,17 +58,6 @@ final class SteamConsoleTests: TempFolderTests {
 
     // MARK: Keeping the client
 
-    func testARunningClientIsKept() {
-        func keeps(_ live: SyncMode?, signedIn: Bool = true, clients: Set<pid_t> = [5], refused: Set<pid_t> = []) -> Bool {
-            SteamWindowChoice.make(live: live, signedIn: signedIn, clients: clients, refusedClients: refused).keepsClient
-        }
-        XCTAssertFalse(keeps(nil, clients: [], refused: [5]))
-        XCTAssertTrue(keeps(SyncMode.none)); XCTAssertTrue(keeps(SyncMode.none, signedIn: false))
-        XCTAssertTrue(keeps(.msync), "Open Steam and Install never take a signed-in client out of game mode")
-        XCTAssertFalse(keeps(.msync, signedIn: false), "the sign-in window gets the safe mode")
-        XCTAssertTrue(keeps(.msync, signedIn: false, clients: [5, 6], refused: [5]))
-    }
-
     func testARestartDuringADownloadIsSaid() {
         XCTAssertNil(Messages.restarting(toPlay: "Deadlock", downloads: []))
         XCTAssertTrue(Messages.restarting(toPlay: "Deadlock", downloads: ["Counter-Strike 2"])!.contains("The download of Counter-Strike 2 pauses"))
@@ -133,7 +122,6 @@ final class SteamConsoleTests: TempFolderTests {
                 XCTAssertNotNil(try reason(try live(signedIn: false), id))
                 let window = try live(signedIn: true, windowMode: true)
                 XCTAssertEqual(SyncMode(environment: window), SyncMode.none)
-                XCTAssertTrue(SteamWindowChoice.make(live: SyncMode(environment: window), signedIn: true, clients: [5], refusedClients: []).keepsClient, "Open Steam keeps it")
             }
         }
     }

@@ -21,33 +21,96 @@ final class SteamWindowTests: TempFolderTests {
         }
     }
 
-    // MARK: The question
+    // MARK: How far Steam is
 
-    private func ask(ready: Bool = true, gone: Bool = false, answers: Bool = true, windowAfter: Int? = 1, stopAfterLooks: Int? = nil,
-                     stopsWhileAsked: Bool = false) async -> (SteamWindowAsk.Result, asks: [Bool]) {
-        let asks = Box<[Bool]>([]), looks = Box(0)
-        var a = SteamWindowAsk(
-            stopped: { looks.value += 1; return stopAfterLooks.map { looks.value > $0 } ?? false || (stopsWhileAsked && !asks.value.isEmpty) },
-            isGone: { gone }, isReady: { ready }, ask: { _, ready in asks.value.append(ready); return answers },
-            hasWindow: { windowAfter.map { asks.value.count >= $0 } ?? false })
-        a.readyLimit = gone ? 5 : 0.05; a.askAgainAfter = 0.03; a.mostAsks = 3; a.interval = 0.01; a.looksUntilGone = 2
-        return (await a.run(), asks.value)
+    func testASteamThatCantAnswerYetIsOpening() {
+        func state(_ age: TimeInterval?, browser: Bool = true, window: Bool = false, unpacked: Bool = true, ready: Bool = false) -> SteamState {
+            SteamState.make(age: age, hasBrowser: browser, showedWindow: window, isUnpacked: unpacked, isReady: { ready })
+        }
+        XCTAssertEqual(state(nil), .off)
+        XCTAssertEqual(state(2, browser: false, ready: true), .opening, "it updates: a request now could become a second Steam")
+        XCTAssertEqual(state(500, browser: false), .opening); XCTAssertEqual(state(700, browser: false), .open, "not for ever, or the button would stay busy")
+        XCTAssertEqual(state(1500, browser: false, unpacked: false), .opening, "a first start unpacks for 15 to 25 minutes")
+        XCTAssertEqual(state(5), .opening)
+        XCTAssertEqual(state(5, ready: true), .open, "started for a game, without a window")
+        XCTAssertEqual(state(5, window: true), .open, "the sign-in window")
+        XCTAssertEqual(state(61), .open, "without internet it never says it signed in")
     }
 
-    func testASilentSteamIsAskedUntilItsWindowIsThere() async {
-        var r = await ask(); XCTAssertEqual(r.0, .shown); XCTAssertEqual(r.asks, [true], "once is enough")
-        r = await ask(windowAfter: 2); XCTAssertEqual(r.0, .shown); XCTAssertEqual(r.asks.count, 2, "a request that got lost is sent again")
-        r = await ask(ready: false); XCTAssertEqual(r.0, .shown); XCTAssertEqual(r.asks, [false], "asked anyway after the limit")
-        r = await ask(windowAfter: nil); XCTAssertEqual(r.0, .noWindow); XCTAssertEqual(r.asks.count, 3, "not for ever")
-        r = await ask(windowAfter: 0); XCTAssertEqual(r.asks.count, 1, "a window that is already there doesn't replace the request")
-        r = await ask(answers: false); XCTAssertEqual(r.0, .noAnswer); XCTAssertEqual(r.asks.count, 1)
-        r = await ask(ready: false, gone: true); XCTAssertEqual(r.0, .notStarted); XCTAssertEqual(r.asks, [])
+    /// A Lantern that was closed and opened again has nothing but the processes to go by.
+    func testTheStateComesFromWhatRuns() {
+        func program(_ name: String) -> WindowsEnvironment.Running { .init(pid: getpid(), arguments: [#"C:\Program Files (x86)\Steam\"# + name]) }
+        XCTAssertEqual(SteamState.look([program("steamwebhelper.exe")], steamRoot: temp, opened: nil).state, .off, "a helper alone is no Steam")
+        let seen = SteamState.look([program("steam.exe")], steamRoot: temp, opened: nil)
+        XCTAssertEqual(seen.state, .opening); XCTAssertNotNil(seen.began)
+        XCTAssertEqual(SteamState.look([program("steam.exe")], steamRoot: temp, opened: seen.began).state, .open, "one that was open stays open")
+        XCTAssertEqual(SteamState.look([program("steam.exe")], steamRoot: temp, opened: .distantPast).state, .opening, "another one is new")
+    }
+
+    // MARK: The window
+
+    /// A made-up Steam. `states` are the looks at it, the last one stays. `opensAfter`: how many requests bring its window, nil for never.
+    private final class Fake: @unchecked Sendable {
+        var states: [SteamState] = [.open], asks = 0, brought = 0, onScreen = false, opensAfter: Int? = 1
+        var front = SteamFront.Outcome.came, showsWhenBrought = false, answers = true, playing = false, stopAfterAsks: Int?, isStopped = false
+        var onlyWindow = true, mostAsks = 1
+
+        func run() async -> SteamWindowAsk.Result {
+            var a = SteamWindowAsk(
+                onlyWindow: onlyWindow, stopped: { self.isStopped || self.stopAfterAsks.map { self.asks >= $0 } ?? false },
+                state: { self.states.count > 1 ? self.states.removeFirst() : self.states[0] },
+                gameRuns: { self.playing }, isOnScreen: { self.onScreen },
+                ask: { _ in self.asks += 1; if let n = self.opensAfter, self.asks >= n { self.onScreen = true; self.front = .came }; return self.answers },
+                bring: { self.brought += 1; if self.showsWhenBrought { self.onScreen = true }; return self.front })
+            (a.mostAsks, a.askAgainAfter, a.interval, a.settle, a.looksUntilGone, a.openLimit) = (mostAsks, 0.03, 0.005, 0.01, 3, 0.5)
+            return await a.run()
+        }
+    }
+
+    private func expect(_ result: SteamWindowAsk.Result, asks: Int, brought: Int? = nil, _ why: String, line: UInt = #line, _ edit: (Fake) -> Void) async {
+        let steam = Fake(); edit(steam)
+        let got = await steam.run()
+        XCTAssertEqual(got, result, why, line: line); XCTAssertEqual(steam.asks, asks, why, line: line)
+        if let brought { XCTAssertEqual(steam.brought, brought, why, line: line) }
+    }
+
+    func testAWindowIsOnlyBroughtForward() async {
+        await expect(.shown, asks: 0, brought: 1, "nothing is started") { $0.onScreen = true }
+        await expect(.shown, asks: 0, brought: 1, "on another Space, or hidden by macOS") { $0.showsWhenBrought = true }
+        await expect(.shown, asks: 1, "an install page has to be asked for, window or not") { $0.onScreen = true; $0.onlyWindow = false }
+    }
+
+    func testAnOpenSteamWithoutAWindowIsAskedOnce() async {
+        await expect(.shown, asks: 1, brought: 2, "closed to the tray") { _ in }
+        await expect(.shown, asks: 1, "never had a window") { $0.front = .noWindow }
+        await expect(.noWindow, asks: 1, "said, not tried for ever") { $0.opensAfter = nil }
+        await expect(.noAnswer, asks: 1, "") { $0.answers = false }
+        await expect(.shown, asks: 1, "another app stayed in front of it") { $0.opensAfter = nil; $0.front = .keptBehind(nil) }
+    }
+
+    func testAnOpeningSteamIsWaitedForAndNotAsked() async {
+        await expect(.shown, asks: 0, "its window comes by itself") { $0.states = [.opening, .opening, .open]; $0.onScreen = true }
+        await expect(.shown, asks: 1, "started silently") { $0.states = [.opening, .opening, .open] }
+        await expect(.shown, asks: 1, "it restarted itself while it updated") { $0.states = [.opening, .off, .off, .opening, .off, .open] }
+        await expect(.shown, asks: 2, "a request that got lost is sent again") { $0.opensAfter = 2; $0.mostAsks = 5; $0.front = .noWindow }
+        await expect(.noWindow, asks: 0, "it never came up") { $0.states = [.opening] }
+    }
+
+    /// `steam.exe` with a request starts a Steam when none is there. So a Steam that went away is never asked.
+    func testASteamThatWentAwayIsNeverAsked() async {
+        await expect(.gone, asks: 0, "then it can be started") { $0.states = [.off] }
+        await expect(.gone, asks: 0, "gone while it was brought forward") { $0.states = [.open, .off] }
+        await expect(.shown, asks: 1, "back again") { $0.states = [.open, .off, .opening, .open] }
+    }
+
+    func testNothingIsMovedInFrontOfAGame() async {
+        await expect(.shown, asks: 1, brought: 0, "asked as before") { $0.playing = true; $0.onScreen = true }
     }
 
     func testStopEndsTheWaitQuietly() async {
-        var r = await ask(ready: false, stopAfterLooks: 0); XCTAssertEqual(r.0, .stopped); XCTAssertEqual(r.asks, [])
-        r = await ask(windowAfter: nil, stopsWhileAsked: true); XCTAssertEqual(r.0, .stopped); XCTAssertEqual(r.asks.count, 1)
-        r = await ask(answers: false, stopsWhileAsked: true); XCTAssertEqual(r.0, .stopped, "Stop closed Steam, so its silence is no problem to report")
+        await expect(.stopped, asks: 0, "") { $0.isStopped = true; $0.states = [.opening] }
+        await expect(.stopped, asks: 1, "") { $0.opensAfter = nil; $0.stopAfterAsks = 1; $0.mostAsks = 3 }
+        await expect(.stopped, asks: 1, "Stop closed Steam, so its silence is no problem to report") { $0.answers = false; $0.stopAfterAsks = 1 }
     }
 
     // MARK: Steam's log

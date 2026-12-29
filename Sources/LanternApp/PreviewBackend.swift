@@ -6,6 +6,7 @@ enum PreviewScene: String, CaseIterable {
     case welcome, setup, setupSteam = "setup-steam", setupFailed = "setup-failed"
     case library, deadlock, fresh, installing, running, blocked, offline, empty
     case longTitle = "long-title"
+    case steamOpening = "steam-opening", steamOpen = "steam-open"
     case macSteam = "mac-steam", problem, starting, firstStart = "first-start"
 
     init?(arguments: [String]) {
@@ -44,6 +45,10 @@ enum PreviewScene: String, CaseIterable {
         case .fresh, .firstStart:
             result.games = result.games.filter(\.isFeatured)
             for id in [730, 1_422_450] { change(id) { $0.status = .notInstalled; $0.sizeOnDisk = nil; $0.lastPlayed = nil } }
+        case .steamOpening:
+            result.steamRunning = true; result.steamOpening = true
+        case .steamOpen:
+            result.steamRunning = true
         case .installing:
             change(1_422_450) { $0.status = .installing(fraction: 0.42); $0.lastPlayed = nil; $0.sizeOnDisk = 12_400_000_000 }
             result.steamRunning = true
@@ -163,8 +168,9 @@ actor PreviewBackend: LanternBackend, SteamWindowRestarting {
 
     func cancelSetUp() { setupCancelled = true }
     func openSteam() async {
+        if !current.steamRunning { change { $0.steamRunning = true; $0.steamOpening = true } }
         await work(300)
-        change { $0.steamRunning = true }
+        change { $0.steamOpening = false }
     }
     func showSteam() {}
     func restartSteamWindow() async { await openSteam() }
@@ -182,7 +188,7 @@ actor PreviewBackend: LanternBackend, SteamWindowRestarting {
     }
     func stopEverything() {
         change { snapshot in
-            snapshot.steamRunning = false
+            snapshot.steamRunning = false; snapshot.steamOpening = false
             snapshot.launch = nil
             for index in snapshot.games.indices where snapshot.games[index].status == .running { snapshot.games[index].status = .ready }
         }

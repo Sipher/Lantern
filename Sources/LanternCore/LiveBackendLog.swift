@@ -40,6 +40,7 @@ extension LiveBackend {
             log.info(.steam, "steam.state", ["running": new.steamRunning, "ran": new.steamRunning ? nil : ran, "busy_with": area == .app ? nil : area.name])
             watch.steamSince = new.steamRunning ? now : nil
         }
+        if old.steamOpening != new.steamOpening { log.info(.steam, "steam.opening", ["now": new.steamOpening]) }
         if old.macSteamRunning != new.macSteamRunning { log.info(.steam, "mac_steam.state", ["running": new.macSteamRunning]) }
         if old.games != new.games { logGames(from: old.games, to: new.games) }
         let running = new.games.filter { $0.status == .running }.map(\.title), steam = new.steamRunning

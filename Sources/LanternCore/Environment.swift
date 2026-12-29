@@ -161,6 +161,8 @@ struct WindowsEnvironment: Sendable {
         /// The Steam folder (lowercased) of the game it belongs to.
         let gameFolder: String?
         var isSteam: Bool { name.lowercased() == "steam.exe" }
+        /// Draws all of Steam's windows.
+        var isSteamBrowser: Bool { name.lowercased() == "steamwebhelper.exe" }
         init(pid: pid_t, arguments: [String]) { self.init(pid: pid, arguments: arguments, role: Role(arguments: arguments)) }
         fileprivate init(pid: pid_t, arguments: [String], role: Role) {
             self.pid = pid

@@ -8,10 +8,10 @@ extension LiveBackend {
 
     public func install(appID: Int) async { await steamWindow(["steam://install/\(appID)"]) }
 
-    /// A Steam that runs is asked (`SteamWindowChoice`); one that doesn't is started, in game mode when
-    /// somebody is signed in (`SteamWindowStart`). `windowMode` is the way out when its window hangs in
-    /// game mode: Wine fixes the sync mode when its server starts, so that needs a new server.
-    /// True when a new Steam's window was seen, so nobody needs to ask for it again.
+    /// Looks at Steam as it is now, not as the button said. A Steam that runs or is opening is never started again: its window
+    /// comes to the front (`viewSteam`). One that doesn't is started, in game mode when somebody is signed in (`SteamWindowStart`).
+    /// `windowMode` is the way out when its window hangs in game mode: Wine fixes the sync mode when its server starts, so that needs a new server.
+    /// True when Steam's window was seen, so nobody needs to ask for it again.
     @discardableResult
     func steamWindow(_ request: [String]) async -> Bool { await log.asAction { await openWindow(request) } }
 
@@ -25,39 +25,31 @@ extension LiveBackend {
         let stops = stopCount
         do {
             var r = try await ready()
-            let log = self.log
+            let log = self.log, steamRoot = r.bottle.steamFolder
+            let ran = snapshot.steamRunning
+            await refresh()
+            let signedIn = await offload { Self.isSignedIn(steamRoot: steamRoot) }
+            log.info(.steam, "open.found", ["steam": "\(steamState)", "ran_before": ran, "signed_in": signedIn, "game_running": !watchedGameFolders.isEmpty])
+            // Also a Steam that just went away: it may be restarting itself.
+            if ran || steamState != .off {
+                let viewed = await viewSteam(request, ready: r, opensNow: steamState != .open, stops: stops)
+                if viewed != .gone { result = viewed.logged; return viewed == .shown }
+            }
+            guard stops == stopCount else { return false }
+            guard watchedGameFolders.isEmpty else { throw LanternError("Quit your game first. Then open Steam again.") }
+            log.info(.steam, "open.choice", ["what": "start Steam", "reason": "it does not run"])
             await BottleStore.preflight(runner: r.runner(paths), bottle: r.bottle) { log.warn(.steam, "windows.repair", ["text": $0]) }
             r = try await syncRetina(r)
             let runner = r.runner(paths)
-            let windows = self.windows
-            let steamRoot = r.bottle.steamFolder
-            let (look, live, signedIn) = await offload { (windows.look(), runner.runningSteamEnvironment(), Self.isSignedIn(steamRoot: steamRoot)) }
-            let activity = look.activity
-            let choice = SteamWindowChoice.make(live: live.map { SyncMode(environment: $0) }, signedIn: signedIn, clients: Set(look.running.filter(\.isSteam).map(\.pid)), refusedClients: refusedClients)
-            log.info(.steam, "open.found", ["steam_running": live != nil, "sync": live.map { SyncMode(environment: $0).rawValue }, "signed_in": signedIn, "game_running": !activity.gameFolders.isEmpty])
-            if !activity.gameFolders.isEmpty, !choice.keepsClient {
-                throw LanternError("Quit your game first. Then open Steam again.")
-            }
-            if choice.keepsClient {
-                log.info(.steam, "open.choice", ["what": "ask the running Steam", "reason": choice.reason])
-                let answered = await forward(request.isEmpty ? ["steam://open/main"] : request, to: runner)
-                await refresh()
-                result = answered || stops != stopCount ? "ok" : "no answer"
-                if !answered, stops == stopCount { report(problem: Messages.steamSilent) }
-                return false
-            }
-            log.info(.steam, "open.choice", ["what": "start Steam", "reason": choice.reason])
-            if live != nil { try await runner.stopSteam() }
-            await windows.stop(engine: r.engine, log: log, why: "Steam starts with a fresh server")
+            // Both, so that whatever happened meanwhile only one Steam is left: the one that starts now.
+            await endLastLaunch(why: "Steam starts with a fresh server")
             try await Task.sleep(for: .seconds(1))
             guard stops == stopCount else { return false }
 
-            let steam = r.bottle.driveC.appending(path: WindowsEnvironment.steamPath)
             var pin = r.bottle.settings.pins.first { $0.path == WindowsEnvironment.steamPath }
                 ?? Pin(name: "Steam", path: WindowsEnvironment.steamPath)
             // Steam unpacks its own client on the first start, 15 to 25 minutes that look like a stall.
-            let client = steam.deletingLastPathComponent().appending(path: "bin/cef")
-            let firstStart = !FileManager.default.fileExists(atPath: client.path)
+            let firstStart = !SteamState.isUnpacked(steamRoot)
             let opening = SteamWindowStart.opening(request, signedIn: signedIn, unpacked: !firstStart, windowMode: windowMode)
             pin.arguments += opening.arguments.filter { !pin.arguments.contains($0) }
             let start = try SteamWindowStart.make(signedIn: signedIn, windowMode: windowMode, settings: snapshot.settings, bottle: r.bottle, engine: r.engine, newer: r.newer)
@@ -65,55 +57,77 @@ extension LiveBackend {
             let started = pin, extra = start.environment
             log.info(.steam, "open.mode", ["game_mode": start.gameMode, "dxmt": start.dxmt, "reason": start.reason])
             log.info(.steam, "open.how", ["silent": !opening.afterwards.isEmpty, "reason": opening.reason])
-            let began = Date()
             let outcome = launch(.steam) {
                 let ended = try await runner.startResumingKnownSteamCrash(pin: started, extraEnvironment: extra, onOutput: $0)
                 return (ended.result, ended.resumed)
             }
             log.info(.steam, "launch.start", ["program": "steam.exe", "graphics": pin.renderer?.rawValue ?? "default", "sync": SyncMode(environment: extra).rawValue, "first_start": firstStart,
-                                              "env": LogRedactor.environment(extra), "wait_limit": firstStart ? "45min" : "3min"])
-            if !opening.afterwards.isEmpty {
-                let asked = await askForWindow(opening.afterwards, runner: runner, steamRoot: steamRoot, began: began, outcome: outcome, stops: stops)
-                switch asked {
-                case .shown: result = "ok"; return true
-                case .stopped: return false
-                case .noAnswer: result = "no answer"; report(problem: Messages.steamSilent); return false
-                case .noWindow where snapshot.steamRunning: result = "no window"; report(problem: Messages.steamHidden); return false
-                case .notStarted, .noWindow: throw LanternError(Messages.steamNotStarted)
-                }
+                                              "env": LogRedactor.environment(extra), "wait_limit": firstStart ? "45min" : "10min"])
+            // Until its launcher is over, a Steam that isn't there yet is on its way.
+            let shown = await askForWindow(opening.afterwards, ready: r, opensNow: true, stops: stops, state: { $0 == .off && !outcome.isOver ? .opening : $0 })
+            result = shown.logged
+            switch shown {
+            case .shown: return true
+            case .stopped: return false
+            case .noAnswer: report(problem: Messages.steamSilent); return false
+            case .noWindow where snapshot.steamRunning: report(problem: Messages.steamHidden); return false
+            case .gone, .noWindow: throw LanternError(Messages.steamNotStarted)
             }
-            var ticker = WaitTicker()
-            let deadline = Date().addingTimeInterval(firstStart ? 45 * 60 : 180)
-            var gone = 0   // Steam restarts itself while it updates, so one look without it means nothing
-            while Date() < deadline {
-                try await Task.sleep(for: .seconds(firstStart ? 3 : 1))
-                guard stops == stopCount else { return false }
-                await refresh()
-                if snapshot.steamRunning, FileManager.default.fileExists(atPath: client.path) { result = "ok"; return false }
-                gone = outcome.isOver && !snapshot.steamRunning ? gone + 1 : 0
-                if ticker.isDue() {
-                    log.info(.steam, "open.wait", ["elapsed": LogFormat.seconds(ticker.elapsed), "steam_running": snapshot.steamRunning,
-                                                   "client_unpacked": FileManager.default.fileExists(atPath: client.path), "launcher_over": outcome.isOver])
-                }
-                if gone >= 10 { break }
-            }
-            throw LanternError(Messages.steamNotStarted)
         } catch { result = "failed"; fail(error, "open"); return false }
     }
 
-    /// Waits until a silent Steam has signed in, passes the request on and looks for the window.
-    private func askForWindow(_ request: [String], runner: WineRunner, steamRoot: URL, began: Date, outcome: LaunchOutcome, stops: Int) async -> SteamWindowAsk.Result {
-        let (windows, log) = (self.windows, self.log)
-        return await SteamWindowAsk(
-            stopped: { await self.stopCount != stops },
-            isGone: { await self.refresh(); return await !self.snapshot.steamRunning && outcome.isOver },
-            isReady: { await offload { SteamConnectionLog.isReady(steamRoot: steamRoot, since: began) } },
-            ask: { number, ready in
-                log.info(.steam, "open.ask", ["number": number, "signed_in": ready, "after": LogFormat.seconds(Date().timeIntervalSince(began))])
-                return await self.forward(request, to: runner)
+    /// The window of a Steam that runs or is opening, in front. Starts no Steam. `.gone` when there is none to show.
+    func viewSteam(_ request: [String], ready r: Ready, opensNow: Bool, stops: Int, while wanted: @escaping @Sendable () async -> Bool = { true }) async -> SteamWindowAsk.Result {
+        guard !isViewingSteam else { return .stopped }
+        isViewingSteam = true
+        defer { isViewingSteam = false }
+        log.info(.steam, "open.choice", ["what": "view the running Steam", "opens_now": opensNow])
+        let result = await askForWindow(request, ready: r, opensNow: opensNow, stops: stops, while: wanted)
+        switch result {
+        case .shown, .stopped, .gone: break
+        case .noAnswer: report(problem: Messages.steamSilent)
+        case .noWindow: report(problem: Messages.steamHidden)
+        }
+        return result
+    }
+
+    /// `opensNow`: its first requests may be lost, and it may restart itself.
+    private func askForWindow(_ request: [String], ready r: Ready, opensNow: Bool, stops: Int, while wanted: @escaping @Sendable () async -> Bool = { true },
+                              state: @escaping @Sendable (SteamState) -> SteamState = { $0 }) async -> SteamWindowAsk.Result {
+        let (windows, log, runner, steamRoot) = (self.windows, self.log, r.runner(paths), r.bottle.steamFolder)
+        var ask = SteamWindowAsk(
+            onlyWindow: request.isEmpty,
+            stopped: {
+                if await self.stopCount != stops { return true }
+                guard await wanted() else { return true }
+                // The regular look restarts one that hangs, and does so only when nothing else goes on.
+                return await offload { !Self.isSignedIn(steamRoot: steamRoot) && SteamFirstStart.isHung(steamRoot: steamRoot) }
             },
-            hasWindow: { await SteamFront.hasWindow(await Self.steamWindowPrograms(windows)) }
-        ).run()
+            state: { await self.refresh(); return state(await self.steamState) },
+            gameRuns: { await self.refresh(); return await !self.watchedGameFolders.isEmpty },
+            isOnScreen: { GameWindow.isShown(of: await Self.steamWindowPrograms(windows)) },
+            ask: { number in
+                let began = await self.steamOpened
+                log.info(.steam, "open.ask", ["number": number, "signed_in": await offload { began.map { SteamConnectionLog.isReady(steamRoot: steamRoot, since: $0) } },
+                                              "after": began.map { LogFormat.seconds(Date().timeIntervalSince($0)) }])
+                return await self.forward(request.isEmpty ? ["steam://open/main"] : request, to: runner)
+            },
+            bring: { await Self.bringSteamForward(windows, log: log, event: "open.front") })
+        ask.openLimit = await offload { SteamState.isUnpacked(steamRoot) } ? SteamState.updateLimit : SteamState.unpackLimit
+        if opensNow { ask.settle = 10 } else { (ask.mostAsks, ask.looksUntilGone) = (1, 5) }
+        return await ask.run()
+    }
+
+    /// Play needs a Steam that can take requests, or none. One that is opening, or restarting itself, would become two.
+    func waitWhileSteamOpens(stops: Int) async throws {
+        var opens = snapshot.steamRunning, gone = 0
+        await refresh()
+        while stops == stopCount, steamState != .open {
+            if steamState == .opening { (opens, gone) = (true, 0); enter(.steamStarts(again: false)) } else { gone += 1 }
+            guard opens, gone < 5 else { return }
+            try await Task.sleep(for: .seconds(1))
+            await refresh()
+        }
     }
 
     /// Hands a request to the running Steam. The messenger normally exits at once; it gets 45 seconds.
@@ -149,7 +163,7 @@ extension LiveBackend {
                 // Asks Steam to close first, so it can put its downloads away properly.
                 try await r.runner(paths).stopSteam()
                 await windows.stop(engine: r.engine, log: log, why: "Steam window restart")
-                refusedClients = []
+                await refresh()
                 span.end("closed")
             } catch { span.end("failed"); fail(error, "restart"); return end() }
             end()
@@ -179,7 +193,14 @@ extension LiveBackend {
         await log.asAction {
             log.warn(.steam, "first_start.hung", ["what": "restarting Steam once", "reason": "it never connected after unpacking itself"])
             await stopProcesses(why: "Steam's first start hung")
+            await refresh()
             await openWindow([])
         }
+    }
+}
+
+private extension SteamWindowAsk.Result {
+    var logged: String {
+        switch self { case .shown: "ok"; case .stopped: "stopped"; case .gone: "Steam is gone"; case .noAnswer: "no answer"; case .noWindow: "no window" }
     }
 }

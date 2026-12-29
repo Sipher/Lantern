@@ -119,9 +119,9 @@ struct LanternCommands: Commands {
                 .disabled(!hasLibrary)
         }
         CommandMenu("Steam") {
-            Button(model.snapshot.steamRunning ? "Show Steam" : "Open Steam") { model.openSteam() }
+            Button(model.steamButton.label) { model.openSteam() }
                 .keyboardShortcut("o")
-                .disabled(!model.snapshot.isReady || model.activity != nil)
+                .disabled(!model.snapshot.isReady || !model.steamButton.isEnabled)
             Button("Restart Steam Window…") { model.confirmingSteamRestart = true }
                 .disabled(!model.canRestartSteam)
             if model.offersPIN {

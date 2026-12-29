@@ -53,6 +53,19 @@ final class LiveBackendTests: TempFolderTests {
         XCTAssertTrue(steam.contains("launch.failed  act=7 "), steam)
     }
 
+    /// The kit starts Steam a second time after a known crash. A launch that was ended must not do that beside a new Steam.
+    func testTheLastLaunchIsOverBeforeANewSteamStarts() async {
+        let backend = LiveBackend(home: home, resources: home)
+        let outcome = await backend.launch(.steam) { _ -> (result: LaunchResult, resumed: Bool) in
+            try await Task.sleep(for: .seconds(60))
+            XCTFail("it went on")
+            throw CancellationError()
+        }
+        await backend.endLastLaunch(why: "test")
+        XCTAssertTrue(outcome.isOver)
+        let left = await backend.steamProcess; XCTAssertNil(left)
+    }
+
     /// The setup screen and `lantern-check status` show it.
     func testFreeSpaceIsKnownBeforeSetup() async {
         let s = await LiveBackend(home: home, resources: home).currentSnapshot()

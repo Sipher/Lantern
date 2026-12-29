@@ -179,6 +179,9 @@ final class LanternModel {
     /// Unlike opening Steam, this leaves the start that waits alone.
     func showSteam() { user("ui.show_steam", ["stage": snapshot.launch?.stage.label]) { Task { await backend.showSteam() } } }
 
+    var steamButton: SteamButton { SteamButton(snapshot, activity: activity) }
+
+    /// The button's click, whatever it says: the backend looks again and never starts a second Steam.
     func openSteam() {
         if let stage = snapshot.launch?.stage, stage.needsSteamWindow, snapshot.steamRunning { return showSteam() }
         user("ui.open_steam") { run(.openingSteam) { [backend] in await backend.openSteam() } }

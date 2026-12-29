@@ -72,17 +72,21 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 
 All the way the button says what is known (`PlayWatch` in `PlayStage.swift`, `snapshot.launch`). A request that was sent never counts as running: only a window
 of the game's own processes does. A process that ends without one gets 30 seconds, because Steam may start it again. One that lives is never called a failure and
-never ended. Show Steam during such a start leaves it alone; Open Steam and every other action end the wait for a PIN.
+never ended. View Steam during such a start leaves it alone; Install and every other action end the wait for a PIN.
 
-## What happens on Open Steam
+## What happens on Open Steam and View Steam
 
-`openWindow` in `LiveBackendSteam.swift`, also for Install and store pages:
+One button (`SteamButton`) follows `SteamState`: off, opening or open, read from what runs, whoever started it. `openWindow` in `LiveBackendSteam.swift`
+looks again at every click, also for Install and store pages:
 
-1. A Steam that runs is asked for its window (`SteamWindowChoice`).
-2. Otherwise Steam is started. Somebody signed in and Steam unpacked: with `-silent`, so that steam.exe gets no Dock icon of its
-   own. Once Steam's log says it signed in, or after a minute, it is asked for its window, again every 15 seconds, 5 times at most.
-3. Nobody signed in, a first start, or Restart Steam Window: a normal start, with two icons, because those windows must appear by themselves.
-4. No window or no answer: the player is told. Stop ends the wait without a message.
+1. A Steam that runs is never started again. With a window on screen it only comes to the front. Without one it is asked once, then brought to the front
+   (`SteamWindowAsk`). For a page it is always asked. Beside a game it is asked and not moved.
+2. One that is opening is waited for: a request sent too early could become a second Steam. Play waits for it too. One that went away gets 5 looks,
+   because it may be restarting itself.
+3. Otherwise Steam is started, after everything left of the last one was ended. Somebody signed in and Steam unpacked: with `-silent`, so that steam.exe gets no
+   Dock icon of its own. Once it is open, it is asked for its window, again every 15 seconds, 5 times at most.
+4. Nobody signed in, a first start, or Restart Steam Window: a normal start, with two icons, because those windows must appear by themselves.
+5. No window or no answer: the player is told. Stop ends the wait without a message.
 
 ## Documents
 
