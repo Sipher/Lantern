@@ -97,12 +97,14 @@ struct LibraryView: View {
                 if let first = model.results.first { model.open(first) }
             }
             Spacer(minLength: 12)
-            Button { model.openSteam() } label: {
-                BarLabel(steam.label, steam.kind == .opening ? .spinner : .steam)
+            if model.barHasSteam {
+                Button { model.openSteam() } label: {
+                    BarLabel(steam.label, steam.kind == .opening ? .spinner : .steam)
+                }
+                .buttonStyle(BarButtonStyle())
+                .disabled(!steam.isEnabled || isPlaying)
+                .help(isPlaying ? "Steam's window can't open beside a running game" : steam.kind == .view ? "Bring Steam's window to the front" : "Start Steam and show its window")
             }
-            .buttonStyle(BarButtonStyle())
-            .disabled(!steam.isEnabled || isPlaying)
-            .help(isPlaying ? "Steam's window can't open beside a running game" : steam.kind == .view ? "Bring Steam's window to the front" : "Start Steam and show its window")
             if model.offersPIN {
                 Button { model.addingPIN = true } label: {
                     BarLabel(model.hasPIN ? "Family View" : "Add Family View PIN", .symbol(model.hasPIN ? "lock.open.fill" : "lock.fill"))

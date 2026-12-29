@@ -62,6 +62,7 @@ first game. With a game on the shelf there is none. Setup's four parts are the p
 
 - No game is suggested. Counter-Strike 2 and Deadlock appear when they are installed or searched for; `GameRules.tried` keeps their advice and their place at the front.
 - The sign-in happens in Steam's own window. Lantern shows no field for a name or password, and nothing that looks like Steam's sign-in.
+  That page has the only Steam button; the one in the top bar is back everywhere else (`barHasSteam`).
 - Add Family View PIN stays hidden until somebody is signed in, so no text may say that Lantern never asks for anything of Steam's.
 
 ## What happens on Play

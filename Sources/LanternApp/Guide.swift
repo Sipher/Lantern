@@ -84,6 +84,13 @@ extension GuideStep {
     }
 }
 
+extension LanternModel {
+    /// The step whose page is on screen. Nil behind the search and on a game's page.
+    var guideOnScreen: GuideStep? { selectedGame == nil && !isSearching ? snapshot.guideStep : nil }
+    /// The sign-in page has its own big Steam button, and one is enough.
+    var barHasSteam: Bool { guideOnScreen != .signIn }
+}
+
 /// The steps after setup. The sign-in is Steam's own: no field for a name or password belongs here, and no picture of Steam's window.
 struct GuideView: View {
     let model: LanternModel
@@ -106,7 +113,7 @@ struct GuideView: View {
         let steam = model.steamButton
         title("Sign in to Steam")
         words("Steam is Valve's own app. It opens in its own window, and you sign in there. What you type goes to Steam, not to Lantern.")
-        small("Lantern never asks for your Steam name or password. With the Steam app on your phone you can scan the QR code in Steam's window instead of typing them.")
+        small("Lantern never asks for your Steam name or password.")
         HStack(spacing: 10) {
             if steam.kind == .opening {
                 BusyLabel(text: steam.label, fraction: nil, isLive: false, isWaiting: true)

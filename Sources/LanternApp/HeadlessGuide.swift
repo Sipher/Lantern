@@ -26,6 +26,17 @@ extension Headless {
             expect(await loaded(scene).snapshot.guideStep == step, "\(scene.rawValue): \(step.map { "step \($0.rawValue)" } ?? "no steps")")
         }
 
+        for (scene, shows) in [(.fresh, false), (.firstStart, false), (.signingIn, false), (.empty, true), (.library, true), (.steamOpen, true)] as [(PreviewScene, Bool)] {
+            expect(await loaded(scene).barHasSteam == shows, "\(scene.rawValue): \(shows ? "Steam's button is in the bar" : "the page's own Steam button is the only one")")
+        }
+        let page = await loaded(.fresh)
+        page.isSearching = true
+        expect(page.barHasSteam, "the search has it in the bar")
+        page.open(terraria)
+        expect(page.barHasSteam, "and so has a game's page")
+        page.leavePage()
+        expect(!page.barHasSteam, "until the sign-in page is back")
+
         // Somebody who had one of these selected in an older Lantern.
         guard let memory = MemoryDefaults(suiteName: "lantern-check") else { return expect(false, "no memory for the check") }
         memory.set(730, forKey: "selectedGame")

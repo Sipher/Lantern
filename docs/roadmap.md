@@ -23,7 +23,7 @@
 
 - 🚧 The three steps before the first game (0.1.1): Download Steam, Sign in to Steam, Pick your first game. They follow what is on the disk, and no game is
   suggested any more. The rules are tested, also with a made-up Steam folder, and the pictures were looked at. Not seen: a real new player going through it, the
-  step moving on after a real sign-in, whether Steam's window shows its QR code under Wine, and that the search field stays without the focus in a real window
+  step moving on after a real sign-in, and that the search field stays without the focus in a real window
 - 🚧 What Play says until the game is there (0.1.1): unlocking, waiting for the PIN, for Steam, opening, running only with a window, didn't start. The rules are
   tested, with the times of a real Deadlock start; the pictures were looked at. On macOS 26.2 a running game's full-screen window was in macOS's list, on layer 26.
   Not seen: any stage in a real start, View Steam during one, and the list on a Mac where the app that asks has no Screen Recording permission
