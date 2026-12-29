@@ -167,6 +167,7 @@ struct HelpSettings: View {
                     }
                 }
             }
+            UpdateSettings(updates: model.updates)
             Section("Files") {
                 Row("Logs", "What Lantern did, for finding out what went wrong.") {
                     Button("Open Folder") { model.openLogs() }.accessibilityLabel("Open logs folder")

@@ -16,4 +16,8 @@ enum AppVersion {
         ArtStore.shared.log = log
         return (LiveBackend(log: log, uninstaller: .real), log)
     }
+    /// Off beside made-up data, which has no log.
+    static func updates(log: RunLog) -> UpdateChecker {
+        log === RunLog.disabled ? .off : UpdateChecker(running: AppVersion.number, defaults: .standard, log: log, fetch: UpdateCheck.fetch)
+    }
 }

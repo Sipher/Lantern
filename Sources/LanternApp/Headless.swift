@@ -46,6 +46,12 @@ enum Headless {
                     await write(RootView(model: model).overlay(alignment: .topLeading) { MockWindowButtons() }, size: size, to: folder.appending(path: "stage-\(name)-\(Int(size.width)).png"))
                 }
             }
+            let outdated = await loaded(.library, updates: await newerVersion())
+            for size in sizes {
+                await write(RootView(model: outdated).overlay(alignment: .topLeading) { MockWindowButtons() }, size: size, to: folder.appending(path: "update-\(Int(size.width)).png"))
+            }
+            if let version = outdated.updates.offered { await write(UpdateSteps(version: version), size: CGSize(width: 320, height: 240), to: folder.appending(path: "update-steps.png")) }
+            await write(HelpSettings(model: outdated).tint(Theme.ember), size: CGSize(width: SettingsView.size.width, height: 640), to: folder.appending(path: "settings-help-update.png"))
             for (name, words) in [("search", ""), ("search-store", "divine cyber")] {
                 let model = await loaded(.library)
                 model.isSearching = true; model.searchWords = words
@@ -226,6 +232,7 @@ enum Headless {
             expect(model.activity == nil && model.snapshot.launch != nil, "opening Steam while it waits for a PIN keeps the wait")
 
             await checkUninstall(expect)
+            await checkUpdateButton(expect)
             expect(await clickIsLogged(), "a click has one number in the interface's and the game's log")
 
             for size in [CGSize(width: 1100, height: 720), CGSize(width: 900, height: 600), CGSize(width: 1728, height: 1050)] {
@@ -256,8 +263,8 @@ enum Headless {
     }
 
     /// A model on scripted data, once its first snapshot is in. Without `defaults` it remembers nothing.
-    @MainActor static func loaded(_ scene: PreviewScene, stage: PlayStage? = nil, defaults: UserDefaults? = nil) async -> LanternModel {
-        let model = LanternModel(backend: PreviewBackend(scene: scene, stage: stage), defaults: defaults)
+    @MainActor static func loaded(_ scene: PreviewScene, stage: PlayStage? = nil, defaults: UserDefaults? = nil, updates: UpdateChecker? = nil) async -> LanternModel {
+        let model = LanternModel(backend: PreviewBackend(scene: scene, stage: stage), defaults: defaults, updates: updates)
         model.start()
         while !model.hasLoaded { try? await Task.sleep(for: .milliseconds(5)) }
         return model
@@ -302,11 +309,6 @@ enum Headless {
         context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: 192, height: 62))
         guard let white = context.makeImage(), let bitmap = bitmap(of: LitArt(art: Art(image: white), size: size), size: size) else { return nil }
-        func luminance(_ color: NSColor?) -> Double? {
-            guard let c = color?.usingColorSpace(.sRGB) else { return nil }
-            func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-            return 0.2126 * linear(c.redComponent) + 0.7152 * linear(c.greenComponent) + 0.0722 * linear(c.blueComponent)
-        }
         guard let text = luminance(NSColor(Theme.text)), let secondary = luminance(NSColor(Theme.secondary)) else { return nil }
         // Distances from the window's bottom edge to the top of the title and advice, then the facts line.
         var worst = Double.infinity
@@ -317,6 +319,12 @@ enum Headless {
             }
         }
         return worst
+    }
+
+    static func luminance(_ color: NSColor?) -> Double? {
+        guard let c = color?.usingColorSpace(.sRGB) else { return nil }
+        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(c.redComponent) + 0.7152 * linear(c.greenComponent) + 0.0722 * linear(c.blueComponent)
     }
 
     @MainActor private static func run(_ work: @escaping @MainActor () async -> Bool) {
@@ -337,7 +345,7 @@ enum Headless {
         } catch { print("FAIL \(url.path): \(error.localizedDescription)") }
     }
 
-    @MainActor private static func bitmap(of view: some View, size: CGSize) -> NSBitmapImageRep? { capture(host(view, size: size)) }
+    @MainActor static func bitmap(of view: some View, size: CGSize) -> NSBitmapImageRep? { capture(host(view, size: size)) }
 
     /// A view that belongs to no window.
     @MainActor private static func host(_ view: some View, size: CGSize) -> NSView {
@@ -364,7 +372,7 @@ private extension BackendSnapshot {
 }
 
 /// Settings that are never written to disk.
-private final class MemoryDefaults: UserDefaults {
+final class MemoryDefaults: UserDefaults {
     private var values: [String: Any] = [:]
     override func object(forKey key: String) -> Any? { values[key] }
     override func stringArray(forKey key: String) -> [String]? { values[key] as? [String] }

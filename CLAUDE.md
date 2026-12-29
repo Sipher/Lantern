@@ -43,6 +43,7 @@ packages, no server. The engine is Wine 10 (x86_64, under Rosetta) with DXMT for
 | `Sources/LanternCore/MacGameMode.swift` | reading macOS's Game Mode, for the logs and `lantern-check gamemode`. Not the "game mode" of Steam's log lines, which is msync |
 | `Sources/LanternCore/{NewerDXMT,LiveBackendDXMT}.swift` | the official DXMT 0.81: fetching, checking, the games that need the engine's own instead, and which DXMT a launch gets. The default |
 | `Sources/LanternCore/FamilyView*.swift` | reading Steam's lock state, and the one try with the PIN |
+| `Sources/LanternCore/{UpdateCheck,UpdateChecker}.swift`, `Sources/LanternApp/Updates.swift` | the daily look for a newer Lantern: the request and what is taken from the answer, when it asks, and the Update button. It installs nothing |
 | `Sources/LanternCore/Frame*.swift` | measuring frames per second |
 | `Sources/LanternCore/{RunLog,Log*,KitLogs,Health}.swift` | logs |
 | `Sources/LanternCheck` | the command line tool |

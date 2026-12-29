@@ -4,7 +4,7 @@ What Lantern connects to, what may look suspicious in it, and how to rebuild it 
 
 ## Network
 
-Lantern's own code opens these connections and no others. `grep -rn "URLSession(" Sources` finds the three places.
+Lantern's own code opens these connections and no others. `grep -rn "URLSession(" Sources` finds the four places.
 
 | When | Where | What is sent | Code |
 |---|---|---|---|
@@ -13,10 +13,16 @@ Lantern's own code opens these connections and no others. `grep -rn "URLSession(
 | Setup | `cdn.akamai.steamstatic.com`, Steam's installer | a plain download | `Resources/steam.json`, `Recipe.swift` |
 | You type two letters or more in search | `store.steampowered.com` | the words, and the two-letter region of your Mac, for prices. No cookies, and a browser's name instead of Lantern's | `StoreSearch.swift` |
 | A game is on screen | `cdn.akamai.steamstatic.com`, `shared.fastly.steamstatic.com` | the game's number in the address. macOS adds Lantern's name and version | `Art.swift`, `GameRules.swift`, `Activity.swift` |
+| Once a day at most, while Lantern is open and no game runs or starts; or you press Check Now in Settings | `api.github.com/repos/Sipher/Lantern/releases` | a plain question with the name `Lantern`, without its version, macOS's version, your languages or cookies | `UpdateCheck.swift`, `UpdateChecker.swift` |
 
 GitHub passes a download on to its own file servers. The first three are checked against the SHA-256 in `dependencies.lock.json`
 before anything is unpacked or run; a file that differs is deleted. Some addresses in the engine manifest are never used; the lock marks them.
-There is no telemetry, no crash report and no update check.
+There is no telemetry and no crash report.
+
+The check for new versions came with 0.1.1. **Settings > Help > Check for new versions** turns it off; then only Check Now asks. GitHub sees your IP address, like any
+website. Lantern takes nothing but version numbers from the answer and downloads nothing: the Update button opens `https://sipher.github.io/Lantern/` in your browser, an
+address written in the code. A redirect to another host is refused, and so is an answer over 1 MB. The time of the last question and the newest version are kept
+in Lantern's preferences on your Mac.
 
 Not covered: Windows Steam and the games, which connect where they want, and links that open in your browser. macOS may ask for the microphone
 or the local network in Lantern's name, because Steam and the games run under it.

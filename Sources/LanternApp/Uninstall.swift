@@ -28,6 +28,7 @@ extension LanternModel {
         guard !isUninstalling else { return .refused("Lantern is already uninstalling.") }
         log.info(.app, "ui.uninstall")
         isUninstalling = true
+        updates.isPaused = true
         await settingsAreWritten()
         // What macOS still holds back goes to the file now, while the file is there.
         let memory = defaults
@@ -39,6 +40,7 @@ extension LanternModel {
             ArtStore.shared.resume()
             defaults = memory
             isUninstalling = false
+            updates.isPaused = false
         }
         return result
     }

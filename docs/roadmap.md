@@ -29,6 +29,8 @@
   Not seen: macOS's own Trash taking the folder and the running app, a real Steam closed for it, the windows, and whether macOS writes the settings file again
 - 🚧 A Steam that was unlocked and lost its connection is no longer taken for a locked one (0.1.1): the game is started, and the PIN is needed only if Steam
   refuses it. Tested with the lines of one real day. Not seen: Lantern doing it, and a refusal after it
+- 🚧 The check for new versions and the Update button (0.1.1). The rules are tested with made-up answers, and the pictures were looked at.
+  Not seen: a newer release found by the real app, and the steps staying on screen while the browser opens
 - 🚧 `steam-pin.exe`, rebuilt from the same source so that anyone can check it: it has not typed a PIN in a real Steam yet
 - 🚧 macOS's Game Mode in other games than Deadlock: Counter-Strike 2, a game in exclusive full screen, macOS 14 and 15, the name in the Dock with the
   new bundle, and any gain in frames (a first short look showed none, `docs/performance.md`)
@@ -70,6 +72,7 @@ Only macOS 26.2 was tested.
 - 📋 Counter-Strike 2: measure a full match with nothing else open, then tune
 - 📋 Build engine parts from the frozen sources instead of trusting built files, DXMT first
 - 📋 `steam-pin`: exit codes that can't be mistaken for a crash of the Go runtime (it also uses 2). Needs a new try on a real Steam
+- 📋 An update that installs itself. It needs signed updates first, so that nobody else can hand one out
 - 📋 Developer ID signing and notarization, so that macOS doesn't block the app
 
 ## Unknown

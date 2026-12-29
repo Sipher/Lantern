@@ -42,7 +42,8 @@ This is **0.1.0, an early alpha**. Things will break. It was tested on one Mac, 
    On macOS 14, Control-click Lantern in Applications and choose **Open** instead.
 5. Click **Set up**. Allow about half an hour, most of it for Steam's first start. Then sign in to Steam.
 
-After an update macOS may block the app once more, and may ask again for the microphone or the network. A saved Family
+When a newer version is out, an orange **Update** button appears at the top of the window (from 0.1.1 on). It opens Lantern's website and shows the steps.
+Lantern never downloads or installs an update itself. After an update macOS may block the app once more, and may ask again for the microphone or the network. A saved Family
 View PIN stays.
 
 ## Before you play online
@@ -83,7 +84,7 @@ while a game runs, downloads or starts. What it can't move, it names.
 4. For the rest, move these to the Trash too. In Finder, **Go > Go to Folder** takes you to each:
    - `~/Library/Caches/Lantern` (game pictures, up to 300 MB)
    - `~/Library/HTTPStorages/local.lantern.app` (macOS's notes on the picture servers)
-   - `~/Library/Preferences/local.lantern.app.plist` (the game you last selected, the messages you hid)
+   - `~/Library/Preferences/local.lantern.app.plist` (the game you last selected, the messages you hid, the check for new versions)
 
 macOS and the games also keep caches in the system's own temporary folders, which Lantern doesn't manage.
 
@@ -91,9 +92,11 @@ macOS and the games also keep caches in the system's own temporary folders, whic
 
 You don't have to trust us. [docs/verify.md](docs/verify.md) has the details and the commands.
 
-**What it connects to.** Lantern has no telemetry, no account and no update check. It opens these connections and no others:
+**What it connects to.** Lantern has no telemetry and no account. It opens these connections and no others:
 
 - **GitHub**, for the engine and DXMT 0.81, at setup or after an update. Every file is checked against a locked SHA-256.
+- **GitHub** again, once a day at most while Lantern is open, for the list of Lantern's own releases, to tell you about a newer version. It sends nothing about you or
+  your Mac; GitHub sees your IP address, like any website. Turn it off with **Settings > Help > Check for new versions**. New in 0.1.1.
 - **Valve**, for Steam's installer (checked the same way), for the pictures of your games, and for the store search: it sends the words you type and your
   two-letter region.
 

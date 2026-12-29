@@ -24,7 +24,7 @@ struct LanternApp: App {
 
     init() {
         let (backend, log) = BackendFactory.make(arguments: CommandLine.arguments)
-        let model = LanternModel(backend: backend, log: log)
+        let model = LanternModel(backend: backend, log: log, updates: BackendFactory.updates(log: log))
         _model = State(initialValue: model)
         AppDelegate.model = model
     }

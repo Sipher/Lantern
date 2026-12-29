@@ -48,13 +48,15 @@ final class LanternModel {
     @ObservationIgnored var defaults: UserDefaults?
     var isUninstalling = false
     var uninstallBytes: Int64?
+    let updates: UpdateChecker
     var remembers: Bool { defaults != nil }
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var ownLaunchListener: Task<Void, Never>?
     @ObservationIgnored private var lastSettingsWrite: Task<Void, Never>?
 
     /// Pass nil defaults to remember nothing, for renders and checks.
-    init(backend: any LanternBackend, defaults: UserDefaults? = .standard, log: RunLog = .disabled) {
+    init(backend: any LanternBackend, defaults: UserDefaults? = .standard, log: RunLog = .disabled, updates: UpdateChecker? = nil) {
+        self.updates = updates ?? .off
         self.backend = backend
         self.log = log
         self.defaults = defaults
@@ -67,6 +69,7 @@ final class LanternModel {
     func start() {
         guard listener == nil else { return }
         checkPIN()
+        watchForUpdates()
         listener = Task { [weak self, backend] in
             for await next in await backend.snapshots() { self?.receive(next) }
         }

@@ -113,6 +113,7 @@ struct LibraryView: View {
                 .buttonStyle(BarButtonStyle())
                 .help(model.hasPIN ? "Change or remove the saved PIN" : "Save your PIN, so games start without asking")
             }
+            if let version = model.updates.offered { UpdateButton(version: version) }
             BellButton(notices: model.notices, unread: model.unread, isOpen: $model.showingNotices, dismiss: { model.dismiss($0) }, silence: { model.silence($0) })
             SettingsLink { Image(systemName: "gearshape").accessibilityLabel("Settings") }
                 .buttonStyle(BarButtonStyle(isSquare: true))
